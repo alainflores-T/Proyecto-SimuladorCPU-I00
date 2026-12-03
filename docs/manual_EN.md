@@ -2,7 +2,7 @@
 
 Back to [README_EN.md](../README_EN.md). Architecture: [arquitectura_EN.md](arquitectura_EN.md). Spanish original: [manual.md](manual.md).
 
-The main sheet is the copy <https://docs.google.com/spreadsheets/d/1CKb2nxVO2tstUjwY1s5clJ1ME9Di0lNIpk8voLzeS20/edit>. The script project of that copy is `1yTRwU6iB3LEfVmbfgtJ4zxun26nDwDUNQB5t3nJ_WPCnoJQD6WwEQvzD`. Do not deploy a web app.
+The main sheet is the copy <https://docs.google.com/spreadsheets/d/1hcIen_DaTyHuWLIbG5eAKx3w5kMJ9r7pNyfO6Q0wYNo/edit?gid=1456394802#gid=1456394802>. The script project of that copy is `1yTRwU6iB3LEfVmbfgtJ4zxun26nDwDUNQB5t3nJ_WPCnoJQD6WwEQvzD`. Do not deploy a web app.
 
 ## Files
 

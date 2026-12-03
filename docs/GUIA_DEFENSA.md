@@ -2,7 +2,7 @@
 
 Volver a [README.md](../README.md). Cifras: [program-traces.md](program-traces.md). Límites: [matriz.md](matriz.md). Diagramas: [arquitectura.md](arquitectura.md).
 
-La copia que se enseña es <https://docs.google.com/spreadsheets/d/1CKb2nxVO2tstUjwY1s5clJ1ME9Di0lNIpk8voLzeS20/edit>. Si esa copia sigue en el P3 de la validación, se puede mostrar sin volver a ejecutar. Load, Reset y Run sustituyen esa imagen.
+La copia que se enseña es <https://docs.google.com/spreadsheets/d/1hcIen_DaTyHuWLIbG5eAKx3w5kMJ9r7pNyfO6Q0wYNo/edit?gid=1456394802#gid=1456394802>. Si esa copia sigue en el P3 de la validación, se puede mostrar sin volver a ejecutar. Load, Reset y Run sustituyen esa imagen.
 
 ## Versión de 8 minutos
 

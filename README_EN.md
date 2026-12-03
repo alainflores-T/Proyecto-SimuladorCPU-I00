@@ -12,7 +12,7 @@ The official team name and logo appear on the simulator spreadsheet (issue #12).
 
 Validated Google Sheets copy (main interface). The engine documented here is the `develop` branch, aligned with tip `9ab18d4` of `cursor/visual-lab-9a2-a0e8`. The HTML dialog is auxiliary. The original spreadsheets are left untouched.
 
-**Spreadsheet:** <https://docs.google.com/spreadsheets/d/1CKb2nxVO2tstUjwY1s5clJ1ME9Di0lNIpk8voLzeS20/edit>
+**Spreadsheet:** <https://docs.google.com/spreadsheets/d/1hcIen_DaTyHuWLIbG5eAKx3w5kMJ9r7pNyfO6Q0wYNo/edit?gid=1456394802#gid=1456394802>
 
 **Apps Script project of that copy:** `1yTRwU6iB3LEfVmbfgtJ4zxun26nDwDUNQB5t3nJ_WPCnoJQD6WwEQvzD`.
 
@@ -311,7 +311,7 @@ Paste these ten files into the copy's Apps Script project, using the same names:
 
 ### Controls
 
-The interface is the [linked spreadsheet](https://docs.google.com/spreadsheets/d/1CKb2nxVO2tstUjwY1s5clJ1ME9Di0lNIpk8voLzeS20/edit): registers and ALU on the left, a 16×16 RAM on the right, and below that the cache, virtual memory and frame table. In a 1280 px-wide window about 750 px are useful; the rest needs scrolling. There is no HEX/DEC/BIN switch.
+The interface is the [linked spreadsheet](https://docs.google.com/spreadsheets/d/1hcIen_DaTyHuWLIbG5eAKx3w5kMJ9r7pNyfO6Q0wYNo/edit?gid=1456394802#gid=1456394802): registers and ALU on the left, a 16×16 RAM on the right, and below that the cache, virtual memory and frame table. In a 1280 px-wide window about 750 px are useful; the rest needs scrolling. There is no HEX/DEC/BIN switch.
 
 | Control | Effect |
 | --- | --- |
