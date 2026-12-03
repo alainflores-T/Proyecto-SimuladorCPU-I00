@@ -2,7 +2,7 @@
 
 Volver a [README.md](../README.md). Arquitectura: [arquitectura.md](arquitectura.md).
 
-La hoja principal es la copia <https://docs.google.com/spreadsheets/d/1CKb2nxVO2tstUjwY1s5clJ1ME9Di0lNIpk8voLzeS20/edit>. El proyecto de script de esa copia es `1yTRwU6iB3LEfVmbfgtJ4zxun26nDwDUNQB5t3nJ_WPCnoJQD6WwEQvzD`. No despliegue una aplicación web.
+La hoja principal es la copia <https://docs.google.com/spreadsheets/d/1hcIen_DaTyHuWLIbG5eAKx3w5kMJ9r7pNyfO6Q0wYNo/edit?gid=1456394802#gid=1456394802>. El proyecto de script de esa copia es `1yTRwU6iB3LEfVmbfgtJ4zxun26nDwDUNQB5t3nJ_WPCnoJQD6WwEQvzD`. No despliegue una aplicación web.
 
 ## Archivos
 
