@@ -16,7 +16,7 @@ Validated Google Sheets copy (main interface). The engine documented here is the
 
 **Apps Script project of that copy:** `1yTRwU6iB3LEfVmbfgtJ4zxun26nDwDUNQB5t3nJ_WPCnoJQD6WwEQvzD`.
 
-This file describes that copy and the `src/` tree on `develop`. Longer notes remain in Spanish: [docs/arquitectura.md](docs/arquitectura.md), [docs/ISA.md](docs/ISA.md), [docs/control-word.md](docs/control-word.md), [docs/manual.md](docs/manual.md), [docs/program-traces.md](docs/program-traces.md), [docs/matriz.md](docs/matriz.md) and [docs/GUIA_DEFENSA.md](docs/GUIA_DEFENSA.md). Every section required by the rubric is covered below in English.
+This file describes that copy and the `src/` tree on `develop`. Longer notes are available in English: [docs/arquitectura_EN.md](docs/arquitectura_EN.md), [docs/ISA_EN.md](docs/ISA_EN.md), [docs/control-word_EN.md](docs/control-word_EN.md), [docs/manual_EN.md](docs/manual_EN.md), [docs/program-traces_EN.md](docs/program-traces_EN.md), [docs/matriz_EN.md](docs/matriz_EN.md) and [docs/GUIA_DEFENSA_EN.md](docs/GUIA_DEFENSA_EN.md). The Spanish originals keep the same names without `_EN`. Every section required by the rubric is covered below in English.
 
 ## 1. What it runs
 
@@ -28,7 +28,7 @@ The machine image lives on the hidden `_ESTADO` sheet. PANEL, Programas, PERIFER
 
 ## 2. Architecture
 
-Source: [docs/diagramas/arquitectura.mmd](docs/diagramas/arquitectura.mmd).
+Source: [docs/diagramas/arquitectura_EN.mmd](docs/diagramas/arquitectura_EN.mmd) (Spanish labels: [arquitectura.mmd](docs/diagramas/arquitectura.mmd)).
 
 ```mermaid
 flowchart LR
@@ -86,7 +86,7 @@ Each call to `simMicroPaso` runs the current phase and leaves the next one. Fetc
 
 If the VPN is not present, that step is recorded as PF1 and a frame is chosen. A dirty victim goes through PF2 (32-byte write-back to swap) before PF3 (32-byte load from swap). PF4 updates the page table, invalidates cache lines for that frame and resumes F2, F5 or EX, depending on where the access was cut.
 
-Source: [docs/diagramas/ciclo.mmd](docs/diagramas/ciclo.mmd).
+Source: [docs/diagramas/ciclo_EN.mmd](docs/diagramas/ciclo_EN.mmd) (Spanish labels: [ciclo.mmd](docs/diagramas/ciclo.mmd)).
 
 ```mermaid
 flowchart TD
@@ -119,7 +119,7 @@ The policy stored with the programs is FIFO: the page with the smallest `orden` 
 
 The measured P3 run had 11 faults, in this VPN order: 0, 2, 5, 9, 14, 3, 7, 11, 0, 12, 4. The first seven fill frames 0 through 6. The next four replace. The only write-back was dirty VPN 9 leaving frame 3 when VPN 4 came in. The "Last fault" label stays on the last event. It does not mean the CPU is still faulting: P3 ends in `HLT`.
 
-Source: [docs/diagramas/paginacion.mmd](docs/diagramas/paginacion.mmd).
+Source: [docs/diagramas/paginacion_EN.mmd](docs/diagramas/paginacion_EN.mmd) (Spanish labels: [paginacion.mmd](docs/diagramas/paginacion.mmd)).
 
 ```mermaid
 flowchart TD
@@ -164,7 +164,7 @@ Physical addresses `E0`–`FF` do not consult the cache. When a frame is replace
 
 On the measured P3 run: L1I 19 hits and 3 misses (86.4%), L1D 0 hits and 9 misses (5 from `LD` and 4 from `ST`), L2 0 hits and 12 misses. 3 + 9 = 12.
 
-Source: [docs/diagramas/cache-buses.mmd](docs/diagramas/cache-buses.mmd).
+Source: [docs/diagramas/cache-buses_EN.mmd](docs/diagramas/cache-buses_EN.mmd) (Spanish labels: [cache-buses.mmd](docs/diagramas/cache-buses.mmd)).
 
 ```mermaid
 flowchart LR
@@ -196,7 +196,7 @@ The keyboard queue is a circular 8-byte buffer at `F0`–`F7`, with head, tail a
 
 The PERIFERICOS sheet has QWERTY, Space and Backspace rows. Each key is a cell. A ninth key does not enter.
 
-Source: [docs/diagramas/es.mmd](docs/diagramas/es.mmd).
+Source: [docs/diagramas/es_EN.mmd](docs/diagramas/es_EN.mmd) (Spanish labels: [es.mmd](docs/diagramas/es.mmd)).
 
 ```mermaid
 flowchart TD
@@ -444,7 +444,7 @@ Measured page faults, in VPN order: 0, 2, 5, 9, 14, 3, 7, 11, 0, 12, 4. The firs
 
 Measured result: `HLT`, PC `016`, AX `0A`, BX `02`, CX `03`, DX `04`, MAR `015`, IR `0800`, flags 0. 141 micro-steps. Cache: L1I 19 hits and 3 misses (86.4%), L1D 0 hits and 9 misses (5 loads and 4 stores), L2 0 hits and 12 misses.
 
-Details and limits: [docs/program-traces.md](docs/program-traces.md) and [docs/matriz.md](docs/matriz.md) (Spanish). Oral defense notes: [docs/GUIA_DEFENSA.md](docs/GUIA_DEFENSA.md) (Spanish).
+Details and limits: [docs/program-traces_EN.md](docs/program-traces_EN.md) and [docs/matriz_EN.md](docs/matriz_EN.md). Oral defense notes: [docs/GUIA_DEFENSA_EN.md](docs/GUIA_DEFENSA_EN.md).
 
 ## 11. Gitflow and Kanban
 
@@ -470,11 +470,11 @@ Alain (CPU, buses, control word and documentation integration), Juan (virtual me
 
 ## More
 
-- [Install and use](docs/manual.md) (Spanish)
-- [Architecture](docs/arquitectura.md) (Spanish)
-- [ISA](docs/ISA.md) (Spanish)
-- [Control word](docs/control-word.md) (Spanish)
-- [P1, P2 and P3 results](docs/program-traces.md) (Spanish)
-- [Evidence and limits](docs/matriz.md) (Spanish)
-- [Defense guide](docs/GUIA_DEFENSA.md) (Spanish)
-- Loose diagrams: [docs/diagramas](docs/diagramas)
+- [Install and use](docs/manual_EN.md) · Spanish: [manual.md](docs/manual.md)
+- [Architecture](docs/arquitectura_EN.md) · Spanish: [arquitectura.md](docs/arquitectura.md)
+- [ISA](docs/ISA_EN.md) · Spanish: [ISA.md](docs/ISA.md)
+- [Control word](docs/control-word_EN.md) · Spanish: [control-word.md](docs/control-word.md)
+- [P1, P2 and P3 results](docs/program-traces_EN.md) · Spanish: [program-traces.md](docs/program-traces.md)
+- [Evidence and limits](docs/matriz_EN.md) · Spanish: [matriz.md](docs/matriz.md)
+- [Defense guide](docs/GUIA_DEFENSA_EN.md) · Spanish: [GUIA_DEFENSA.md](docs/GUIA_DEFENSA.md)
+- Loose diagrams: [docs/diagramas](docs/diagramas) (English labels in `*_EN.mmd`: [arquitectura](docs/diagramas/arquitectura_EN.mmd), [ciclo](docs/diagramas/ciclo_EN.mmd), [paginacion](docs/diagramas/paginacion_EN.mmd), [cache-buses](docs/diagramas/cache-buses_EN.mmd), [es](docs/diagramas/es_EN.mmd))

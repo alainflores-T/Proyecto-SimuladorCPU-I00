@@ -1,0 +1,20 @@
+# Evidence and limits
+
+Back to [README_EN.md](../README_EN.md). This is not a rubric or a grade. Spanish original: [matriz.md](matriz.md).
+
+| Topic | What was observed | Where | Limit |
+| --- | --- | --- | --- |
+| Twenty cases | 0 failures locally and in Google. | `Pruebas.gs` and the run in the copy. | They do not cover the sheet's Stop during Run. |
+| P1 | `HLT`, PC `010`, AX `0C`, BX `04`, CX `00`, DX `04`, ZF 1. L1I 26/2. | Sheet, after Load and Run. | The L1D and L2 detail of P1 was not archived here. |
+| P2 | Eight `IN` and eight `OUT`. `HOLA` before Run. Queue 72 79 76 65 and then empty. LCD `48 4F 4C 41` and four zeros. Backspace works. Empty queue returns `00`. | Sheet, PERIFERICOS tab and RAM `F0`–`FF`. | Keys must be typed before Run. `IN` does not wait. |
+| P3 | `HLT`, PC `016`, AX `0A`, BX `02`, CX `03`, DX `04`, MAR `015`, IR `0800`, flags 0, 141 steps, 11 faults in the stated order, one write-back. | Sheet, before and after `9ab18d4`. | The last-fault label stays at VPN 4, frame 3. It is historical. |
+| State after `9ab18d4` | 3569 cells of `_ESTADO`, difference 0. Hash `e78adc84` … `860daa`. | Reading of the copy. | The hash is not recomputed in this document. |
+| Listing and label | `G5` is the text `20 40`. `G53` is the text `1E0`. | Copy after aligning and preparing. | An old value may remain a date or number until it is rewritten with text format. |
+| Frames | 8 physical, 7 pageable, frame 7 fixed. | `Memoria.gs`. The P3 catalog itself says full marks are not claimed. | This file does not turn that sentence into a grade. |
+| Trace | Limit of 200 micro-steps in code and in the TRACE tab. The panel shows 12. | `SIM_TRAZA_MAX`. | It is not a limit of 80. |
+| Sheet Stop | Not observed during a Run. Two attempts finished earlier. | Use of the copy. | The HTML dialog's Pause was observed holding still for 5 seconds. It does not replace this test. |
+| Step | One micro-step. | `simMicroPaso`. | A two-byte instruction is several Steps. |
+| Panel | About 750 usable px within 1280, with scrolling for the VM. | The copy. | It is not the HTML dialog and has no HEX/DEC/BIN switch. |
+| Protections | The prepare code reinstalls them. In the copy they were removed by hand afterwards. | `simProteger_`. | Active protections are not promised. Sharing the file is not that protection. |
+| Several people | A single image in `_ESTADO`, with a document lock around the step. | `simConCandado_`. | There is no concurrency protocol beyond that lock. |
+| Scopes | Current sheet and container UI. | `appsscript.json`. | There is no web app. |
