@@ -2,7 +2,7 @@
 
 Back to [README_EN.md](../README_EN.md). Figures: [program-traces_EN.md](program-traces_EN.md). Limits: [matriz_EN.md](matriz_EN.md). Diagrams: [arquitectura_EN.md](arquitectura_EN.md). Spanish original: [GUIA_DEFENSA.md](GUIA_DEFENSA.md).
 
-The copy that is shown is <https://docs.google.com/spreadsheets/d/1CKb2nxVO2tstUjwY1s5clJ1ME9Di0lNIpk8voLzeS20/edit>. If that copy is still at the validation P3, it can be shown without running again. Load, Reset and Run replace that image.
+The copy that is shown is <https://docs.google.com/spreadsheets/d/1hcIen_DaTyHuWLIbG5eAKx3w5kMJ9r7pNyfO6Q0wYNo/edit?gid=1456394802#gid=1456394802>. If that copy is still at the validation P3, it can be shown without running again. Load, Reset and Run replace that image.
 
 ## 8-minute version
 
