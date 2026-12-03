@@ -1,0 +1,15 @@
+flowchart TD
+  TECLA["QWERTY key Space or Backspace"] --> LLENA{"Count less than 8"}
+  LLENA -->|no| RECHAZO["The ninth does not fit"]
+  LLENA -->|yes| COLA["RAM F0-F7 in the circular queue"]
+  BORRAR["Backspace"] --> COLA
+  COLA --> IN["IN AX KBD"]
+  IN --> VACIA{"Count is 0"}
+  VACIA -->|yes| CERO["Returns 00H and does not move the head"]
+  VACIA -->|no| BYTE["Delivers the byte and advances the head"]
+  BYTE --> AX[AX]
+  CERO --> AX
+  AX --> OUT["OUT LCD AX"]
+  OUT --> HUECO{"Cursor less than 8"}
+  HUECO -->|yes| LCD["RAM F8-FF and cursor plus 1"]
+  HUECO -->|no| LLENALCD["LCD full: does not write"]

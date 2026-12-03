@@ -1,0 +1,21 @@
+flowchart LR
+  subgraph buses [Buses one driver]
+    DI["Internal address 9 b"]
+    DATI["Internal data 8 b"]
+    DE["Physical address 8 b"]
+    DATE["External data 8 b"]
+    CTRL["RD WR CK IO"]
+  end
+  CPU[CPU] --> DI
+  CPU --> DATI
+  DI --> MMU[MMU]
+  MMU --> DE
+  DE --> L1{"PA in E0-FF"}
+  L1 -->|no| L1I[L1I or L1D of 8 B]
+  L1I -->|miss| L2["L2 direct-mapped 4 lines of 8 B"]
+  L2 -->|miss| RAM[RAM]
+  L1 -->|yes| BYPASS["No cache: counts BYPASS"]
+  BYPASS --> RAM
+  RAM --> DATE
+  DATE --> CPU
+  CPU --> CTRL
