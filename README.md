@@ -16,7 +16,7 @@ Copia validada en Google Sheets (interfaz principal). El motor documentado aquí
 
 **Proyecto de Apps Script de esa copia:** `1yTRwU6iB3LEfVmbfgtJ4zxun26nDwDUNQB5t3nJ_WPCnoJQD6WwEQvzD`.
 
-Esta documentación describe esa copia y el código de `src/` en `develop`. El detalle ampliado sigue en [docs/arquitectura.md](docs/arquitectura.md), [docs/ISA.md](docs/ISA.md), [docs/control-word.md](docs/control-word.md), [docs/manual.md](docs/manual.md), [docs/program-traces.md](docs/program-traces.md), [docs/matriz.md](docs/matriz.md) y [docs/GUIA_DEFENSA.md](docs/GUIA_DEFENSA.md).
+Esta documentación describe esa copia y el código de `src/` en `develop`. El detalle ampliado sigue en [docs/arquitectura.md](docs/arquitectura.md), [docs/ISA.md](docs/ISA.md), [docs/control-word.md](docs/control-word.md), [docs/manual.md](docs/manual.md), [docs/program-traces.md](docs/program-traces.md), [docs/matriz.md](docs/matriz.md), [docs/GUIA_DEFENSA.md](docs/GUIA_DEFENSA.md) y [docs/cuantica/teoria.md](docs/cuantica/teoria.md).
 
 ## 1. Qué ejecuta
 
@@ -489,4 +489,5 @@ Alain (CPU, buses, palabra de control e integración de la documentación), Juan
 - [Resultados de P1, P2 y P3](docs/program-traces.md)
 - [Matriz de evidencia y límites](docs/matriz.md)
 - [Guía de defensa](docs/GUIA_DEFENSA.md)
+- [Teoría de computación cuántica (G5)](docs/cuantica/teoria.md)
 - Diagramas sueltos: [docs/diagramas](docs/diagramas)
