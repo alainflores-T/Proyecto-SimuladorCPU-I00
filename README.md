@@ -129,7 +129,7 @@ flowchart TD
   PRESENTE -->|no y VPN distinta de 15| LIBRE{"Hay marco 0 a 7 libre"}
   PRESENTE -->|VPN 15| FIJA["E/S: siempre presente, sin marco"]
   LIBRE -->|si| CARGA["PF3 carga la pagina"]
-  LIBRE -->|no| FIFO["Victima FIFO: menor orden"]
+  LIBRE -->|no| FIFO["Victima segun politica: FIFO menor orden, LRU menor uso, RELOJ bit Ref"]
   FIFO --> SUCIO{"Dirty"}
   SUCIO -->|si| WB["PF2 escribe 32 B en el swap"]
   SUCIO -->|no| CARGA
@@ -162,7 +162,7 @@ L1I y L1D tienen una línea de 8 bytes. L2 es de correspondencia directa, índic
 
 Las direcciones físicas `E0`–`FF` no consultan la caché. Al reemplazar un marco se invalidan las líneas cuya base cae en esos 32 bytes.
 
-En el P3 medido: L1I 19 aciertos y 3 fallos (86,4 %), L1D 0 aciertos y 9 fallos (5 de `LD` y 4 de `ST`), L2 0 aciertos y 12 fallos. 3 + 9 = 12.
+En el P3 medido: L1I 18 aciertos y 4 fallos (81,8 %), L1D 0 aciertos y 9 fallos (5 de `LD` y 4 de `ST`), L2 0 aciertos y 13 fallos. 4 + 9 = 13.
 
 Fuente: [docs/diagramas/cache-buses.mmd](docs/diagramas/cache-buses.mmd).
 
@@ -218,63 +218,277 @@ flowchart TD
 
 ## 7. ISA
 
-Todas las instrucciones ocupan 2 bytes.
+Esta tabla sale del código de `src/` (`SIM_OPCOD` y `simEmitirInstr` en `Ensamblador.gs`, `simPasoEX` y compañeros en `CPU.gs`). Se regenera con `node docs/tools/isa_tabla.js es` (los bytes de cada ejemplo son los que produce el ensamblador real). La ISA tiene **26 instrucciones**, opcodes `00`–`19` (hex), y todas ocupan 2 bytes: el fetch siempre lee los dos.
 
-Byte 0: opcode de 5 bits en las posiciones 7 a 3, registro destino en los bits 2 y 1, y el bit 8 de la dirección en el bit 0.
-Byte 1: inmediato, parte baja de la dirección, o registro fuente en los dos bits bajos.
+### Formato de la instrucción
 
-`b0 = (opcode << 3) | (registro << 1) | A8`. Registros: AX 0, BX 1, CX 2, DX 3.
+```text
+        Byte 0 (IR alto)                    Byte 1 (IR bajo)
+  bit:  7  6  5  4  3 | 2  1 | 0            7 6 5 4 3 2 1 0
+        ---- opcode --+- reg -+ A8          imm8 | A7..A0 | 000000 + fuente(2 bits)
+```
 
-| Mnemónico | Opcode | Forma | Bytes | Banderas | Descripción |
-| --- | --- | --- | --- | --- | --- |
-| NOP | 0 | `NOP` | 2 | no | No opera. |
-| HLT | 1 | `HLT` | 2 | no | Fin normal. La fase queda `HALT`. Se codifica `08 00`. |
-| MOV inmediato | 2 | `MOV reg, imm` | 2 | no | Carga un inmediato. |
-| MOV registro | 3 | `MOV reg, reg` | 2 | no | Copia entre registros. |
-| LD | 4 | `LD reg, [dir]` | 2 | no | Carga desde memoria virtual (vía MMU y L1D). |
-| ST | 5 | `ST [dir], reg` | 2 | no | Guarda en memoria virtual (vía MMU y L1D). |
-| ADD inmediato | 6 | `ADD reg, imm` | 2 | ZF, CF, SF | Suma con inmediato. |
-| ADD registro | 7 | `ADD reg, reg` | 2 | ZF, CF, SF | Suma con registro. |
-| SUB inmediato | 8 | `SUB reg, imm` | 2 | ZF, CF, SF | Resta con inmediato. |
-| SUB registro | 9 | `SUB reg, reg` | 2 | ZF, CF, SF | Resta con registro. |
-| AND inmediato | 10 | `AND reg, imm` | 2 | ZF, SF. CF no cambia | AND con inmediato. |
-| AND registro | 11 | `AND reg, reg` | 2 | ZF, SF. CF no cambia | AND con registro. |
-| OR inmediato | 12 | `OR reg, imm` | 2 | ZF, SF. CF no cambia | OR con inmediato. |
-| OR registro | 13 | `OR reg, reg` | 2 | ZF, SF. CF no cambia | OR con registro. |
-| CMP inmediato | 14 | `CMP reg, imm` | 2 | ZF, CF, SF. No escribe el registro | Compara con inmediato. |
-| CMP registro | 15 | `CMP reg, reg` | 2 | ZF, CF, SF. No escribe el registro | Compara con registro. |
-| INC | 16 | `INC reg` | 2 | ZF, CF, SF | Incrementa. |
-| DEC | 17 | `DEC reg` | 2 | ZF, CF, SF | Decrementa. |
-| JMP | 18 | `JMP dir` | 2 | no | Salto incondicional. |
-| JZ | 19 | `JZ dir` | 2 | no | Salta si ZF = 1. |
-| JNZ | 20 | `JNZ dir` | 2 | no | Salta si ZF = 0. |
-| JC | 21 | `JC dir` | 2 | no | Salta si CF = 1. |
-| IN | 22 | `IN reg, [KBD]` | 2 | no | Lee la cola del teclado. |
-| OUT | 23 | `OUT [LCD], reg` | 2 | no | Escribe un carácter en el LCD. |
-| MOV indirecto | 24 | `MOV reg, [BX]` | 2 | no | Lee la dirección `(A8 << 8) \| BX` (`[BX+100H]` pone A8 = 1). BX → MAR y luego como `LD`. |
-| MOV indirecto | 25 | `MOV [BX], reg` | 2 | no | Escribe en la dirección de BX. BX → MAR y luego como `ST`. Misma regla de la VPN 15. |
+`b0 = (opcode << 3) | (registro << 1) | A8`. El byte 1 es el inmediato, los 8 bits bajos de la dirección o, en las instrucciones registro a registro, el registro fuente en los dos bits bajos. La dirección completa de `LD`, `ST` y los saltos es de 9 bits: `dir = (A8 << 8) | byte1`, de `000H` a `1FFH`.
 
-No hay `JS`. CF de una resta es 1 si el resultado es negativo antes de quedarse en 8 bits. SF es el bit 7 del resultado. ZF es el resultado en cero. MOV no toca las banderas.
+| Campo | Bits | Contenido |
+| --- | --- | --- |
+| opcode | byte 0, bits 7–3 | `00`–`19` hex. Los opcodes `1A`–`1F` (26–31) están libres: dan ERROR «Opcode desconocido». |
+| reg | byte 0, bits 2–1 | Registro destino (o el registro de `ST`, `OUT`, `INC`, `DEC`). |
+| A8 | byte 0, bit 0 | Bit 8 de la dirección (`LD`, `ST`, saltos, `[BX+100H]`). 0 en el resto. |
+| byte 1 | todo el byte | `imm8`, `A7..A0`, o `000000` + registro fuente. `00` en `NOP`, `HLT`, `INC`, `DEC`, `IN`, `OUT` y `[BX]`. |
 
-Ejemplo medido en el listado de P3: `LD AX, [40H]` queda `20 40`. Opcode 4, registro 0 y dirección `040` dan el byte alto `20` y el bajo `40`. `HLT` queda `08 00`, que es el IR `0800` al final de P3.
+### Registros
+
+| Registro | Código (2 bits) | Ancho | Papel |
+| --- | :---: | :---: | --- |
+| AX | `00` | 8 | Propósito general. |
+| BX | `01` | 8 | Propósito general y base de `[BX]`. |
+| CX | `10` | 8 | Propósito general (contador en P1 y P2). |
+| DX | `11` | 8 | Propósito general. |
+| PC | — | 9 | Contador de programa (VA de `000H` a `1FFH`). |
+| MAR | — | 9 | Dirección virtual del acceso en curso. |
+| MDR | — | 8 | Dato del acceso en curso. |
+| IR | — | 16 | Instrucción: byte alto en F3 y bajo en F6. |
+| ZF, CF, SF | — | 1 | Banderas. |
+
+### Modos de direccionamiento
+
+| Modo | Forma | Cómo se codifica | Instrucciones |
+| --- | --- | --- | --- |
+| Implícito | `NOP`, `HLT` | Solo opcode. Byte 1 = `00`. | `NOP`, `HLT` |
+| Inmediato | `reg, imm` | Byte 1 = `imm8` (`00H`–`FFH`). | `MOV`, `ADD`, `SUB`, `AND`, `OR`, `CMP` con inmediato |
+| Registro | `reg, reg` | Byte 1 = código del registro fuente en los 2 bits bajos. | `MOV`, `ADD`, `SUB`, `AND`, `OR`, `CMP` con registro; `INC`, `DEC` (solo `reg`) |
+| Directo | `[dir]` | `A8` + byte 1 = dirección de 9 bits. Pasa por MMU, L1D y L2. | `LD`, `ST`, y los saltos `JMP`, `JZ`, `JNZ`, `JC` (destino) |
+| Indirecto por BX | `[BX]`, `[BX+100H]` | Byte 1 = `00`. `A8` = 0 para `[BX]` y 1 para `[BX+100H]`. Dirección efectiva `(A8 << 8) \| BX`. | opcodes `18` y `19` (`MOV`; `LD reg, [BX]` y `ST [BX], reg` son sinónimos) |
+| Puerto de E/S | `[KBD]`, `[LCD]` | Sin dirección en la instrucción. El puerto sale de la cola (`F0`–`F7`) o del cursor del LCD (`F8`–`FF`). No pasa por la caché. | `IN`, `OUT` |
+
+### Tabla completa de la ISA
+
+| Opcode (dec) | Opcode (hex) | Opcode (bin) | Mnemónico y forma | Modo | Banderas | Efecto | Ejemplo | Bytes (hex) | Micro-pasos de EX |
+| ---: | ---: | --- | --- | --- | --- | --- | --- | --- | ---: |
+| 0 | `00` | `00000` | `NOP` | implícito | ninguna | No hace nada. | `NOP` | `00 00` | 1 |
+| 1 | `01` | `00001` | `HLT` | implícito | ninguna | Detiene la CPU (fase HALT). | `HLT` | `08 00` | 1 |
+| 2 | `02` | `00010` | `MOV reg, imm` | inmediato | ninguna | reg ← imm. | `MOV CX, 05H` | `14 05` | 2 |
+| 3 | `03` | `00011` | `MOV reg, reg` | registro | ninguna | reg ← reg fuente. | `MOV DX, BX` | `1E 01` | 2 |
+| 4 | `04` | `00100` | `LD reg, [dir]` | directo | ninguna | reg ← MEM[dir] (9 bits, por MMU y caché). | `LD AX, [10H]` | `20 10` | 3 |
+| 5 | `05` | `00101` | `ST [dir], reg` | directo | ninguna | MEM[dir] ← reg. | `ST [10H], BX` | `2A 10` | 3 |
+| 6 | `06` | `00110` | `ADD reg, imm` | inmediato | ZF CF SF | reg ← reg + imm. | `ADD AX, 03H` | `30 03` | 2 |
+| 7 | `07` | `00111` | `ADD reg, reg` | registro | ZF CF SF | reg ← reg + reg fuente. | `ADD AX, DX` | `38 03` | 2 |
+| 8 | `08` | `01000` | `SUB reg, imm` | inmediato | ZF CF SF | reg ← reg − imm. | `SUB BX, 01H` | `42 01` | 2 |
+| 9 | `09` | `01001` | `SUB reg, reg` | registro | ZF CF SF | reg ← reg − reg fuente. | `SUB CX, BX` | `4C 01` | 2 |
+| 10 | `0A` | `01010` | `AND reg, imm` | inmediato | ZF SF (CF igual) | reg ← reg AND imm. | `AND AX, 0FH` | `50 0F` | 2 |
+| 11 | `0B` | `01011` | `AND reg, reg` | registro | ZF SF (CF igual) | reg ← reg AND reg fuente. | `AND AX, BX` | `58 01` | 2 |
+| 12 | `0C` | `01100` | `OR reg, imm` | inmediato | ZF SF (CF igual) | reg ← reg OR imm. | `OR DX, 80H` | `66 80` | 2 |
+| 13 | `0D` | `01101` | `OR reg, reg` | registro | ZF SF (CF igual) | reg ← reg OR reg fuente. | `OR AX, CX` | `68 02` | 2 |
+| 14 | `0E` | `01110` | `CMP reg, imm` | inmediato | ZF CF SF | reg − imm solo para banderas; no escribe reg. | `CMP CX, 00H` | `74 00` | 1 |
+| 15 | `0F` | `01111` | `CMP reg, reg` | registro | ZF CF SF | reg − reg fuente solo para banderas; no escribe reg. | `CMP AX, BX` | `78 01` | 1 |
+| 16 | `10` | `10000` | `INC reg` | registro | ZF CF SF | reg ← reg + 1. | `INC DX` | `86 00` | 2 |
+| 17 | `11` | `10001` | `DEC reg` | registro | ZF CF SF | reg ← reg − 1. | `DEC CX` | `8C 00` | 2 |
+| 18 | `12` | `10010` | `JMP dir` | directo (salto) | ninguna | PC ← dir. | `JMP 004H` | `90 04` | 1 |
+| 19 | `13` | `10011` | `JZ dir` | directo (salto) | ninguna | Si ZF = 1, PC ← dir. | `JZ 004H` | `98 04` | 1 |
+| 20 | `14` | `10100` | `JNZ dir` | directo (salto) | ninguna | Si ZF = 0, PC ← dir. | `JNZ 004H` | `A0 04` | 1 |
+| 21 | `15` | `10101` | `JC dir` | directo (salto) | ninguna | Si CF = 1, PC ← dir. | `JC 004H` | `A8 04` | 1 |
+| 22 | `16` | `10110` | `IN reg, [KBD]` | puerto | ninguna | reg ← siguiente tecla de la cola KBD. Con la cola vacía espera (EX, PC y reg sin cambios). | `IN AX, [KBD]` | `B0 00` | 2 |
+| 23 | `17` | `10111` | `OUT [LCD], reg` | puerto | ninguna | Escribe reg en el siguiente carácter del LCD (hasta 8). | `OUT [LCD], AX` | `B8 00` | 2 |
+| 24 | `18` | `11000` | `MOV reg, [BX]` / `[BX+100H]` | indirecto [BX] | ninguna | reg ← MEM[(A8 << 8) \| BX]. | `MOV AX, [BX]` | `C0 00` | 3 |
+| 25 | `19` | `11001` | `MOV [BX], reg` / `[BX+100H], reg` | indirecto [BX] | ninguna | MEM[(A8 << 8) \| BX] ← reg. | `MOV [BX], CX` | `CC 00` | 3 |
+
+«Micro-pasos de EX» cuenta los micro-pasos de la fase EX sin fallo de página, con la página de datos ya presente. Cada uno publica una palabra de control distinta, que está desglosada en [control-word.md](docs/control-word.md#las-señales-de-ex-instrucción-por-instrucción). En `IN` el ejemplo cuenta con una tecla ya en la cola; con la cola vacía el micro-paso 2 se repite hasta que llegue una.
+
+### Banderas
+
+No hay `JS`. CF de una resta es 1 si el resultado es negativo antes de quedarse en 8 bits. En la suma, CF es 1 si el resultado pasa de 255. SF es el bit 7 del resultado. ZF es el resultado en cero. `MOV`, `LD`, `ST`, `IN`, `OUT` y los saltos no tocan las banderas. `AND` y `OR` actualizan ZF y SF y dejan CF como estaba. `CMP` calcula como `SUB` pero no escribe el registro.
+
+### Reglas de direcciones
+
+- `LD`, `ST`, los saltos y `DB` rechazan la ventana `1E0`–`1FF` (VPN 15, la E/S). Para el teclado y el LCD se usan `IN` y `OUT`.
+- **Indirecto por BX (#93).** `MOV reg, [BX]` (opcode `18`) lee la memoria en la dirección que hay en BX y `MOV [BX], reg` (opcode `19`) la escribe. Como BX tiene 8 bits, `[BX]` cubre `000`–`0FF` y `[BX+100H]` pone A8 = 1 y cubre `100`–`1FF`. En EX, el primer micro-paso es `En_BX` y `Ld_MAR` (BX viaja por el bus interno de direcciones a MAR); después va igual que `LD`/`ST`: MMU, caché L1D/L2 y RAM. Si la dirección efectiva cae en `1E0`–`1FF`, la CPU queda en ERROR y no toca el teclado ni el LCD.
+- El ensamblador rechaza `[CX]`, `[BX+50H]`, memoria a memoria y `LD [BX], reg` con un mensaje de línea.
+- Inmediatos de `00H` a `FFH`; direcciones de `000H` a `1FFH`. El ensamblador acepta `H`, `B`, `0x` y decimal.
+
+### Ejemplos reales de codificación
+
+Listado que produce el ensamblador para P1 (`AX = BX * CX` por sumas; `loop` queda en `008H`):
+
+| VA | Bytes | Instrucción | Cómo sale |
+| --- | --- | --- | --- |
+| `000` | `10 00` | `MOV AX, 00H` | opcode 2 (`00010`), reg 0, A8 0 → `00010 00 0` = `10`. |
+| `002` | `12 04` | `MOV BX, 04H` | `00010 01 0` = `12`, inmediato `04`. |
+| `004` | `14 03` | `MOV CX, 03H` | `00010 10 0` = `14`, inmediato `03`. |
+| `006` | `1E 01` | `MOV DX, BX` | opcode 3 (`00011`), reg 3 (DX), fuente BX = `01` → `00011 11 0` = `1E`, byte 1 `01`. |
+| `008` | `38 03` | `ADD AX, DX` | opcode 7 (`00111`), reg 0 → `38`; fuente DX = `03`. |
+| `00A` | `8C 00` | `DEC CX` | opcode 17 (`10001`), reg 2 (CX) → `10001 10 0` = `8C`. |
+| `00C` | `A0 08` | `JNZ loop` | opcode 20 (`10100`) → `A0`; destino `008H`: A8 = 0, byte 1 = `08`. |
+| `00E` | `08 00` | `HLT` | opcode 1 → `00001 00 0` = `08`. Es el IR `0800` al final de P1 y de P3. |
+
+En el listado de P3, `LD AX, [40H]` queda `20 40` (opcode 4, reg 0, dirección `040`) y `ST [120H], AX` queda `29 20`: el bit 8 de `120H` es 1, así que A8 = 1 y el byte 0 pasa de `28` a `29`. Con `[BX]`: `MOV AX, [BX]` queda `C0 00`, `MOV [BX], CX` queda `CC 00` y `MOV DX, [BX+100H]` queda `C7 00` (A8 = 1).
+
+Un borrador anterior de este archivo describía opcodes de un byte, instrucciones de hasta 4 bytes y la bandera JS. Eso no es este motor.
 
 ## 8. Palabra de control
 
-Cada micro-paso publica 28 señales, en este orden, cada una en 0 o en 1. El panel las concatena sin espacios. El bit de la izquierda es `En_PC`.
+Cada micro-paso publica una palabra de control de **28 bits**: una señal por bit, en 0 o en 1. Los datos de este archivo salen del motor real (`SIM_SENALES`, `simPalabraHex` y `simBitsTexto` en `Estado.gs`; los pasos, en `CPU.gs`). Se pueden reproducir con `node docs/tools/micropalabra.js "<instrucción>" …` y `node docs/tools/isa_tabla.js es ex`.
 
-`En_PC`, `Ld_MAR`, `Mem_R`, `Mem_W`, `Ld_MDR`, `En_MDR`, `Ld_IRH`, `Ld_IRL`, `En_ALU`, `Ld_ALU`, `Ld_AX`, `En_AX`, `Ld_BX`, `En_BX`, `Ld_CX`, `En_CX`, `Ld_DX`, `En_DX`, `Ld_PC`, `En_IR`, `En_MAR`, `INC_PC`, `IO`, `En_KBD`, `Ld_LCD`, `ALU2`, `ALU1`, `ALU0`.
+La palabra se muestra como 28 bits (el panel los concatena sin espacios) y como **7 dígitos hexadecimales** con la `H` al final (`simPalabraHex`). 28 bits son 7 grupos de 4: el primer dígito cubre los bits 27–24 y el último los bits 3–0. El bit de la izquierda (27) es `En_PC`; el de la derecha (0) es `ALU0`. Una señal que está sola en la palabra da su máscara de la columna «Máscara»; la palabra de un paso es la suma (OR) de las máscaras de sus señales activas.
 
-`En_` pone el valor del componente en el bus. `Ld_` carga en el componente lo que hay en el bus.
+### Desglose bit a bit
 
-| Fase | Señales |
-| --- | --- |
-| F1 y F4 | `En_PC`, `Ld_MAR`. La dirección interna sale de PC. |
-| F2 y F5 | `Mem_R`, `En_MAR`, `Ld_MDR`, `INC_PC`. PC aumenta. |
-| F3 | `En_MDR`, `Ld_IRH`. |
-| F6 | `En_MDR`, `Ld_IRL`. |
-| DECODE | Ninguna transferencia. Publica el texto de la instrucción. |
+| Bit | Señal | Máscara (hex) | Grupo | Qué hace cuando vale 1 |
+| ---: | --- | --- | --- | --- |
+| 27 | `En_PC` | `8000000H` | bus interno de direcciones | PC pone su valor en el bus interno de direcciones (9 bits). |
+| 26 | `Ld_MAR` | `4000000H` | carga | MAR carga lo que hay en el bus interno de direcciones. |
+| 25 | `Mem_R` | `2000000H` | control | Pulso de lectura: línea RD del bus de control. |
+| 24 | `Mem_W` | `1000000H` | control | Pulso de escritura: línea WR. |
+| 23 | `Ld_MDR` | `0800000H` | carga | MDR carga el dato (del bus externo en una lectura, del bus interno en `ST` y `OUT`). |
+| 22 | `En_MDR` | `0400000H` | bus de datos | MDR pone su valor en el bus interno de datos (o en el externo al escribir). |
+| 21 | `Ld_IRH` | `0200000H` | carga | IR carga su byte alto (F3). |
+| 20 | `Ld_IRL` | `0100000H` | carga | IR carga su byte bajo (F6). |
+| 19 | `En_ALU` | `0080000H` | bus de datos | El resultado de la ALU va al bus interno de datos. |
+| 18 | `Ld_ALU` | `0040000H` | carga | La ALU toma los operandos y calcula la operación de `ALU2..0`; actualiza ZF, CF y SF. |
+| 17 | `Ld_AX` | `0020000H` | carga | AX carga el bus interno de datos. |
+| 16 | `En_AX` | `0010000H` | bus de datos | AX pone su valor en el bus interno de datos. |
+| 15 | `Ld_BX` | `0008000H` | carga | BX carga el bus interno de datos. |
+| 14 | `En_BX` | `0004000H` | bus de datos / direcciones | BX pone su valor en el bus (de datos; en `[BX]` va por el de direcciones hacia MAR). |
+| 13 | `Ld_CX` | `0002000H` | carga | CX carga el bus interno de datos. |
+| 12 | `En_CX` | `0001000H` | bus de datos | CX pone su valor en el bus interno de datos. |
+| 11 | `Ld_DX` | `0000800H` | carga | DX carga el bus interno de datos. |
+| 10 | `En_DX` | `0000400H` | bus de datos | DX pone su valor en el bus interno de datos. |
+| 9 | `Ld_PC` | `0000200H` | carga | PC carga la dirección que trae IR (saltos tomados). |
+| 8 | `En_IR` | `0000100H` | bus | IR (inmediato o dirección de 9 bits) va al bus interno. |
+| 7 | `En_MAR` | `0000080H` | bus externo | MAR, ya traducida por la MMU, va al bus externo de direcciones. |
+| 6 | `INC_PC` | `0000040H` | control | PC aumenta en 1 (en cada lectura del fetch). |
+| 5 | `IO` | `0000020H` | control | Línea IO: el acceso es a un puerto (teclado o LCD) y no a RAM. |
+| 4 | `En_KBD` | `0000010H` | bus de datos | El teclado entrega la cabeza de la cola al bus de datos. |
+| 3 | `Ld_LCD` | `0000008H` | carga | El LCD carga el carácter. |
+| 2 | `ALU2` | `0000004H` | código de ALU | Bit 2 del código de operación de la ALU. |
+| 1 | `ALU1` | `0000002H` | código de ALU | Bit 1. |
+| 0 | `ALU0` | `0000001H` | código de ALU | Bit 0. |
 
-En Execute las señales dependen de la operación. La ALU usa `ALU2`, `ALU1` y `ALU0` con este código: MOV 0, ADD 1, SUB 2, AND 3, OR 4, CMP 5, INC 6, DEC 7. CMP enciende la ALU y no carga el registro destino. `IN` enciende `IO`, `Mem_R` y `En_KBD`. `OUT` enciende `IO`, `Mem_W` y `Ld_LCD`.
+`En_` pone el valor del componente en un bus. `Ld_` carga en el componente lo que hay en el bus. Hay un solo emisor por bus: si dos `En_` quisieran escribir el mismo bus, el paso queda en `ERROR` con «Contención en datInt: AX y BX» (por ejemplo) y no se actualiza el destino.
+
+Código de la ALU (`ALU2 ALU1 ALU0`): MOV `000`, ADD `001`, SUB `010`, AND `011`, OR `100`, CMP `101`, INC `110`, DEC `111`.
+
+### Qué ve el panel
+
+El panel de la hoja pinta la palabra completa en la celda «Palabra» (hex) y la banda **MICRO-PALABRA** con 19 recuadros. Esos 19 son una vista agrupada de la palabra de 28 bits: `Ld_IR` es `Ld_IRH` o `Ld_IRL`, y quedan fuera de la banda `Ld_ALU`, `Ld_PC`, `En_IR`, `INC_PC`, `IO` y `ALU2..0`, que sí cuentan en los 28 bits, se ven en la línea «Señales activas en este micro-paso» y en el bus de control (`IO` como EN I/O). En la banda, las señales `En_` en reposo se muestran como `Z` (el buffer tri-estado está en alta impedancia) y las `Ld_` y las líneas de control en reposo como `0`.
+
+![Fila Instr. y Palabra del panel durante `MOV [BX], AX`: Palabra 4004000H, IR C800H](docs/img/panel-instr-palabra-bx.png)
+
+![Banda MICRO-PALABRA con Ld_MAR y En_BX en verde, y el bus interno de direcciones con BX 040H](docs/img/micropalabra-bx-4004000H.png)
+
+*Capturas reales de la hoja, con `MOV [BX], AX` en el primer micro-paso de EX (BX = 40H). En la banda de la segunda captura, la celda PALABRA se recorta por la izquierda y se ve `004000H`; el valor completo es el que muestra la fila «Palabra» de la primera: `4004000H`.*
+
+### Señales de las fases fijas
+
+Estas palabras son idénticas en toda instrucción (se verificó contra el motor):
+
+| Fase | Palabra | Señales | Qué pasa |
+| --- | --- | --- | --- |
+| F1 y F4 | `C000000H` | `En_PC`, `Ld_MAR` | La dirección interna sale de PC a MAR. |
+| F2 y F5 | `28000C0H` | `Mem_R`, `Ld_MDR`, `En_MAR`, `INC_PC` | Lee el byte (por MMU y caché) a MDR. PC aumenta. |
+| F3 | `0600000H` | `En_MDR`, `Ld_IRH` | MDR a IR alto. |
+| F6 | `0500000H` | `En_MDR`, `Ld_IRL` | MDR a IR bajo. |
+| DECODE | `0000000H` | ninguna | Ninguna transferencia. Publica el texto de la instrucción. |
+| PF1–PF4 | `0000000H` | ninguna | El fallo de página no enciende señales: mueve bloques entre RAM y swap. |
+
+### Las señales de EX instrucción por instrucción
+
+En EX las señales dependen de la operación. Esta tabla sale de ejecutar un ejemplo de cada opcode (con la página de datos presente). `CMP` enciende la ALU y no carga el registro destino. `IN` y `OUT` encienden `IO`.
+
+| Instrucción | Paso de EX | Palabra | Señales activas |
+| --- | ---: | --- | --- |
+| `NOP` | 1 | `0000000H` | ninguna |
+| `HLT` | 1 | `0000000H` | ninguna |
+| `MOV CX, 05H` | 1 | `0040100H` | `Ld_ALU` `En_IR` |
+|  | 2 | `0082000H` | `En_ALU` `Ld_CX` |
+| `MOV DX, BX` | 1 | `0044000H` | `Ld_ALU` `En_BX` |
+|  | 2 | `0080800H` | `En_ALU` `Ld_DX` |
+| `LD AX, [10H]` | 1 | `4000100H` | `Ld_MAR` `En_IR` |
+|  | 2 | `2800080H` | `Mem_R` `Ld_MDR` `En_MAR` |
+|  | 3 | `0420000H` | `En_MDR` `Ld_AX` |
+| `ST [10H], BX` | 1 | `4000100H` | `Ld_MAR` `En_IR` |
+|  | 2 | `0804000H` | `Ld_MDR` `En_BX` |
+|  | 3 | `1400080H` | `Mem_W` `En_MDR` `En_MAR` |
+| `ADD AX, 03H` | 1 | `0040101H` | `Ld_ALU` `En_IR` `ALU0` |
+|  | 2 | `00A0000H` | `En_ALU` `Ld_AX` |
+| `ADD AX, DX` | 1 | `0040401H` | `Ld_ALU` `En_DX` `ALU0` |
+|  | 2 | `00A0000H` | `En_ALU` `Ld_AX` |
+| `SUB BX, 01H` | 1 | `0040102H` | `Ld_ALU` `En_IR` `ALU1` |
+|  | 2 | `0088000H` | `En_ALU` `Ld_BX` |
+| `SUB CX, BX` | 1 | `0044002H` | `Ld_ALU` `En_BX` `ALU1` |
+|  | 2 | `0082000H` | `En_ALU` `Ld_CX` |
+| `AND AX, 0FH` | 1 | `0040103H` | `Ld_ALU` `En_IR` `ALU1` `ALU0` |
+|  | 2 | `00A0000H` | `En_ALU` `Ld_AX` |
+| `AND AX, BX` | 1 | `0044003H` | `Ld_ALU` `En_BX` `ALU1` `ALU0` |
+|  | 2 | `00A0000H` | `En_ALU` `Ld_AX` |
+| `OR DX, 80H` | 1 | `0040104H` | `Ld_ALU` `En_IR` `ALU2` |
+|  | 2 | `0080800H` | `En_ALU` `Ld_DX` |
+| `OR AX, CX` | 1 | `0041004H` | `Ld_ALU` `En_CX` `ALU2` |
+|  | 2 | `00A0000H` | `En_ALU` `Ld_AX` |
+| `CMP CX, 00H` | 1 | `0040105H` | `Ld_ALU` `En_IR` `ALU2` `ALU0` |
+| `CMP AX, BX` | 1 | `0044005H` | `Ld_ALU` `En_BX` `ALU2` `ALU0` |
+| `INC DX` | 1 | `0040006H` | `Ld_ALU` `ALU2` `ALU1` |
+|  | 2 | `0080800H` | `En_ALU` `Ld_DX` |
+| `DEC CX` | 1 | `0040007H` | `Ld_ALU` `ALU2` `ALU1` `ALU0` |
+|  | 2 | `0082000H` | `En_ALU` `Ld_CX` |
+| `JMP 004H` | 1 | `0000300H` | `Ld_PC` `En_IR` |
+| `JZ 004H` | 1 | `0000300H` | `Ld_PC` `En_IR` |
+| `JNZ 004H` | 1 | `0000300H` | `Ld_PC` `En_IR` |
+| `JC 004H` | 1 | `0000300H` | `Ld_PC` `En_IR` |
+| `IN AX, [KBD]` | 1 | `4000020H` | `Ld_MAR` `IO` |
+|  | 2 | `28200B0H` | `Mem_R` `Ld_MDR` `Ld_AX` `En_MAR` `IO` `En_KBD` |
+| `OUT [LCD], AX` | 1 | `0810000H` | `Ld_MDR` `En_AX` |
+|  | 2 | `54000A8H` | `Ld_MAR` `Mem_W` `En_MDR` `En_MAR` `IO` `Ld_LCD` |
+| `MOV AX, [BX]` | 1 | `4004000H` | `Ld_MAR` `En_BX` |
+|  | 2 | `2800080H` | `Mem_R` `Ld_MDR` `En_MAR` |
+|  | 3 | `0420000H` | `En_MDR` `Ld_AX` |
+| `MOV [BX], CX` | 1 | `4004000H` | `Ld_MAR` `En_BX` |
+|  | 2 | `0801000H` | `Ld_MDR` `En_CX` |
+|  | 3 | `1400080H` | `Mem_W` `En_MDR` `En_MAR` |
+
+### Ejemplo anotado: `ADD AX, DX` en P1
+
+Es la instrucción de `008H` de P1 (bytes `38 03`), en la primera vuelta del bucle: AX vale `00H` y DX vale `04H`. Los nueve micro-pasos, tal como los publica el motor:
+
+| # | Fase | Palabra (28 bits) | Hex | Señales | Qué ocurre |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | F1 | `1100 0000 0000 0000 0000 0000 0000` | `C000000H` | `En_PC` `Ld_MAR` | PC (`008`) por el bus de direcciones a MAR. |
+| 2 | F2 | `0010 1000 0000 0000 0000 1100 0000` | `28000C0H` | `Mem_R` `Ld_MDR` `En_MAR` `INC_PC` | Lee `38` de la dirección física `08`; PC pasa a `009`. |
+| 3 | F3 | `0000 0110 0000 0000 0000 0000 0000` | `0600000H` | `En_MDR` `Ld_IRH` | MDR (`38`) al byte alto de IR. |
+| 4 | F4 | `1100 0000 0000 0000 0000 0000 0000` | `C000000H` | `En_PC` `Ld_MAR` | PC (`009`) a MAR. |
+| 5 | F5 | `0010 1000 0000 0000 0000 1100 0000` | `28000C0H` | `Mem_R` `Ld_MDR` `En_MAR` `INC_PC` | Lee `03`; PC pasa a `00A`. |
+| 6 | F6 | `0000 0101 0000 0000 0000 0000 0000` | `0500000H` | `En_MDR` `Ld_IRL` | MDR (`03`) al byte bajo de IR: IR = `3803`. |
+| 7 | DECODE | `0000 0000 0000 0000 0000 0000 0000` | `0000000H` | ninguna | `3803` → opcode 7 (`ADD reg, reg`), reg 0 (AX), fuente 3 (DX). |
+| 8 | EX 1 | `0000 0000 0100 0000 0100 0000 0001` | `0040401H` | `Ld_ALU` `En_DX` `ALU0` | DX (`04`) al bus de datos; la ALU suma. |
+| 9 | EX 2 | `0000 0000 1010 0000 0000 0000 0000` | `00A0000H` | `En_ALU` `Ld_AX` | El resultado (`04`) pasa de la ALU a AX. |
+
+Desglose del micro-paso 8, `0040401H`, bit a bit (lectura de izquierda a derecha, de `En_PC` a `ALU0`):
+
+| Dígito hex | Bits | Valor | Bit encendido |
+| ---: | --- | --- | --- |
+| 1.º `0` | 27–24 | `0000` | ninguno |
+| 2.º `0` | 23–20 | `0000` | ninguno (`En_ALU` y `Ld_AX` valen 0: todavía no se escribe AX) |
+| 3.º `4` | 19–16 | `0100` | bit 18 = `Ld_ALU`: la ALU toma A (AX = `00H`) y B (el bus, `04H`) y calcula |
+| 4.º `0` | 15–12 | `0000` | ninguno |
+| 5.º `4` | 11–8 | `0100` | bit 10 = `En_DX`: DX (`04H`) va al bus interno de datos |
+| 6.º `0` | 7–4 | `0000` | ninguno |
+| 7.º `1` | 3–0 | `0001` | bit 0 = `ALU0`: código de ALU `001` = ADD |
+
+Los otros 25 bits valen 0. Esa suma de máscaras es `0040000H` + `0000400H` + `0000001H` = `0040401H`. En el micro-paso 9 solo valen 1 `En_ALU` (bit 19, `0080000H`) y `Ld_AX` (bit 17, `0020000H`): `00A0000H`. Resultado: AX = `04`, ZF 0, CF 0, SF 0.
+
+### Ejemplo anotado: `MOV [BX], AX` (la captura de arriba)
+
+Instrucción en `VA 004` con BX = `40H`; bytes `C8 00` (opcode 25 `11001`, reg 0, A8 0), IR `C800H`. Sus tres micro-pasos de EX:
+
+| EX | Hex | Señales | Qué ocurre |
+| ---: | --- | --- | --- |
+| 1 | `4004000H` | `Ld_MAR` `En_BX` | BX (`40`) por el bus interno de direcciones a MAR (`040H`). Es el micro-paso de la captura. |
+| 2 | `0810000H` | `Ld_MDR` `En_AX` | AX al bus de datos y a MDR. |
+| 3 | `1400080H` | `Mem_W` `En_MDR` `En_MAR` | MMU y caché; MDR se escribe en la RAM física. Si la VPN no está presente, antes hay un fallo de página (PF1–PF4, palabra `0000000H`). |
+
+`4004000H` = bit 26 `Ld_MAR` (`4000000H`) + bit 14 `En_BX` (`0004000H`).
+
+Un borrador anterior listaba 23 señales y un `Ld_IR` único, con códigos hexadecimales de 6 dígitos. Ese vector no es el de `SIM_SENALES`. Este archivo no repite esos hexadecimales.
 
 ## 9. Manual de uso
 
@@ -298,7 +512,7 @@ Pegue estos trece archivos en el proyecto de Apps Script de la copia, con el mis
 | `Interfaz.gs` | PANEL v3d: buses animados, tri-estado, micro-palabra y alertas. |
 | `Editor.gs` | Editor CRUD de la hoja PROGRAMAS, catálogo y LOAD del texto del editor. |
 | `Main.gs` | Menú, controles, teclado y diálogo. |
-| `Pruebas.gs` | Veinte casos. |
+| `Pruebas.gs` | 25 casos de motor. |
 | `Laboratorio.html` | Diálogo auxiliar. |
 | `Consola.html` | Barra lateral «Consola de ejecución»: encadena los tramos de Run. |
 | `appsscript.json` | Zona `America/La_Paz` y los dos ámbitos de arriba. |
@@ -454,7 +668,7 @@ Recorrido:
 
 Fallos de página medidos, en este orden de VPN: 0, 2, 5, 9, 14, 3, 7, 11, 12, 0, 4. Los ocho primeros llenan los marcos 0 a 7 (código en la VPN 0 y datos en 2, 5, 9, 14, 3, 7 y 11; la VPN 11 usa el octavo marco). Los tres siguientes reemplazan. El 0 que se repite es el código: FIFO lo llegó a desalojar y hubo que volver a traerlo. Ya no hay write-back: la VPN 9, sucia, sigue en RAM al terminar.
 
-Resultado medido: `HLT`, PC `016`, AX `0A`, BX `02`, CX `03`, DX `04`, MAR `015`, IR `0800`, banderas en 0. 141 micro-pasos. Caché: L1I 19 aciertos y 3 fallos (86,4 %), L1D 0 aciertos y 9 fallos (5 lecturas y 4 escrituras), L2 0 aciertos y 12 fallos.
+Resultado medido: `HLT`, PC `016`, AX `0A`, BX `02`, CX `03`, DX `04`, MAR `015`, IR `0800`, banderas en 0. 140 micro-pasos. Caché: L1I 18 aciertos y 4 fallos (81,8 %), L1D 0 aciertos y 9 fallos (5 lecturas y 4 escrituras), L2 0 aciertos y 13 fallos.
 
 Detalle y límites: [docs/program-traces.md](docs/program-traces.md) y [docs/matriz.md](docs/matriz.md). Guía oral: [docs/GUIA_DEFENSA.md](docs/GUIA_DEFENSA.md).
 

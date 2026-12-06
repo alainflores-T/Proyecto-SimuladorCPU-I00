@@ -105,7 +105,7 @@ flowchart TD
   PRESENTE -->|no y VPN distinta de 15| LIBRE{"Hay marco 0 a 7 libre"}
   PRESENTE -->|VPN 15| FIJA["E/S: siempre presente, sin marco"]
   LIBRE -->|si| CARGA["PF3 carga la pagina"]
-  LIBRE -->|no| FIFO["Victima FIFO: menor orden"]
+  LIBRE -->|no| FIFO["Victima segun politica: FIFO menor orden, LRU menor uso, RELOJ bit Ref"]
   FIFO --> SUCIO{"Dirty"}
   SUCIO -->|si| WB["PF2 escribe 32 B en el swap"]
   SUCIO -->|no| CARGA
@@ -124,7 +124,7 @@ L1I y L1D tienen una línea de 8 bytes. L2 es directa, índice `(PA >> 3) & 3`, 
 
 Las direcciones físicas `E0`–`FF` no consultan la caché. El contador anota `BYPASS`. Al reemplazar un marco se invalidan las líneas cuya base cae en esos 32 bytes.
 
-En el P3 medido: L1I 19 aciertos y 3 fallos (86,4 %), L1D 0 aciertos y 9 fallos (5 de `LD` y 4 de `ST`), L2 0 aciertos y 12 fallos. 3 + 9 = 12.
+En el P3 medido: L1I 18 aciertos y 4 fallos (81,8 %), L1D 0 aciertos y 9 fallos (5 de `LD` y 4 de `ST`), L2 0 aciertos y 13 fallos. 4 + 9 = 13.
 
 Fuente: [diagramas/cache-buses.mmd](diagramas/cache-buses.mmd).
 
@@ -154,7 +154,7 @@ flowchart LR
 
 ## Teclado y LCD
 
-La cola es circular de 8 bytes en `F0`–`F7`, con cabeza, cola y cuenta. Borrar retrocede la cola y pone ese byte en 0. `IN` lee la cabeza. Si la cuenta es 0, el registro destino recibe `00` y la cabeza no se mueve. `OUT` escribe en `F8` más el cursor, hasta 8 caracteres. El noveno `OUT` no avanza. Ninguno de los dos pasa por L1 ni por L2.
+La cola es circular de 8 bytes en `F0`–`F7`, con cabeza, cola y cuenta. Borrar retrocede la cola y pone ese byte en 0. `IN` lee la cabeza. Si la cuenta es 0, `IN` **espera**: la CPU se queda en EX, el PC y el registro destino no cambian y el banner dice «ESPERANDO TECLA» hasta que se teclea algo (ya no entrega `00`). `OUT` escribe en `F8` más el cursor, hasta 8 caracteres. El noveno `OUT` no avanza. Ninguno de los dos pasa por L1 ni por L2.
 
 Fuente: [diagramas/es.mmd](diagramas/es.mmd).
 
@@ -178,7 +178,7 @@ flowchart TD
 
 ## Traza
 
-`SIM_TRAZA_MAX` vale 200. Cada micro-paso empuja una fila y, al pasar de 200, se olvida la más vieja. La pestaña TRACE muestra esas 200 filas. El panel solo enseña los 12 últimos. P3 usó 141, así que cupo entero.
+`SIM_TRAZA_MAX` vale 200. Cada micro-paso empuja una fila y, al pasar de 200, se olvida la más vieja. La pestaña TRACE muestra esas 200 filas. El panel solo enseña los 12 últimos. P3 usa 140, así que cupo entero.
 
 ## Hoja y diálogo
 

@@ -105,7 +105,7 @@ flowchart TD
   PRESENTE -->|no and VPN other than 15| LIBRE{"Is a frame 0 to 7 free"}
   PRESENTE -->|VPN 15| FIJA["I/O: always present, no frame"]
   LIBRE -->|yes| CARGA["PF3 loads the page"]
-  LIBRE -->|no| FIFO["FIFO victim: lowest order"]
+  LIBRE -->|no| FIFO["Victim by policy: FIFO lowest order, LRU lowest use, RELOJ Ref bit"]
   FIFO --> SUCIO{"Dirty"}
   SUCIO -->|yes| WB["PF2 writes 32 B to swap"]
   SUCIO -->|no| CARGA
@@ -124,7 +124,7 @@ L1I and L1D have one 8-byte line. L2 is direct-mapped, index `(PA >> 3) & 3`, ph
 
 Physical addresses `E0`–`FF` do not look up the cache. The counter records `BYPASS`. When a frame is replaced, the lines whose base falls in those 32 bytes are invalidated.
 
-In the measured P3: L1I 19 hits and 3 misses (86.4 %), L1D 0 hits and 9 misses (5 from `LD` and 4 from `ST`), L2 0 hits and 12 misses. 3 + 9 = 12.
+In the measured P3: L1I 18 hits and 4 misses (81.8 %), L1D 0 hits and 9 misses (5 from `LD` and 4 from `ST`), L2 0 hits and 13 misses. 4 + 9 = 13.
 
 Source: [diagramas/cache-buses_EN.mmd](diagramas/cache-buses_EN.mmd).
 
@@ -154,7 +154,7 @@ flowchart LR
 
 ## Keyboard and LCD
 
-The queue is a circular 8-byte buffer at `F0`–`F7`, with head, tail and count. Backspace moves the tail back and sets that byte to 0. `IN` reads the head. If the count is 0, the destination register receives `00` and the head does not move. `OUT` writes at `F8` plus the cursor, up to 8 characters. The ninth `OUT` does not advance. Neither of them goes through L1 or L2.
+The queue is a circular 8-byte buffer at `F0`–`F7`, with head, tail and count. Backspace moves the tail back and sets that byte to 0. `IN` reads the head. If the count is 0, `IN` **waits**: the CPU stays in EX, the PC and the destination register do not change and the banner reads "ESPERANDO TECLA" until a key is typed (it no longer delivers `00`). `OUT` writes at `F8` plus the cursor, up to 8 characters. The ninth `OUT` does not advance. Neither of them goes through L1 or L2.
 
 Source: [diagramas/es_EN.mmd](diagramas/es_EN.mmd).
 
@@ -178,7 +178,7 @@ flowchart TD
 
 ## Trace
 
-`SIM_TRAZA_MAX` is 200. Each micro-step pushes one row and, past 200, the oldest is forgotten. The TRACE tab shows those 200 rows. The panel shows only the last 12. P3 used 141, so it fit entirely.
+`SIM_TRAZA_MAX` is 200. Each micro-step pushes one row and, past 200, the oldest is forgotten. The TRACE tab shows those 200 rows. The panel shows only the last 12. P3 uses 140, so it fits entirely.
 
 ## Sheet and dialog
 

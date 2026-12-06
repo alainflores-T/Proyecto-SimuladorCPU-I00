@@ -129,7 +129,7 @@ flowchart TD
   PRESENTE -->|no and VPN not 15| LIBRE{"Free frame 0 to 7"}
   PRESENTE -->|VPN 15| FIJA["I/O: always present, no frame"]
   LIBRE -->|yes| CARGA["PF3 loads the page"]
-  LIBRE -->|no| FIFO["FIFO victim: smallest orden"]
+  LIBRE -->|no| FIFO["Victim by policy: FIFO lowest order, LRU lowest use, RELOJ Ref bit"]
   FIFO --> SUCIO{"Dirty"}
   SUCIO -->|yes| WB["PF2 writes 32 B to swap"]
   SUCIO -->|no| CARGA
@@ -162,7 +162,7 @@ L1I and L1D each hold one 8-byte line. L2 is direct-mapped, index `(PA >> 3) & 3
 
 Physical addresses `E0`–`FF` do not consult the cache. When a frame is replaced, lines whose base falls in those 32 bytes are invalidated.
 
-On the measured P3 run: L1I 19 hits and 3 misses (86.4%), L1D 0 hits and 9 misses (5 from `LD` and 4 from `ST`), L2 0 hits and 12 misses. 3 + 9 = 12.
+On the measured P3 run: L1I 18 hits and 4 misses (81.8%), L1D 0 hits and 9 misses (5 from `LD` and 4 from `ST`), L2 0 hits and 13 misses. 4 + 9 = 13.
 
 Source: [docs/diagramas/cache-buses_EN.mmd](docs/diagramas/cache-buses_EN.mmd) (Spanish labels: [cache-buses.mmd](docs/diagramas/cache-buses.mmd)).
 
@@ -218,63 +218,277 @@ flowchart TD
 
 ## 7. ISA
 
-Every instruction is 2 bytes.
+This table comes from the code in `src/` (`SIM_OPCOD` and `simEmitirInstr` in `Ensamblador.gs`, `simPasoEX` and its helpers in `CPU.gs`). It is regenerated with `node docs/tools/isa_tabla.js en` (the bytes of every example are what the real assembler produces). The ISA has **26 instructions**, opcodes `00`–`19` (hex), and all of them are 2 bytes long: the fetch always reads both.
 
-Byte 0: a 5-bit opcode in bits 7 through 3, the destination register in bits 2 and 1, and address bit 8 in bit 0.
-Byte 1: an immediate, the low address byte, or the source register in the two low bits.
+### Instruction format
 
-`b0 = (opcode << 3) | (register << 1) | A8`. Registers: AX 0, BX 1, CX 2, DX 3.
+```text
+        Byte 0 (IR high)                    Byte 1 (IR low)
+  bit:  7  6  5  4  3 | 2  1 | 0            7 6 5 4 3 2 1 0
+        ---- opcode --+- reg -+ A8          imm8 | A7..A0 | 000000 + source(2 bits)
+```
 
-| Mnemonic | Opcode | Form | Bytes | Flags | Description |
-| --- | --- | --- | --- | --- | --- |
-| NOP | 0 | `NOP` | 2 | no | No operation. |
-| HLT | 1 | `HLT` | 2 | no | Normal end. The phase becomes `HALT`. Encoded as `08 00`. |
-| MOV immediate | 2 | `MOV reg, imm` | 2 | no | Load an immediate. |
-| MOV register | 3 | `MOV reg, reg` | 2 | no | Copy between registers. |
-| LD | 4 | `LD reg, [addr]` | 2 | no | Load from virtual memory (through the MMU and L1D). |
-| ST | 5 | `ST [addr], reg` | 2 | no | Store to virtual memory (through the MMU and L1D). |
-| ADD immediate | 6 | `ADD reg, imm` | 2 | ZF, CF, SF | Add immediate. |
-| ADD register | 7 | `ADD reg, reg` | 2 | ZF, CF, SF | Add register. |
-| SUB immediate | 8 | `SUB reg, imm` | 2 | ZF, CF, SF | Subtract immediate. |
-| SUB register | 9 | `SUB reg, reg` | 2 | ZF, CF, SF | Subtract register. |
-| AND immediate | 10 | `AND reg, imm` | 2 | ZF, SF. CF unchanged | AND with immediate. |
-| AND register | 11 | `AND reg, reg` | 2 | ZF, SF. CF unchanged | AND with register. |
-| OR immediate | 12 | `OR reg, imm` | 2 | ZF, SF. CF unchanged | OR with immediate. |
-| OR register | 13 | `OR reg, reg` | 2 | ZF, SF. CF unchanged | OR with register. |
-| CMP immediate | 14 | `CMP reg, imm` | 2 | ZF, CF, SF. Does not write the register | Compare with immediate. |
-| CMP register | 15 | `CMP reg, reg` | 2 | ZF, CF, SF. Does not write the register | Compare with register. |
-| INC | 16 | `INC reg` | 2 | ZF, CF, SF | Increment. |
-| DEC | 17 | `DEC reg` | 2 | ZF, CF, SF | Decrement. |
-| JMP | 18 | `JMP addr` | 2 | no | Unconditional jump. |
-| JZ | 19 | `JZ addr` | 2 | no | Jump if ZF = 1. |
-| JNZ | 20 | `JNZ addr` | 2 | no | Jump if ZF = 0. |
-| JC | 21 | `JC addr` | 2 | no | Jump if CF = 1. |
-| IN | 22 | `IN reg, [KBD]` | 2 | no | Read the keyboard queue. |
-| OUT | 23 | `OUT [LCD], reg` | 2 | no | Write one character to the LCD. |
-| Indirect MOV | 24 | `MOV reg, [BX]` | 2 | no | Read address `(A8 << 8) \| BX` (`[BX+100H]` sets A8 = 1). BX → MAR, then like `LD`. |
-| Indirect MOV | 25 | `MOV [BX], reg` | 2 | no | Write to the address in BX. BX → MAR, then like `ST`. Same VPN 15 rule. |
+`b0 = (opcode << 3) | (register << 1) | A8`. Byte 1 is the immediate, the low 8 bits of the address or, in register-to-register instructions, the source register in the two low bits. The full address of `LD`, `ST` and the jumps has 9 bits: `addr = (A8 << 8) | byte1`, from `000H` to `1FFH`.
 
-There is no `JS`. CF after a subtraction is 1 if the result was negative before it was truncated to 8 bits. SF is bit 7 of the result. ZF is a zero result. MOV does not touch the flags.
+| Field | Bits | Content |
+| --- | --- | --- |
+| opcode | byte 0, bits 7–3 | `00`–`19` hex. Opcodes `1A`–`1F` (26–31) are free: they give an "Unknown opcode" ERROR. |
+| reg | byte 0, bits 2–1 | Destination register (or the register of `ST`, `OUT`, `INC`, `DEC`). |
+| A8 | byte 0, bit 0 | Address bit 8 (`LD`, `ST`, jumps, `[BX+100H]`). 0 elsewhere. |
+| byte 1 | whole byte | `imm8`, `A7..A0`, or `000000` + source register. `00` in `NOP`, `HLT`, `INC`, `DEC`, `IN`, `OUT` and `[BX]`. |
 
-Measured example from the P3 listing: `LD AX, [40H]` assembles to `20 40`. Opcode 4, register 0 and address `040` give high byte `20` and low byte `40`. `HLT` is `08 00`, which is the IR value `0800` at the end of P3.
+### Registers
+
+| Register | Code (2 bits) | Width | Role |
+| --- | :---: | :---: | --- |
+| AX | `00` | 8 | General purpose. |
+| BX | `01` | 8 | General purpose and base of `[BX]`. |
+| CX | `10` | 8 | General purpose (counter in P1 and P2). |
+| DX | `11` | 8 | General purpose. |
+| PC | — | 9 | Program counter (VA from `000H` to `1FFH`). |
+| MAR | — | 9 | Virtual address of the access in progress. |
+| MDR | — | 8 | Data of the access in progress. |
+| IR | — | 16 | Instruction: high byte in F3, low byte in F6. |
+| ZF, CF, SF | — | 1 | Flags. |
+
+### Addressing modes
+
+| Mode | Form | How it is encoded | Instructions |
+| --- | --- | --- | --- |
+| Implied | `NOP`, `HLT` | Opcode only. Byte 1 = `00`. | `NOP`, `HLT` |
+| Immediate | `reg, imm` | Byte 1 = `imm8` (`00H`–`FFH`). | `MOV`, `ADD`, `SUB`, `AND`, `OR`, `CMP` with an immediate |
+| Register | `reg, reg` | Byte 1 = code of the source register in the 2 low bits. | `MOV`, `ADD`, `SUB`, `AND`, `OR`, `CMP` with a register; `INC`, `DEC` (`reg` only) |
+| Direct | `[addr]` | `A8` + byte 1 = 9-bit address. Goes through the MMU, L1D and L2. | `LD`, `ST`, and the jumps `JMP`, `JZ`, `JNZ`, `JC` (target) |
+| Indirect through BX | `[BX]`, `[BX+100H]` | Byte 1 = `00`. `A8` = 0 for `[BX]` and 1 for `[BX+100H]`. Effective address `(A8 << 8) \| BX`. | opcodes `18` and `19` (`MOV`; `LD reg, [BX]` and `ST [BX], reg` are synonyms) |
+| I/O port | `[KBD]`, `[LCD]` | No address in the instruction. The port comes from the queue (`F0`–`F7`) or from the LCD cursor (`F8`–`FF`). It does not go through the cache. | `IN`, `OUT` |
+
+### Complete ISA table
+
+| Opcode (dec) | Opcode (hex) | Opcode (bin) | Mnemonic and form | Mode | Flags | Effect | Example | Bytes (hex) | EX micro-steps |
+| ---: | ---: | --- | --- | --- | --- | --- | --- | --- | ---: |
+| 0 | `00` | `00000` | `NOP` | implied | none | Does nothing. | `NOP` | `00 00` | 1 |
+| 1 | `01` | `00001` | `HLT` | implied | none | Halts the CPU (HALT phase). | `HLT` | `08 00` | 1 |
+| 2 | `02` | `00010` | `MOV reg, imm` | immediate | none | reg ← imm. | `MOV CX, 05H` | `14 05` | 2 |
+| 3 | `03` | `00011` | `MOV reg, reg` | register | none | reg ← source reg. | `MOV DX, BX` | `1E 01` | 2 |
+| 4 | `04` | `00100` | `LD reg, [addr]` | direct | none | reg ← MEM[addr] (9 bits, via MMU and cache). | `LD AX, [10H]` | `20 10` | 3 |
+| 5 | `05` | `00101` | `ST [addr], reg` | direct | none | MEM[addr] ← reg. | `ST [10H], BX` | `2A 10` | 3 |
+| 6 | `06` | `00110` | `ADD reg, imm` | immediate | ZF CF SF | reg ← reg + imm. | `ADD AX, 03H` | `30 03` | 2 |
+| 7 | `07` | `00111` | `ADD reg, reg` | register | ZF CF SF | reg ← reg + source reg. | `ADD AX, DX` | `38 03` | 2 |
+| 8 | `08` | `01000` | `SUB reg, imm` | immediate | ZF CF SF | reg ← reg − imm. | `SUB BX, 01H` | `42 01` | 2 |
+| 9 | `09` | `01001` | `SUB reg, reg` | register | ZF CF SF | reg ← reg − source reg. | `SUB CX, BX` | `4C 01` | 2 |
+| 10 | `0A` | `01010` | `AND reg, imm` | immediate | ZF SF (CF unchanged) | reg ← reg AND imm. | `AND AX, 0FH` | `50 0F` | 2 |
+| 11 | `0B` | `01011` | `AND reg, reg` | register | ZF SF (CF unchanged) | reg ← reg AND source reg. | `AND AX, BX` | `58 01` | 2 |
+| 12 | `0C` | `01100` | `OR reg, imm` | immediate | ZF SF (CF unchanged) | reg ← reg OR imm. | `OR DX, 80H` | `66 80` | 2 |
+| 13 | `0D` | `01101` | `OR reg, reg` | register | ZF SF (CF unchanged) | reg ← reg OR source reg. | `OR AX, CX` | `68 02` | 2 |
+| 14 | `0E` | `01110` | `CMP reg, imm` | immediate | ZF CF SF | reg − imm for flags only; reg is not written. | `CMP CX, 00H` | `74 00` | 1 |
+| 15 | `0F` | `01111` | `CMP reg, reg` | register | ZF CF SF | reg − source reg for flags only; reg is not written. | `CMP AX, BX` | `78 01` | 1 |
+| 16 | `10` | `10000` | `INC reg` | register | ZF CF SF | reg ← reg + 1. | `INC DX` | `86 00` | 2 |
+| 17 | `11` | `10001` | `DEC reg` | register | ZF CF SF | reg ← reg − 1. | `DEC CX` | `8C 00` | 2 |
+| 18 | `12` | `10010` | `JMP addr` | direct (jump) | none | PC ← addr. | `JMP 004H` | `90 04` | 1 |
+| 19 | `13` | `10011` | `JZ addr` | direct (jump) | none | If ZF = 1, PC ← addr. | `JZ 004H` | `98 04` | 1 |
+| 20 | `14` | `10100` | `JNZ addr` | direct (jump) | none | If ZF = 0, PC ← addr. | `JNZ 004H` | `A0 04` | 1 |
+| 21 | `15` | `10101` | `JC addr` | direct (jump) | none | If CF = 1, PC ← addr. | `JC 004H` | `A8 04` | 1 |
+| 22 | `16` | `10110` | `IN reg, [KBD]` | port | none | reg ← next key of the KBD queue. With an empty queue it waits (EX, PC and reg unchanged). | `IN AX, [KBD]` | `B0 00` | 2 |
+| 23 | `17` | `10111` | `OUT [LCD], reg` | port | none | Writes reg to the next LCD character (up to 8). | `OUT [LCD], AX` | `B8 00` | 2 |
+| 24 | `18` | `11000` | `MOV reg, [BX]` / `[BX+100H]` | indirect [BX] | none | reg ← MEM[(A8 << 8) \| BX]. | `MOV AX, [BX]` | `C0 00` | 3 |
+| 25 | `19` | `11001` | `MOV [BX], reg` / `[BX+100H], reg` | indirect [BX] | none | MEM[(A8 << 8) \| BX] ← reg. | `MOV [BX], CX` | `CC 00` | 3 |
+
+"EX micro-steps" counts the micro-steps of the EX phase without a page fault, with the data page already present. Each one publishes a different control word, broken down in [control-word_EN.md](docs/control-word_EN.md#ex-signals-instruction-by-instruction). For `IN` the example assumes a key is already in the queue; with an empty queue micro-step 2 repeats until one arrives.
+
+### Flags
+
+There is no `JS`. The CF of a subtraction is 1 if the result is negative before it is cut to 8 bits. For addition, CF is 1 if the result exceeds 255. SF is bit 7 of the result. ZF is the result being zero. `MOV`, `LD`, `ST`, `IN`, `OUT` and the jumps do not touch the flags. `AND` and `OR` update ZF and SF and leave CF as it was. `CMP` computes like `SUB` but does not write the register.
+
+### Address rules
+
+- `LD`, `ST`, the jumps and `DB` reject the window `1E0`–`1FF` (VPN 15, the I/O). Use `IN` and `OUT` for the keyboard and the LCD.
+- **Indirect through BX (#93).** `MOV reg, [BX]` (opcode `18`) reads memory at the address held in BX and `MOV [BX], reg` (opcode `19`) writes it. Since BX has 8 bits, `[BX]` covers `000`–`0FF` and `[BX+100H]` sets A8 = 1 and covers `100`–`1FF`. In EX the first micro-step is `En_BX` and `Ld_MAR` (BX travels over the internal address bus to MAR); after that it goes like `LD`/`ST`: MMU, L1D/L2 cache and RAM. If the effective address falls in `1E0`–`1FF`, the CPU ends in ERROR and does not touch the keyboard or the LCD.
+- The assembler rejects `[CX]`, `[BX+50H]`, memory to memory and `LD [BX], reg` with a line message.
+- Immediates from `00H` to `FFH`; addresses from `000H` to `1FFH`. The assembler accepts `H`, `B`, `0x` and decimal.
+
+### Real encoding examples
+
+Listing the assembler produces for P1 (`AX = BX * CX` by additions; `loop` lands at `008H`):
+
+| VA | Bytes | Instruction | How it comes out |
+| --- | --- | --- | --- |
+| `000` | `10 00` | `MOV AX, 00H` | opcode 2 (`00010`), reg 0, A8 0 → `00010 00 0` = `10`. |
+| `002` | `12 04` | `MOV BX, 04H` | `00010 01 0` = `12`, immediate `04`. |
+| `004` | `14 03` | `MOV CX, 03H` | `00010 10 0` = `14`, immediate `03`. |
+| `006` | `1E 01` | `MOV DX, BX` | opcode 3 (`00011`), reg 3 (DX), source BX = `01` → `00011 11 0` = `1E`, byte 1 `01`. |
+| `008` | `38 03` | `ADD AX, DX` | opcode 7 (`00111`), reg 0 → `38`; source DX = `03`. |
+| `00A` | `8C 00` | `DEC CX` | opcode 17 (`10001`), reg 2 (CX) → `10001 10 0` = `8C`. |
+| `00C` | `A0 08` | `JNZ loop` | opcode 20 (`10100`) → `A0`; target `008H`: A8 = 0, byte 1 = `08`. |
+| `00E` | `08 00` | `HLT` | opcode 1 → `00001 00 0` = `08`. It is the IR `0800` at the end of P1 and P3. |
+
+In the P3 listing, `LD AX, [40H]` comes out as `20 40` (opcode 4, reg 0, address `040`) and `ST [120H], AX` as `29 20`: bit 8 of `120H` is 1, so A8 = 1 and byte 0 goes from `28` to `29`. With `[BX]`: `MOV AX, [BX]` comes out as `C0 00`, `MOV [BX], CX` as `CC 00` and `MOV DX, [BX+100H]` as `C7 00` (A8 = 1).
+
+An earlier draft of this file described one-byte opcodes, instructions of up to 4 bytes and the JS flag. That is not this engine.
 
 ## 8. Control word
 
-Each micro-step publishes 28 signals, in this order, each 0 or 1. The panel concatenates them with no spaces. The leftmost bit is `En_PC`.
+Every micro-step publishes a **28-bit** control word: one signal per bit, 0 or 1. The data in this file comes from the real engine (`SIM_SENALES`, `simPalabraHex` and `simBitsTexto` in `Estado.gs`; the steps are in `CPU.gs`). They can be reproduced with `node docs/tools/micropalabra.js "<instruction>" …` and `node docs/tools/isa_tabla.js en ex`.
 
-`En_PC`, `Ld_MAR`, `Mem_R`, `Mem_W`, `Ld_MDR`, `En_MDR`, `Ld_IRH`, `Ld_IRL`, `En_ALU`, `Ld_ALU`, `Ld_AX`, `En_AX`, `Ld_BX`, `En_BX`, `Ld_CX`, `En_CX`, `Ld_DX`, `En_DX`, `Ld_PC`, `En_IR`, `En_MAR`, `INC_PC`, `IO`, `En_KBD`, `Ld_LCD`, `ALU2`, `ALU1`, `ALU0`.
+The word is shown as 28 bits (the panel joins them without spaces) and as **7 hexadecimal digits** with a trailing `H` (`simPalabraHex`). 28 bits are 7 groups of 4: the first digit covers bits 27–24 and the last one bits 3–0. The leftmost bit (27) is `En_PC`; the rightmost (0) is `ALU0`. A signal that is alone in the word gives the mask in the "Mask" column; the word of a step is the sum (OR) of the masks of its active signals.
 
-`En_` drives the component's value onto the bus. `Ld_` loads into the component whatever is on the bus.
+### Bit-by-bit breakdown
 
-| Phase | Signals |
-| --- | --- |
-| F1 and F4 | `En_PC`, `Ld_MAR`. The internal address comes from PC. |
-| F2 and F5 | `Mem_R`, `En_MAR`, `Ld_MDR`, `INC_PC`. PC increments. |
-| F3 | `En_MDR`, `Ld_IRH`. |
-| F6 | `En_MDR`, `Ld_IRL`. |
-| DECODE | No transfer. Publishes the instruction text. |
+| Bit | Signal | Mask (hex) | Group | What it does when it is 1 |
+| ---: | --- | --- | --- | --- |
+| 27 | `En_PC` | `8000000H` | internal address bus | PC puts its value on the internal address bus (9 bits). |
+| 26 | `Ld_MAR` | `4000000H` | load | MAR loads what is on the internal address bus. |
+| 25 | `Mem_R` | `2000000H` | control | Read pulse: RD line of the control bus. |
+| 24 | `Mem_W` | `1000000H` | control | Write pulse: WR line. |
+| 23 | `Ld_MDR` | `0800000H` | load | MDR loads the data (from the external bus on a read, from the internal bus in `ST` and `OUT`). |
+| 22 | `En_MDR` | `0400000H` | data bus | MDR puts its value on the internal data bus (or on the external one when writing). |
+| 21 | `Ld_IRH` | `0200000H` | load | IR loads its high byte (F3). |
+| 20 | `Ld_IRL` | `0100000H` | load | IR loads its low byte (F6). |
+| 19 | `En_ALU` | `0080000H` | data bus | The ALU result goes to the internal data bus. |
+| 18 | `Ld_ALU` | `0040000H` | load | The ALU takes the operands and computes the operation of `ALU2..0`; it updates ZF, CF and SF. |
+| 17 | `Ld_AX` | `0020000H` | load | AX loads the internal data bus. |
+| 16 | `En_AX` | `0010000H` | data bus | AX puts its value on the internal data bus. |
+| 15 | `Ld_BX` | `0008000H` | load | BX loads the internal data bus. |
+| 14 | `En_BX` | `0004000H` | data / address bus | BX puts its value on the bus (data bus; in `[BX]` it goes over the address bus to MAR). |
+| 13 | `Ld_CX` | `0002000H` | load | CX loads the internal data bus. |
+| 12 | `En_CX` | `0001000H` | data bus | CX puts its value on the internal data bus. |
+| 11 | `Ld_DX` | `0000800H` | load | DX loads the internal data bus. |
+| 10 | `En_DX` | `0000400H` | data bus | DX puts its value on the internal data bus. |
+| 9 | `Ld_PC` | `0000200H` | load | PC loads the address carried by IR (taken jumps). |
+| 8 | `En_IR` | `0000100H` | bus | IR (immediate or 9-bit address) goes to the internal bus. |
+| 7 | `En_MAR` | `0000080H` | external bus | MAR, already translated by the MMU, goes to the external address bus. |
+| 6 | `INC_PC` | `0000040H` | control | PC increases by 1 (at every fetch read). |
+| 5 | `IO` | `0000020H` | control | IO line: the access is to a port (keyboard or LCD), not to RAM. |
+| 4 | `En_KBD` | `0000010H` | data bus | The keyboard delivers the head of the queue to the data bus. |
+| 3 | `Ld_LCD` | `0000008H` | load | The LCD loads the character. |
+| 2 | `ALU2` | `0000004H` | ALU code | Bit 2 of the ALU operation code. |
+| 1 | `ALU1` | `0000002H` | ALU code | Bit 1. |
+| 0 | `ALU0` | `0000001H` | ALU code | Bit 0. |
 
-In Execute the signals depend on the operation. The ALU uses `ALU2`, `ALU1` and `ALU0` with this encoding: MOV 0, ADD 1, SUB 2, AND 3, OR 4, CMP 5, INC 6, DEC 7. CMP turns the ALU on and does not load the destination register. `IN` turns on `IO`, `Mem_R` and `En_KBD`. `OUT` turns on `IO`, `Mem_W` and `Ld_LCD`.
+`En_` puts the component's value on a bus. `Ld_` loads into the component what is on the bus. There is a single driver per bus: if two `En_` signals wanted to drive the same bus, the step ends in `ERROR` with "Contención en datInt: AX y BX" (for example; the engine message is in Spanish) and the destination is not updated.
+
+ALU code (`ALU2 ALU1 ALU0`): MOV `000`, ADD `001`, SUB `010`, AND `011`, OR `100`, CMP `101`, INC `110`, DEC `111`.
+
+### What the panel shows
+
+The sheet panel draws the full word in the "Palabra" cell (hex) and the **MICRO-PALABRA** strip with 19 boxes. Those 19 are a grouped view of the 28-bit word: `Ld_IR` is `Ld_IRH` or `Ld_IRL`, and the strip leaves out `Ld_ALU`, `Ld_PC`, `En_IR`, `INC_PC`, `IO` and `ALU2..0`, which do count in the 28 bits, show up in the "Señales activas en este micro-paso" line and on the control bus (`IO` as EN I/O). In the strip, idle `En_` signals show as `Z` (the tri-state buffer is in high impedance) and idle `Ld_` signals and control lines as `0`.
+
+![Instr. and Palabra rows of the panel during `MOV [BX], AX`: Palabra 4004000H, IR C800H](docs/img/panel-instr-palabra-bx.png)
+
+![MICRO-PALABRA strip with Ld_MAR and En_BX in green, and the internal address bus with BX 040H](docs/img/micropalabra-bx-4004000H.png)
+
+*Real screenshots of the sheet, with `MOV [BX], AX` on the first EX micro-step (BX = 40H). In the strip of the second screenshot the PALABRA cell is clipped on the left and reads `004000H`; the full value is the one in the "Palabra" row of the first one: `4004000H`.*
+
+### Signals of the fixed phases
+
+These words are identical for every instruction (checked against the engine):
+
+| Phase | Word | Signals | What happens |
+| --- | --- | --- | --- |
+| F1 and F4 | `C000000H` | `En_PC`, `Ld_MAR` | The internal address goes from PC to MAR. |
+| F2 and F5 | `28000C0H` | `Mem_R`, `Ld_MDR`, `En_MAR`, `INC_PC` | Reads the byte (through MMU and cache) into MDR. PC increases. |
+| F3 | `0600000H` | `En_MDR`, `Ld_IRH` | MDR to IR high. |
+| F6 | `0500000H` | `En_MDR`, `Ld_IRL` | MDR to IR low. |
+| DECODE | `0000000H` | none | No transfer. It publishes the instruction text. |
+| PF1–PF4 | `0000000H` | none | A page fault turns no signal on: it moves blocks between RAM and swap. |
+
+### EX signals instruction by instruction
+
+In EX the signals depend on the operation. This table comes from running one example of every opcode (with the data page present). `CMP` turns the ALU on and does not load the destination register. `IN` and `OUT` turn `IO` on.
+
+| Instruction | EX step | Word | Active signals |
+| --- | ---: | --- | --- |
+| `NOP` | 1 | `0000000H` | none |
+| `HLT` | 1 | `0000000H` | none |
+| `MOV CX, 05H` | 1 | `0040100H` | `Ld_ALU` `En_IR` |
+|  | 2 | `0082000H` | `En_ALU` `Ld_CX` |
+| `MOV DX, BX` | 1 | `0044000H` | `Ld_ALU` `En_BX` |
+|  | 2 | `0080800H` | `En_ALU` `Ld_DX` |
+| `LD AX, [10H]` | 1 | `4000100H` | `Ld_MAR` `En_IR` |
+|  | 2 | `2800080H` | `Mem_R` `Ld_MDR` `En_MAR` |
+|  | 3 | `0420000H` | `En_MDR` `Ld_AX` |
+| `ST [10H], BX` | 1 | `4000100H` | `Ld_MAR` `En_IR` |
+|  | 2 | `0804000H` | `Ld_MDR` `En_BX` |
+|  | 3 | `1400080H` | `Mem_W` `En_MDR` `En_MAR` |
+| `ADD AX, 03H` | 1 | `0040101H` | `Ld_ALU` `En_IR` `ALU0` |
+|  | 2 | `00A0000H` | `En_ALU` `Ld_AX` |
+| `ADD AX, DX` | 1 | `0040401H` | `Ld_ALU` `En_DX` `ALU0` |
+|  | 2 | `00A0000H` | `En_ALU` `Ld_AX` |
+| `SUB BX, 01H` | 1 | `0040102H` | `Ld_ALU` `En_IR` `ALU1` |
+|  | 2 | `0088000H` | `En_ALU` `Ld_BX` |
+| `SUB CX, BX` | 1 | `0044002H` | `Ld_ALU` `En_BX` `ALU1` |
+|  | 2 | `0082000H` | `En_ALU` `Ld_CX` |
+| `AND AX, 0FH` | 1 | `0040103H` | `Ld_ALU` `En_IR` `ALU1` `ALU0` |
+|  | 2 | `00A0000H` | `En_ALU` `Ld_AX` |
+| `AND AX, BX` | 1 | `0044003H` | `Ld_ALU` `En_BX` `ALU1` `ALU0` |
+|  | 2 | `00A0000H` | `En_ALU` `Ld_AX` |
+| `OR DX, 80H` | 1 | `0040104H` | `Ld_ALU` `En_IR` `ALU2` |
+|  | 2 | `0080800H` | `En_ALU` `Ld_DX` |
+| `OR AX, CX` | 1 | `0041004H` | `Ld_ALU` `En_CX` `ALU2` |
+|  | 2 | `00A0000H` | `En_ALU` `Ld_AX` |
+| `CMP CX, 00H` | 1 | `0040105H` | `Ld_ALU` `En_IR` `ALU2` `ALU0` |
+| `CMP AX, BX` | 1 | `0044005H` | `Ld_ALU` `En_BX` `ALU2` `ALU0` |
+| `INC DX` | 1 | `0040006H` | `Ld_ALU` `ALU2` `ALU1` |
+|  | 2 | `0080800H` | `En_ALU` `Ld_DX` |
+| `DEC CX` | 1 | `0040007H` | `Ld_ALU` `ALU2` `ALU1` `ALU0` |
+|  | 2 | `0082000H` | `En_ALU` `Ld_CX` |
+| `JMP 004H` | 1 | `0000300H` | `Ld_PC` `En_IR` |
+| `JZ 004H` | 1 | `0000300H` | `Ld_PC` `En_IR` |
+| `JNZ 004H` | 1 | `0000300H` | `Ld_PC` `En_IR` |
+| `JC 004H` | 1 | `0000300H` | `Ld_PC` `En_IR` |
+| `IN AX, [KBD]` | 1 | `4000020H` | `Ld_MAR` `IO` |
+|  | 2 | `28200B0H` | `Mem_R` `Ld_MDR` `Ld_AX` `En_MAR` `IO` `En_KBD` |
+| `OUT [LCD], AX` | 1 | `0810000H` | `Ld_MDR` `En_AX` |
+|  | 2 | `54000A8H` | `Ld_MAR` `Mem_W` `En_MDR` `En_MAR` `IO` `Ld_LCD` |
+| `MOV AX, [BX]` | 1 | `4004000H` | `Ld_MAR` `En_BX` |
+|  | 2 | `2800080H` | `Mem_R` `Ld_MDR` `En_MAR` |
+|  | 3 | `0420000H` | `En_MDR` `Ld_AX` |
+| `MOV [BX], CX` | 1 | `4004000H` | `Ld_MAR` `En_BX` |
+|  | 2 | `0801000H` | `Ld_MDR` `En_CX` |
+|  | 3 | `1400080H` | `Mem_W` `En_MDR` `En_MAR` |
+
+### Annotated example: `ADD AX, DX` in P1
+
+It is the instruction at `008H` of P1 (bytes `38 03`), in the first loop iteration: AX is `00H` and DX is `04H`. The nine micro-steps, as the engine publishes them:
+
+| # | Phase | Word (28 bits) | Hex | Signals | What happens |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | F1 | `1100 0000 0000 0000 0000 0000 0000` | `C000000H` | `En_PC` `Ld_MAR` | PC (`008`) over the address bus to MAR. |
+| 2 | F2 | `0010 1000 0000 0000 0000 1100 0000` | `28000C0H` | `Mem_R` `Ld_MDR` `En_MAR` `INC_PC` | Reads `38` from physical address `08`; PC becomes `009`. |
+| 3 | F3 | `0000 0110 0000 0000 0000 0000 0000` | `0600000H` | `En_MDR` `Ld_IRH` | MDR (`38`) to the high byte of IR. |
+| 4 | F4 | `1100 0000 0000 0000 0000 0000 0000` | `C000000H` | `En_PC` `Ld_MAR` | PC (`009`) to MAR. |
+| 5 | F5 | `0010 1000 0000 0000 0000 1100 0000` | `28000C0H` | `Mem_R` `Ld_MDR` `En_MAR` `INC_PC` | Reads `03`; PC becomes `00A`. |
+| 6 | F6 | `0000 0101 0000 0000 0000 0000 0000` | `0500000H` | `En_MDR` `Ld_IRL` | MDR (`03`) to the low byte of IR: IR = `3803`. |
+| 7 | DECODE | `0000 0000 0000 0000 0000 0000 0000` | `0000000H` | none | `3803` → opcode 7 (`ADD reg, reg`), reg 0 (AX), source 3 (DX). |
+| 8 | EX 1 | `0000 0000 0100 0000 0100 0000 0001` | `0040401H` | `Ld_ALU` `En_DX` `ALU0` | DX (`04`) to the data bus; the ALU adds. |
+| 9 | EX 2 | `0000 0000 1010 0000 0000 0000 0000` | `00A0000H` | `En_ALU` `Ld_AX` | The result (`04`) goes from the ALU to AX. |
+
+Bit-by-bit breakdown of micro-step 8, `0040401H` (read left to right, from `En_PC` to `ALU0`):
+
+| Hex digit | Bits | Value | Bit that is on |
+| ---: | --- | --- | --- |
+| 1st `0` | 27–24 | `0000` | none |
+| 2nd `0` | 23–20 | `0000` | none (`En_ALU` and `Ld_AX` are 0: AX is not written yet) |
+| 3rd `4` | 19–16 | `0100` | bit 18 = `Ld_ALU`: the ALU takes A (AX = `00H`) and B (the bus, `04H`) and computes |
+| 4th `0` | 15–12 | `0000` | none |
+| 5th `4` | 11–8 | `0100` | bit 10 = `En_DX`: DX (`04H`) goes to the internal data bus |
+| 6th `0` | 7–4 | `0000` | none |
+| 7th `1` | 3–0 | `0001` | bit 0 = `ALU0`: ALU code `001` = ADD |
+
+The other 25 bits are 0. That sum of masks is `0040000H` + `0000400H` + `0000001H` = `0040401H`. In micro-step 9 only `En_ALU` (bit 19, `0080000H`) and `Ld_AX` (bit 17, `0020000H`) are 1: `00A0000H`. Result: AX = `04`, ZF 0, CF 0, SF 0.
+
+### Annotated example: `MOV [BX], AX` (the screenshot above)
+
+Instruction at `VA 004` with BX = `40H`; bytes `C8 00` (opcode 25 `11001`, reg 0, A8 0), IR `C800H`. Its three EX micro-steps:
+
+| EX | Hex | Signals | What happens |
+| ---: | --- | --- | --- |
+| 1 | `4004000H` | `Ld_MAR` `En_BX` | BX (`40`) over the internal address bus to MAR (`040H`). It is the micro-step in the screenshot. |
+| 2 | `0810000H` | `Ld_MDR` `En_AX` | AX to the data bus and to MDR. |
+| 3 | `1400080H` | `Mem_W` `En_MDR` `En_MAR` | MMU and cache; MDR is written to physical RAM. If the VPN is not present, a page fault comes first (PF1–PF4, word `0000000H`). |
+
+`4004000H` = bit 26 `Ld_MAR` (`4000000H`) + bit 14 `En_BX` (`0004000H`).
+
+An earlier draft listed 23 signals and a single `Ld_IR`, with 6-digit hexadecimal codes. That vector is not the one in `SIM_SENALES`. This file does not repeat those hexadecimals.
 
 ## 9. User manual
 
@@ -298,7 +512,7 @@ Paste these thirteen files into the copy's Apps Script project, using the same n
 | `Interfaz.gs` | PANEL v3d: animated buses, tri-state taps, micro-word and alerts. |
 | `Editor.gs` | CRUD editor on the PROGRAMAS sheet, catalog, and LOAD of the editor text. |
 | `Main.gs` | Menu, controls, keyboard and dialog. |
-| `Pruebas.gs` | Twenty test cases. |
+| `Pruebas.gs` | 25 engine test cases. |
 | `Laboratorio.html` | Auxiliary dialog. |
 | `Consola.html` | «Consola de ejecución» sidebar: chains the Run sections. |
 | `appsscript.json` | Time zone `America/La_Paz` and the two scopes above. |
@@ -454,7 +668,7 @@ Walkthrough:
 
 Measured page faults, in VPN order: 0, 2, 5, 9, 14, 3, 7, 11, 12, 0, 4. The first eight fill frames 0 through 7 (code in VPN 0 and data in 2, 5, 9, 14, 3, 7 and 11; VPN 11 uses the eighth frame). The next three replace. The repeated 0 is the code: FIFO evicted it and it had to be brought back. There is no write-back any more: dirty VPN 9 is still in RAM at the end.
 
-Measured result: `HLT`, PC `016`, AX `0A`, BX `02`, CX `03`, DX `04`, MAR `015`, IR `0800`, flags 0. 141 micro-steps. Cache: L1I 19 hits and 3 misses (86.4%), L1D 0 hits and 9 misses (5 loads and 4 stores), L2 0 hits and 12 misses.
+Measured result: `HLT`, PC `016`, AX `0A`, BX `02`, CX `03`, DX `04`, MAR `015`, IR `0800`, flags 0. 140 micro-steps. Cache: L1I 18 hits and 4 misses (81.8%), L1D 0 hits and 9 misses (5 loads and 4 stores), L2 0 hits and 13 misses.
 
 Details and limits: [docs/program-traces_EN.md](docs/program-traces_EN.md) and [docs/matriz_EN.md](docs/matriz_EN.md). Oral defense notes: [docs/GUIA_DEFENSA_EN.md](docs/GUIA_DEFENSA_EN.md).
 
