@@ -1,0 +1,207 @@
+1
+00:00:01,500 --> 00:00:05,987
+Hello. In this video we see how a Von
+Neumann computer works,
+
+2
+00:00:06,037 --> 00:00:09,654
+using our 8-bit CPU simulator in Google
+Sheets.
+
+3
+00:00:09,704 --> 00:00:14,813
+We review the registers and the Fetch,
+Decode, Execute and Store cycle,
+
+4
+00:00:14,863 --> 00:00:17,050
+with a real instruction.
+
+5
+00:00:21,200 --> 00:00:26,975
+The central idea of Von Neumann is that
+instructions and data live in the same
+
+6
+00:00:27,025 --> 00:00:30,665
+memory. The CPU connects to it through
+buses.
+
+7
+00:00:30,715 --> 00:00:35,002
+Inside there is a control unit, which
+gives the orders,
+
+8
+00:00:35,052 --> 00:00:39,468
+an ALU, which computes, and registers,
+which hold values.
+
+9
+00:00:39,518 --> 00:00:45,358
+In our simulator the physical RAM is 256
+bytes, the virtual address has 9 bits,
+
+10
+00:00:45,408 --> 00:00:49,889
+and the program and its data share the
+same address space.
+
+11
+00:00:49,939 --> 00:00:55,520
+The L1 instruction and data caches are
+separate, but there is only one main
+
+12
+00:00:55,570 --> 00:00:56,750
+memory.
+
+13
+00:01:02,450 --> 00:01:08,438
+The registers. AX, BX, CX and DX are
+general purpose and hold 8 bits each.
+
+14
+00:01:08,488 --> 00:01:14,827
+The PC, or program counter, holds the
+address of the next instruction and has 9
+
+15
+00:01:14,877 --> 00:01:19,461
+bits. The MAR holds the address to be read
+or written.
+
+16
+00:01:19,511 --> 00:01:23,954
+The MDR holds the data travelling to or
+from memory.
+
+17
+00:01:24,004 --> 00:01:27,675
+And the IR holds the current instruction.
+
+18
+00:01:27,725 --> 00:01:32,800
+Since each instruction is two bytes long,
+the IR has 16 bits.
+
+19
+00:01:40,050 --> 00:01:45,574
+There are three flags. ZF, zero, is 1 when
+the result was zero.
+
+20
+00:01:45,624 --> 00:01:51,743
+CF, carry, is 1 if an addition went past
+255 or a subtraction borrowed.
+
+21
+00:01:51,793 --> 00:01:56,128
+SF, sign, copies the highest bit of the
+result.
+
+22
+00:01:56,178 --> 00:02:02,000
+The jumps JZ, JNZ and JC check ZF and CF
+to decide whether to jump.
+
+23
+00:02:07,700 --> 00:02:12,971
+The canonical cycle has four stages.
+First, Fetch: bringing the instruction.
+
+24
+00:02:13,021 --> 00:02:17,990
+In the simulator it takes six micro-steps.
+F1 copies the PC to the MAR.
+
+25
+00:02:18,040 --> 00:02:21,497
+F2 reads the high byte and adds one to the
+PC.
+
+26
+00:02:21,547 --> 00:02:24,641
+F3 stores it in the high half of the IR.
+
+27
+00:02:24,691 --> 00:02:28,450
+And F4, F5 and F6 repeat the same for the
+low byte.
+
+28
+00:02:35,700 --> 00:02:41,530
+Second, Decode: the control unit
+interprets the IR. No register moves here.
+
+29
+00:02:41,580 --> 00:02:47,140
+Third, Execute: the ALU or the memory does
+the work. And fourth, Store:
+
+30
+00:02:47,190 --> 00:02:51,128
+the result is saved in a register or in
+memory.
+
+31
+00:02:51,178 --> 00:02:57,211
+In the simulator, Execute and Store are
+the micro-steps the panel shows as EX;
+
+32
+00:02:57,261 --> 00:03:00,050
+the Store is the last of them.
+
+33
+00:03:05,750 --> 00:03:12,116
+Let's look at ADD AX, DX, with AX at 00
+and DX at 04. Its machine code is 38 03.
+
+34
+00:03:12,166 --> 00:03:18,183
+After the fetch, the IR holds 3803
+hexadecimal, and the PC went from 008 to
+
+35
+00:03:18,233 --> 00:03:21,322
+00A, because two bytes were read.
+
+36
+00:03:21,372 --> 00:03:25,994
+In Decode, the opcode is 7, addition
+between registers;
+
+37
+00:03:26,044 --> 00:03:29,830
+the destination is AX and the source is
+DX.
+
+38
+00:03:29,880 --> 00:03:34,502
+In Execute, DX goes over the data bus and
+the ALU adds.
+
+39
+00:03:34,552 --> 00:03:40,500
+In Store, the result, 04, goes from the
+ALU to AX. The flags stay at zero.
+
+40
+00:04:00,150 --> 00:04:01,433
+In short:
+
+41
+00:04:01,483 --> 00:04:07,082
+a single memory for instructions and data,
+registers that hold the CPU state,
+
+42
+00:04:07,132 --> 00:04:11,588
+and a cycle that repeats: fetch, decode,
+execute and store.
+
+43
+00:04:11,638 --> 00:04:17,300
+In video 2, ChryzzMT runs an arithmetic
+instruction step by step on the sheet.
