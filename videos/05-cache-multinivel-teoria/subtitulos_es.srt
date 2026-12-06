@@ -1,0 +1,252 @@
+1
+00:00:00,000 --> 00:00:03,550
+Hola. En esta cápsula explico
+la memoria caché multinivel
+
+2
+00:00:03,600 --> 00:00:09,150
+de nuestro simulador de CPU de 8 bits,
+hecho en Google Sheets para SIS-131.
+
+3
+00:00:09,200 --> 00:00:13,950
+Veremos qué es la localidad,
+cómo se organizan L1I, L1D y L2,
+
+4
+00:00:14,000 --> 00:00:16,750
+y cómo se calcula el Hit Rate.
+
+5
+00:00:18,800 --> 00:00:23,950
+Una caché existe porque los programas
+no acceden a la memoria al azar.
+
+6
+00:00:24,000 --> 00:00:29,150
+Tienen localidad temporal: lo que
+se usó hace poco, se vuelve a usar.
+
+7
+00:00:29,200 --> 00:00:33,950
+Y tienen localidad espacial: después
+de un byte suelen venir sus vecinos.
+
+8
+00:00:34,000 --> 00:00:36,350
+Un bucle es el ejemplo perfecto:
+
+9
+00:00:36,400 --> 00:00:39,550
+repite las mismas
+instrucciones, una junto a otra.
+
+10
+00:00:39,600 --> 00:00:43,950
+Si guardamos un bloque pequeño
+y rápido cerca de la CPU,
+
+11
+00:00:44,000 --> 00:00:49,150
+la mayoría de los accesos ya no
+tienen que llegar hasta la RAM.
+
+12
+00:00:54,200 --> 00:00:56,950
+En el simulador hay tres memorias caché.
+
+13
+00:00:57,000 --> 00:00:59,750
+L1I guarda instrucciones
+y L1D guarda datos.
+
+14
+00:00:59,800 --> 00:01:03,350
+Cada una tiene una sola línea de 8 bytes.
+
+15
+00:01:03,400 --> 00:01:06,150
+Debajo está L2, unificada,
+de mapeo directo,
+
+16
+00:01:06,200 --> 00:01:10,150
+con cuatro líneas de 8
+bytes: 32 bytes en total.
+
+17
+00:01:15,200 --> 00:01:19,950
+La dirección física tiene 8
+bits y se divide en tres partes.
+
+18
+00:01:20,000 --> 00:01:25,950
+Los bits 2 a 0 son el desplazamiento
+dentro de la línea de 8 bytes.
+
+19
+00:01:26,000 --> 00:01:32,350
+Los bits 4 y 3 son el índice: eligen
+una de las cuatro líneas de L2.
+
+20
+00:01:32,400 --> 00:01:35,950
+Y los bits 7 a 5 son la etiqueta.
+
+21
+00:01:36,000 --> 00:01:40,750
+Las etiquetas son físicas: la caché
+se consulta después de la MMU,
+
+22
+00:01:40,800 --> 00:01:42,750
+con la dirección ya traducida.
+
+23
+00:01:47,800 --> 00:01:50,550
+Cuando la CPU lee, primero mira L1.
+
+24
+00:01:50,600 --> 00:01:55,350
+Si la línea es válida y su
+base coincide, es un Hit.
+
+25
+00:01:55,400 --> 00:01:59,750
+Si no, es un Miss de L1 y se consulta L2.
+
+26
+00:01:59,800 --> 00:02:03,350
+Si L2 tiene el bloque, lo copia a L1.
+
+27
+00:02:03,400 --> 00:02:08,150
+Si tampoco, el bloque de 8
+bytes se trae desde la RAM,
+
+28
+00:02:08,200 --> 00:02:11,350
+se guarda en L2 y luego en L1.
+
+29
+00:02:11,400 --> 00:02:13,750
+Ojo: L2 solo cuenta la demanda.
+
+30
+00:02:13,800 --> 00:02:16,150
+Únicamente se consulta cuando L1 falla.
+
+31
+00:02:21,200 --> 00:02:23,550
+Para escribir usamos escritura
+inmediata, write-through,
+
+32
+00:02:23,600 --> 00:02:25,550
+con asignación en fallo, write-allocate.
+
+33
+00:02:25,600 --> 00:02:27,550
+Siempre se actualiza la RAM.
+
+34
+00:02:27,600 --> 00:02:34,750
+Si la línea no estaba en L1D, se trae
+a L2 y a L1D, y luego se escribe.
+
+35
+00:02:34,800 --> 00:02:38,750
+Por eso las líneas de
+caché no tienen bit dirty.
+
+36
+00:02:38,800 --> 00:02:40,750
+Hay dos reglas de coherencia.
+
+37
+00:02:40,800 --> 00:02:44,350
+Escribir en L1D invalida
+la misma línea en L1I.
+
+38
+00:02:44,400 --> 00:02:48,350
+Y cuando una página
+sale de un marco de RAM,
+
+39
+00:02:48,400 --> 00:02:51,950
+se invalidan las líneas
+de caché de ese marco.
+
+40
+00:02:52,000 --> 00:02:55,950
+Esto último lo retomamos en
+el video de memoria virtual.
+
+41
+00:03:01,000 --> 00:03:04,150
+El Hit Rate es la proporción de aciertos:
+
+42
+00:03:04,200 --> 00:03:06,150
+Hits entre Hits más Misses.
+
+43
+00:03:06,200 --> 00:03:10,150
+En el programa P1, un bucle
+que multiplica por sumas,
+
+44
+00:03:10,200 --> 00:03:14,150
+L1I tiene 26 Hits y 2
+Misses: 92,9 por ciento.
+
+45
+00:03:14,200 --> 00:03:18,150
+El bucle completo cabe
+en una línea de 8 bytes.
+
+46
+00:03:18,200 --> 00:03:23,350
+En P3, que salta entre páginas
+dispersas, L1I baja a 81,8 por ciento,
+
+47
+00:03:23,400 --> 00:03:25,750
+con 18 Hits y 4 Misses.
+
+48
+00:03:25,800 --> 00:03:28,550
+L1D tiene 0 Hits y 9 Misses.
+
+49
+00:03:28,600 --> 00:03:35,350
+Y L2, 0 Hits y 13 Misses: son
+los 4 de L1I más los 9 de L1D.
+
+50
+00:03:35,400 --> 00:03:37,350
+Sin localidad, no hay Hits.
+
+51
+00:03:42,400 --> 00:03:45,150
+En resumen: la localidad
+justifica la caché,
+
+52
+00:03:45,200 --> 00:03:49,550
+L1 separa instrucciones y datos,
+L2 los respalda con 32 bytes,
+
+53
+00:03:49,600 --> 00:03:53,150
+y el Hit Rate mide qué tan bien funciona.
+
+54
+00:03:53,200 --> 00:03:57,550
+En el siguiente video lo
+vemos en la hoja de cálculo,
+
+55
+00:03:57,600 --> 00:03:59,950
+paso a paso. Gracias por ver.

@@ -1,0 +1,248 @@
+1
+00:00:00,000 --> 00:00:03,550
+Hello. In this capsule I explain
+the multilevel cache memory
+
+2
+00:00:03,600 --> 00:00:09,150
+of our 8-bit CPU simulator, built
+in Google Sheets for SIS-131.
+
+3
+00:00:09,200 --> 00:00:13,950
+We will see what locality is, how
+L1I, L1D and L2 are organized,
+
+4
+00:00:14,000 --> 00:00:16,750
+and how the Hit Rate is calculated.
+
+5
+00:00:18,800 --> 00:00:23,950
+A cache exists because programs
+do not access memory at random.
+
+6
+00:00:24,000 --> 00:00:29,150
+They have temporal locality: what
+was used recently is used again.
+
+7
+00:00:29,200 --> 00:00:33,950
+And they have spatial locality: after
+one byte, its neighbors usually follow.
+
+8
+00:00:34,000 --> 00:00:36,350
+A loop is the perfect example:
+
+9
+00:00:36,400 --> 00:00:39,550
+it repeats the same
+instructions, side by side.
+
+10
+00:00:39,600 --> 00:00:43,950
+If we keep a small, fast
+block close to the CPU,
+
+11
+00:00:44,000 --> 00:00:49,150
+most accesses no longer have
+to go all the way to RAM.
+
+12
+00:00:54,200 --> 00:00:56,950
+The simulator has three cache memories.
+
+13
+00:00:57,000 --> 00:00:59,750
+L1I holds instructions and L1D holds data.
+
+14
+00:00:59,800 --> 00:01:03,350
+Each one has a single 8-byte line.
+
+15
+00:01:03,400 --> 00:01:06,150
+Below them is L2, unified
+and direct-mapped,
+
+16
+00:01:06,200 --> 00:01:10,150
+with four lines of 8
+bytes: 32 bytes in total.
+
+17
+00:01:15,200 --> 00:01:19,950
+The physical address has 8 bits
+and is split into three parts.
+
+18
+00:01:20,000 --> 00:01:25,950
+Bits 2 to 0 are the offset
+inside the 8-byte line.
+
+19
+00:01:26,000 --> 00:01:32,350
+Bits 4 and 3 are the index: they
+pick one of the four L2 lines.
+
+20
+00:01:32,400 --> 00:01:35,950
+And bits 7 to 5 are the tag.
+
+21
+00:01:36,000 --> 00:01:40,750
+Tags are physical: the cache
+is queried after the MMU,
+
+22
+00:01:40,800 --> 00:01:42,750
+with the address already translated.
+
+23
+00:01:47,800 --> 00:01:50,550
+When the CPU reads, it looks in L1 first.
+
+24
+00:01:50,600 --> 00:01:55,350
+If the line is valid and its
+base matches, it is a Hit.
+
+25
+00:01:55,400 --> 00:01:59,750
+If not, it is an L1
+Miss and L2 is queried.
+
+26
+00:01:59,800 --> 00:02:03,350
+If L2 has the block, it copies it to L1.
+
+27
+00:02:03,400 --> 00:02:08,150
+If not, the 8-byte block
+is fetched from RAM,
+
+28
+00:02:08,200 --> 00:02:11,350
+stored in L2 and then in L1.
+
+29
+00:02:11,400 --> 00:02:13,750
+Note: L2 only counts demand.
+
+30
+00:02:13,800 --> 00:02:16,150
+It is only queried when L1 misses.
+
+31
+00:02:21,200 --> 00:02:23,550
+For writes we use write-through,
+
+32
+00:02:23,600 --> 00:02:25,550
+with write-allocate: allocate on a miss.
+
+33
+00:02:25,600 --> 00:02:27,550
+RAM is always updated.
+
+34
+00:02:27,600 --> 00:02:34,750
+If the line was not in L1D, it is brought
+into L2 and L1D, and then written.
+
+35
+00:02:34,800 --> 00:02:38,750
+That is why cache lines have no dirty bit.
+
+36
+00:02:38,800 --> 00:02:40,750
+There are two coherence rules.
+
+37
+00:02:40,800 --> 00:02:44,350
+Writing to L1D invalidates
+the same line in L1I.
+
+38
+00:02:44,400 --> 00:02:48,350
+And when a page leaves a RAM frame,
+
+39
+00:02:48,400 --> 00:02:51,950
+the cache lines of that
+frame are invalidated.
+
+40
+00:02:52,000 --> 00:02:55,950
+We come back to that last point
+in the virtual memory video.
+
+41
+00:03:01,000 --> 00:03:04,150
+The Hit Rate is the proportion of hits:
+
+42
+00:03:04,200 --> 00:03:06,150
+Hits divided by Hits plus Misses.
+
+43
+00:03:06,200 --> 00:03:10,150
+In program P1, a loop that
+multiplies by repeated addition,
+
+44
+00:03:10,200 --> 00:03:14,150
+L1I has 26 Hits and 2
+Misses: 92.9 percent.
+
+45
+00:03:14,200 --> 00:03:18,150
+The whole loop fits in one 8-byte line.
+
+46
+00:03:18,200 --> 00:03:23,350
+In P3, which jumps between scattered
+pages, L1I drops to 81.8 percent,
+
+47
+00:03:23,400 --> 00:03:25,750
+with 18 Hits and 4 Misses.
+
+48
+00:03:25,800 --> 00:03:28,550
+L1D has 0 Hits and 9 Misses.
+
+49
+00:03:28,600 --> 00:03:35,350
+And L2 has 0 Hits and 13 Misses:
+the 4 from L1I plus the 9 from L1D.
+
+50
+00:03:35,400 --> 00:03:37,350
+Without locality, there are no Hits.
+
+51
+00:03:42,400 --> 00:03:45,150
+In short: locality justifies the cache,
+
+52
+00:03:45,200 --> 00:03:49,550
+L1 separates instructions and data,
+L2 backs them up with 32 bytes,
+
+53
+00:03:49,600 --> 00:03:53,150
+and the Hit Rate measures
+how well it works.
+
+54
+00:03:53,200 --> 00:03:57,550
+In the next video we see
+it in the spreadsheet,
+
+55
+00:03:57,600 --> 00:03:59,950
+step by step. Thanks for watching.
