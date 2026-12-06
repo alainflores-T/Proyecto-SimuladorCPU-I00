@@ -14,22 +14,22 @@ This folder holds, for each of the 16 capsules (8 theory + practice pairs), the 
 
 | No. | Type | Title (ES) | Title (EN) | Owner | Folder | Status |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 01 | Theory | Von Neumann, registros y ciclo canónico: teoría | Von Neumann, registers and the canonical cycle: theory | alainflores-T | `videos/01-von-neumann-teoria/` | to record |
+| 01 | Theory | Von Neumann, registros y ciclo canónico: teoría | Von Neumann, registers and the canonical cycle: theory | alainflores-T | `videos/01-von-neumann-registros-ciclo/` | to record |
 | 02 | Practice | Ejecución paso a paso de una instrucción aritmética | Step-by-step execution of an arithmetic instruction | ChryzzMT | `videos/02-instruccion-aritmetica-practica/` | to record |
-| 03 | Theory | Buses, buffers tri-estado y micro-palabra: teoría | Buses, tri-state buffers and the micro-word: theory | alainflores-T | `videos/03-buses-tristate-teoria/` | to record |
-| 04 | Practice | Transferencias, High-Z y micro-palabra en acción | Transfers, High-Z and the micro-word in action | alainflores-T | `videos/04-buses-micropalabra-practica/` | to record |
+| 03 | Theory | Buses, buffers tri-estado y micro-palabra: teoría | Buses, tri-state buffers and the micro-word: theory | alainflores-T | `videos/03-buses-tristate-micropalabra-teoria/` | to record |
+| 04 | Practice | Transferencias, High-Z y micro-palabra en acción | Transfers, High-Z and the micro-word in action | alainflores-T | `videos/04-buses-tristate-micropalabra-practica/` | to record |
 | 05 | Theory | Caché multinivel L1I, L1D y L2: teoría | Multilevel cache L1I, L1D and L2: theory | Gunter310 | `videos/05-cache-multinivel-teoria/` | to record |
-| 06 | Practice | Un bucle con Miss, recarga, Hits y Hit Rate | A loop with Miss, refill, Hits and Hit Rate | Gunter310 | `videos/06-cache-bucle-practica/` | to record |
+| 06 | Practice | Un bucle con Miss, recarga, Hits y Hit Rate | A loop with Miss, refill, Hits and Hit Rate | Gunter310 | `videos/06-cache-multinivel-practica/` | to record |
 | 07 | Theory | Memoria física vs virtual y Page Fault: teoría | Physical vs virtual memory and Page Fault: theory | Gunter310 | `videos/07-memoria-virtual-teoria/` | to record |
-| 08 | Practice | Page Fault, desalojo a disco y recarga en RAM | Page Fault, eviction to disk and reload into RAM | Gunter310 | `videos/08-page-fault-practica/` | to record |
+| 08 | Practice | Page Fault, desalojo a disco y recarga en RAM | Page Fault, eviction to disk and reload into RAM | Gunter310 | `videos/08-memoria-virtual-practica-page-fault/` | to record |
 | 09 | Theory | E/S mapeada: teclado y LCD, teoría | Memory-mapped I/O: keyboard and LCD, theory | ChryzzMT | `videos/09-es-mapeada-teoria/` | to record |
 | 10 | Practice | Ingreso por teclado, cola y LCD 8×1 | Keyboard input, queue and 8×1 LCD | ChryzzMT | `videos/10-teclado-lcd-practica/` | to record |
 | 11 | Theory | Directorio de programas y editor CRUD: teoría | Program directory and CRUD editor: theory | ChryzzMT | `videos/11-directorio-programas-teoria/` | to record |
 | 12 | Practice | Crear, editar, guardar, borrar y ejecutar un programa | Create, edit, save, delete and run a program | ChryzzMT | `videos/12-editor-crud-practica/` | to record |
 | 13 | Theory | Kanban y Gitflow: teoría | Kanban and Gitflow: theory | alainflores-T | `videos/13-kanban-gitflow-teoria/` | to record |
 | 14 | Practice | Tablero en GitHub Projects, ramas feature, PR y merge | GitHub Projects board, feature branches, PR and merge | alainflores-T | `videos/14-kanban-gitflow-practica/` | to record |
-| 15 | Theory | Computación cuántica: teoría y hardware | Quantum computing: theory and hardware | Gunter310 | `videos/15-cuantica-teoria/` | to record |
-| 16 | Practice | Qiskit: circuito, AerSimulator e histograma | Qiskit: circuit, AerSimulator and histogram | alainflores-T | `videos/16-qiskit-practica/` | to record |
+| 15 | Theory | Computación cuántica: teoría y hardware | Quantum computing: theory and hardware | Gunter310 | `videos/15-computacion-cuantica-teoria/` | to record |
+| 16 | Practice | Qiskit: circuito, AerSimulator e histograma | Qiskit: circuit, AerSimulator and histogram | alainflores-T | `videos/16-quantum-qiskit-bell-practica/` | to record |
 
 ChryzzMT's scripts and subtitles (`02`, `09`, `10`, `11`, `12`) are already in this folder as a **draft**. Gunter310 and alainflores-T add theirs in their own branches. «To record» becomes «recorded» once the video exists, and «published» once it is linked in the portal (`site/js/videos.js`).
 
