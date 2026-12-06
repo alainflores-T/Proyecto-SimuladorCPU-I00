@@ -127,6 +127,8 @@ function simV3Desensamblar(b0, b1) {
   if (/_I$/.test(nombre)) return [base + " " + rd, imm];
   if (/_R$/.test(nombre)) return [base + " " + rd, rs];
   if (nombre === "LD" || nombre === "ST") return [nombre + " " + rd, "[" + dir + "]"];
+  if (nombre === "MOV_LX") return ["MOV " + rd, (b0 & 1) ? "[BX+100H]" : "[BX]"];
+  if (nombre === "MOV_SX") return ["MOV [BX" + ((b0 & 1) ? "+100H" : "") + "]", rd];
   if (nombre === "INC" || nombre === "DEC") return [nombre + " " + rd, "·"];
   if (nombre === "JMP" || nombre === "JZ" || nombre === "JNZ" || nombre === "JC") return [nombre, dir];
   if (nombre === "IN") return ["IN " + rd, "KBD"];
@@ -1442,7 +1444,8 @@ function simProbarInterfaz() {
   chequear(simV3Desensamblar(0, 0)[0] === "NOP", "00 00 = NOP");
   chequear(simV3Desensamblar(0x14, 0x08).join(" ") === "MOV CX 08H", "14 08 = MOV CX, 08H");
   chequear(simV3Desensamblar(0xA0, 0x02).join(" ") === "JNZ 002H", "A0 02 = JNZ 002H");
-  chequear(simV3Desensamblar(0xC8, 0x00)[0].indexOf("DB") === 0, "opcode 25 = DB");
+  chequear(simV3Desensamblar(0xD0, 0x00)[0].indexOf("DB") === 0, "opcode 26 = DB");
+  chequear(simV3Desensamblar(0xC8, 0x00).join(" ") === "MOV [BX] AX", "opcode 25 = MOV [BX], reg (#93)");
   chequear(simV3Formato_(20, "BIN", 2, 8) === "00010100" && simV3Formato_(20, "HEX", 2, 8, true) === "14H", "formatos");
   var e = simEstadoInicial();
   simCargarCatalogo(e, "P1");

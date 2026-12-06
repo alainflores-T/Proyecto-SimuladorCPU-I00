@@ -19,3 +19,4 @@ Volver a [README.md](../README.md). No es una rúbrica ni una nota.
 | Protecciones | El código de preparar las reinstala. En la copia se quitaron a mano después. | `simProteger_`. | No se prometen protecciones activas. Compartir el archivo no es esa protección. |
 | Varias personas | Una sola imagen en `_ESTADO`, con un candado de documento alrededor del paso. | `simConCandado_`. | No hay un protocolo de concurrencia aparte de ese candado. |
 | Ámbitos | Hoja actual e interfaz del contenedor. | `appsscript.json`. | No hay aplicación web. |
+| Direccionamiento indirecto (#93) | `MOV reg, [BX]` (24) y `MOV [BX], reg` (25); `[BX+100H]` llega a `100`–`1FF`. | `simExMovLX`, `simExMovSX`, caso 25 de `simProbarTodo`, sección 4b de `test/hoja/probar.js`. | No hay desplazamientos arbitrarios ni otros registros base. Falta verlo en la hoja real. |

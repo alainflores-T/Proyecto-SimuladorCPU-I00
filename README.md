@@ -251,6 +251,8 @@ Byte 1: inmediato, parte baja de la dirección, o registro fuente en los dos bit
 | JC | 21 | `JC dir` | 2 | no | Salta si CF = 1. |
 | IN | 22 | `IN reg, [KBD]` | 2 | no | Lee la cola del teclado. |
 | OUT | 23 | `OUT [LCD], reg` | 2 | no | Escribe un carácter en el LCD. |
+| MOV indirecto | 24 | `MOV reg, [BX]` | 2 | no | Lee la dirección `(A8 << 8) \| BX` (`[BX+100H]` pone A8 = 1). BX → MAR y luego como `LD`. |
+| MOV indirecto | 25 | `MOV [BX], reg` | 2 | no | Escribe en la dirección de BX. BX → MAR y luego como `ST`. Misma regla de la VPN 15. |
 
 No hay `JS`. CF de una resta es 1 si el resultado es negativo antes de quedarse en 8 bits. SF es el bit 7 del resultado. ZF es el resultado en cero. MOV no toca las banderas.
 

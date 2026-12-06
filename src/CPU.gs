@@ -16,7 +16,8 @@ var SIM_OPNOMBRE = {
   14: "CMP_I", 15: "CMP_R",
   16: "INC", 17: "DEC",
   18: "JMP", 19: "JZ", 20: "JNZ", 21: "JC",
-  22: "IN", 23: "OUT"
+  22: "IN", 23: "OUT",
+  24: "MOV_LX", 25: "MOV_SX"
 };
 
 var SIM_ALU_COD = { MOV: 0, ADD: 1, SUB: 2, AND: 3, OR: 4, CMP: 5, INC: 6, DEC: 7 };
@@ -148,6 +149,8 @@ function simTextoDec(d) {
   if (n === "INC") return "INC " + rd;
   if (n === "DEC") return "DEC " + rd;
   if (n === "JMP" || n === "JZ" || n === "JNZ" || n === "JC") return n + " " + dir;
+  if (n === "MOV_LX") return "MOV " + rd + ", [BX" + (d.a8 ? "+100H" : "") + "]";
+  if (n === "MOV_SX") return "MOV [BX" + (d.a8 ? "+100H" : "") + "], " + rd;
   if (n === "IN") return "IN " + rd + ", [KBD]";
   if (n === "OUT") return "OUT [LCD], " + rd;
   return n;
@@ -259,7 +262,7 @@ function simPasoDECODE(e) {
   var dec = simConstruirDec(e);
   if (!dec) {
     var b0 = (Number(e.ir) >> 8) & 255;
-    e.error = "Opcode desconocido " + (b0 >> 3) + " (byte " + simHex(b0, 2) + "H) en VA " + simHex((Number(e.pc) - 2) & 0x1FF, 3) + "H. La ISA define 0-23. CPU detenida.";
+    e.error = "Opcode desconocido " + (b0 >> 3) + " (byte " + simHex(b0, 2) + "H) en VA " + simHex((Number(e.pc) - 2) & 0x1FF, 3) + "H. La ISA define 0-25. CPU detenida.";
     e.faseError = 1;
     return "ERROR";
   }
@@ -390,6 +393,35 @@ function simExST(e) {
   return "F1";
 }
 
+// #93: direccionamiento indirecto. EA = (a8 << 8) | BX: [BX] cubre 000H-0FFH
+// y [BX+100H] cubre 100H-1FFH (BX es de 8 bits). Primer micro-paso: BX (por
+// el bus interno de direcciones) a MAR; el resto es igual que LD / ST, con
+// la misma MMU, caché y regla de la ventana de E/S.
+function simDirBX_(e) {
+  return (((e.dec.a8 & 1) << 8) | (e.bx & 255)) & 0x1FF;
+}
+
+function simExIndBX_(e, texto) {
+  var ea = simDirBX_(e);
+  simPoner(e, { En_BX: 1, Ld_MAR: 1 });
+  if (!simEmitir(e, "dirInt", [{ nombre: "BX", valor: ea }])) return "ERROR";
+  simCargarBuf(e, "MAR");
+  e.mar = ea;
+  e.evento = texto + " [BX] direccion " + simHex(ea, 3) + "H";
+  e.sub = 2;
+  return "EX";
+}
+
+function simExMovLX(e) {
+  if (e.sub === 1) return simExIndBX_(e, "LD");
+  return simExLD(e);
+}
+
+function simExMovSX(e) {
+  if (e.sub === 1) return simExIndBX_(e, "ST");
+  return simExST(e);
+}
+
 function simExSalto(e) {
   var d = e.dec;
   var toma = d.nombre === "JMP" ||
@@ -509,6 +541,8 @@ function simPasoEX(e) {
   if (n === "NOP") { e.evento = "NOP"; return "F1"; }
   if (n === "HLT") { e.evento = "HLT"; return "HALT"; }
   if (n === "LD") return simExLD(e);
+  if (n === "MOV_LX") return simExMovLX(e);
+  if (n === "MOV_SX") return simExMovSX(e);
   if (n === "ST") return simExST(e);
   if (n === "JMP" || n === "JZ" || n === "JNZ" || n === "JC") return simExSalto(e);
   if (n === "IN") return simExIN(e);
