@@ -1,0 +1,7 @@
+# Dependencias fijadas con la corrida versionada del histograma (semilla 42).
+# Pinned to the versions used for the versioned histogram (seed 42).
+qiskit==1.4.6
+qiskit-aer==0.18.4
+matplotlib==3.11.2
+pylatexenc==2.11
+pytest==9.2.0
