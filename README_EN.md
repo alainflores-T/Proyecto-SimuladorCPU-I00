@@ -115,7 +115,7 @@ flowchart TD
 
 A virtual address is 9 bits wide. The VPN is bits 8 through 5 and the offset is bits 4 through 0. The physical address is `PFN * 32 + offset` (8 bits). There are 16 virtual pages. Frames 0 through 6 can be replaced. Frame 7 belongs to VPN 15, is always present and cannot be a victim. A fault requested on VPN 15 ends in `ERROR`.
 
-The policy stored with the programs is FIFO: the page with the smallest `orden` is evicted. The code can also choose by `uso` when the policy is `LRU`. That policy is not the one used by P1, P2 or P3, and it was not measured on the sheet.
+The replacement policy is chosen on the PANEL (cell J47, «Reemplazo») or in the menu Simulador ▸ Política de reemplazo: **FIFO** (the page with the lowest `orden` leaves), **LRU** (the lowest `uso` leaves) or **RELOJ** (Clock, second chance). In RELOJ each page has a reference bit (`Ref`, column D of the table) set to 1 on every access; a hand sweeps the frames: if the page in the frame has `Ref = 1`, the bit is cleared and the hand moves on; the first page with `Ref = 0` is the victim and the hand stops at the next frame. Tested example (case 23 in `Pruebas.gs`): with all frames full, increasing `orden`, VPN 1 the least used and `Ref = 0` only on VPN 2, FIFO evicts VPN 0, LRU evicts VPN 1 and RELOJ evicts VPN 2. This selector has nothing to do with the Clock line of the control bus.
 
 The measured P3 run had 11 faults, in this VPN order: 0, 2, 5, 9, 14, 3, 7, 11, 0, 12, 4. The first seven fill frames 0 through 6. The next four replace. The only write-back was dirty VPN 9 leaving frame 3 when VPN 4 came in. The "Last fault" label stays on the last event. It does not mean the CPU is still faulting: P3 ends in `HLT`.
 
@@ -192,7 +192,7 @@ flowchart LR
 
 ## 6. I/O peripherals
 
-The keyboard queue is a circular 8-byte buffer at `F0`–`F7`, with head, tail and count. Backspace moves the tail back and writes 0 to that byte. `IN reg, [KBD]` reads the head. If the count is 0, the destination register receives `00` and the head does not move: it does not wait for a key. `OUT [LCD], reg` writes at `F8` plus the cursor, up to 8 characters. A ninth `OUT` does not advance. Neither path goes through L1 or L2.
+The keyboard queue is a circular 8-byte buffer at `F0`–`F7`, with head, tail and count. Backspace moves the tail back and writes 0 to that byte. `IN reg, [KBD]` reads the head. If the count is 0, `IN` **waits**: the CPU stays in EX, PC and the destination register do not change, banner B4 says «ESPERANDO TECLA» and the Execution console shows the notice. As soon as a key is typed on PERIFERICOS (or with Simulador ▸ Teclear), the next micro-step consumes it and continues; Run carries on by itself. PAUSE keeps the pending IN and RESET cancels it. `OUT [LCD], reg` writes at `F8` plus the cursor, up to 8 characters. A ninth `OUT` does not advance. Neither path goes through L1 or L2.
 
 The PERIFERICOS sheet has QWERTY, Space and Backspace rows. Each key is a cell. A ninth key does not enter.
 
@@ -206,10 +206,10 @@ flowchart TD
   BORRAR["Backspace"] --> COLA
   COLA --> IN["IN AX KBD"]
   IN --> VACIA{"Count is 0"}
-  VACIA -->|yes| CERO["Returns 00H and does not move the head"]
+  VACIA -->|yes| ESPERA["IN waits: PC and register unchanged until a key arrives"]
   VACIA -->|no| BYTE["Delivers the byte and advances the head"]
   BYTE --> AX[AX]
-  CERO --> AX
+  ESPERA --> COLA
   AX --> OUT["OUT LCD AX"]
   OUT --> HUECO{"Cursor less than 8"}
   HUECO -->|yes| LCD["RAM F8-FF and cursor plus 1"]
@@ -289,7 +289,7 @@ Paste these thirteen files into the copy's Apps Script project, using the same n
 | --- | --- |
 | `Estado.gs` | Single image: registers, RAM, swap, table, cache, trace. |
 | `Cache.gs` | L1I, L1D and L2. |
-| `Memoria.gs` | Translation, FIFO and page faults. |
+| `Memoria.gs` | Translation, FIFO / LRU / RELOJ (Clock) and page fault. |
 | `ES.gs` | 8-byte queue and 8-byte LCD. |
 | `CPU.gs` | One micro-step per call. |
 | `Ensamblador.gs` | P1, P2 and P3 catalog, plus the assembler. |
@@ -341,7 +341,7 @@ P1, P2 and P3 are **source code opened in the editor**: they are not injected be
 
 1. On the panel, choose P1, P2 or P3 in Programa (N3). The code opens in the PROGRAMAS editor; you can change it.
 2. Click LOAD. It assembles the editor text, replaces the CPU image and leaves PC at 000H.
-3. For P2, open PERIFERICOS and type `HOLA` **before** Run.
+3. For P2 there is no need to type first: with RUN, the program waits at each `IN` and the LCD updates as you type on PERIFERICOS.
 4. Click STEP (one micro-step) or RUN (until `HLT`).
 5. Read registers, flags, TRACE, HIT/MISS and, when it applies, the queue and the LCD.
 
@@ -382,7 +382,7 @@ HLT
 
 ### P2. Keyboard to LCD echo
 
-Copies eight bytes from the keyboard to the LCD. An empty queue does not wait: it returns `00` and does not move the head. That is why `HOLA` is typed on PERIFERICOS **before** Run.
+Copies eight bytes from the keyboard to the LCD. With an empty queue, each `IN` waits for a key (#94): you can click RUN first and type on PERIFERICOS afterwards, and the LCD fills up. Keys can also be queued beforehand, as in the figures below.
 
 ```
 MOV CX, 08H
@@ -403,9 +403,10 @@ If H, O, L and A are pressed first, the queue shows 72, 79, 76 and 65 (those let
 | Round | IN reads | OUT writes on the LCD |
 | --- | --- | --- |
 | 1 to 4 | 48H, 4FH, 4CH, 41H (H O L A) | `48 4F 4C 41` |
-| 5 to 8 | `00` (empty queue, head does not move) | four zeros |
+| 5 | empty queue: `IN` waits («ESPERANDO TECLA»), PC and AX unchanged | nothing yet |
+| 5 to 8 (after typing `1234`) | 31H, 32H, 33H, 34H | `31 32 33 34` |
 
-At the end the queue is empty and the LCD is `48 4F 4C 41 00 00 00 00`. A ninth character would not have entered the queue or the LCD. Backspace, if used before Run, removes the last key that has not been read yet.
+At the end the queue is empty and the LCD is `48 4F 4C 41 31 32 33 34` (`HOLA1234`). A ninth character would not have entered the queue or the LCD. Backspace, if used before Run, removes the last key that has not been read yet.
 
 ### P3. Scattered accesses
 

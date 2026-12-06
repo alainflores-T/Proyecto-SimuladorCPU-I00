@@ -416,6 +416,7 @@ function simMapaPanel_() {
     selReg: [6, 3],
     selRam: [5, 28],
     selCache: [38, 23],
+    politica: [47, 10],
     regFila: 7,
     pcFila: 8,
     aluFila: 5,
@@ -809,6 +810,9 @@ function simStep() {
 // ERROR o PAUSE. La casilla RUN deja el pedido en la propiedad simRunPedido;
 // si la consola está abierta, ella lo toma en menos de 1 s.
 var SIM_CONSOLA_VIVA_MS = 4000;
+var SIM_ESPERA_SONDEO_MS = 400;
+// En el mock Utilities.sleep no avanza el reloj: se corta también por sondeos.
+var SIM_ESPERA_MAX_SONDEOS = 60;
 
 function simProps_() {
   if (typeof PropertiesService === "undefined") return null;
@@ -880,6 +884,8 @@ function simRunTramo_(ss, presupuesto) {
   var durMax = 0;
   var motivo = "";
   var fin = false;
+  var esperando = false;
+  var esperas = 0;
   var fase = "";
   try {
     while (seguir && n < SIM_RUN_PASOS) {
@@ -903,12 +909,22 @@ function simRunTramo_(ss, presupuesto) {
           return;
         }
         e.stop = 0;
+        // #94: IN pendiente con la cola vacía. No se gastan micro-pasos: se
+        // espera la tecla (PERIFERICOS o Teclear) y se vuelve a mirar.
+        if (simEsperandoTecla(e)) {
+          esperando = true;
+          var info = "RUN esperando tecla (IN): teclee en PERIFERICOS · PC " + simHex(e.pc, 3) + "H";
+          if (e.runInfo !== info) { e.runInfo = info; simEscribirEstado_(ss, e); }
+          return;
+        }
+        esperando = false;
         var k = 0;
         while (k < lote && n < SIM_RUN_PASOS) {
           simMicroPaso(e);
           n++;
           k++;
           if (e.fase === "HALT" || e.fase === "ERROR" || e.fase === "STOP") break;
+          if (simEsperandoTecla(e)) break;
         }
         if (e.fase === "HALT" || e.fase === "ERROR" || e.fase === "STOP") { seguir = false; fin = true; motivo = e.fase; }
         if (animar) simV3Animar(ss, e, 2, msCuadro);
@@ -925,6 +941,12 @@ function simRunTramo_(ss, presupuesto) {
         simEscribirEstado_(ss, e);
       });
       if (SpreadsheetApp.flush) SpreadsheetApp.flush();
+      if (esperando && seguir) {
+        if (typeof Utilities !== "undefined") Utilities.sleep(SIM_ESPERA_SONDEO_MS);
+        esperas++;
+        if (esperas >= SIM_ESPERA_MAX_SONDEOS) { motivo = "esperando tecla"; break; }
+        continue;
+      }
       var dur = Date.now() - tPaso;
       if (dur > durMax) durMax = dur;
       if (animar && seguir) {
@@ -1063,6 +1085,24 @@ function simCargarDesdePanel() {
   return r.ok ? "Cargado " + r.programa + " desde el editor." : (r.errores || [r.mensaje]).join("\n");
 }
 
+// #94: selector de política (PANEL J47). Cambia e.politica sin tocar la CPU.
+function simCambiarPoliticaHoja(valor) {
+  var ss = simLibro_();
+  var pol = simNormalizarPolitica(valor);
+  return simConCandado_(function () {
+    var e = simLeerEstado_(ss);
+    e.politica = pol;
+    if (pol === "RELOJ" && !(Number(e.manecilla) >= 0)) e.manecilla = 0;
+    e.evento = "Política de reemplazo: " + pol + (pol === "RELOJ" ? " (segunda oportunidad, manecilla en marco " + (Number(e.manecilla) || 0) + ")" : "");
+    simEscribirEstado_(ss, e);
+    return e.evento;
+  });
+}
+
+function simPoliticaFifo() { return simCambiarPoliticaHoja("FIFO"); }
+function simPoliticaLru() { return simCambiarPoliticaHoja("LRU"); }
+function simPoliticaReloj() { return simCambiarPoliticaHoja("RELOJ"); }
+
 function simTeclearHoja() {
   var ss = simLibro_();
   var panel = ss.getSheetByName("PANEL");
@@ -1156,6 +1196,10 @@ function onOpen() {
     .addItem("Step", "simStep")
     .addItem("Run", "simRun")
     .addItem("Run continuo (Consola de ejecución)", "simRunContinuo")
+    .addSubMenu(SpreadsheetApp.getUi().createMenu("Política de reemplazo")
+      .addItem("FIFO", "simPoliticaFifo")
+      .addItem("LRU", "simPoliticaLru")
+      .addItem("RELOJ (segunda oportunidad)", "simPoliticaReloj"))
     .addItem("Stop", "simStop")
     .addItem("Reset", "simResetHoja")
     .addSeparator()
@@ -1320,6 +1364,10 @@ function onEdit(e) {
   }
   if (simNombreIgual_(nombre, "PROGRAMAS")) {
     if (typeof simEdAlEditar === "function") simEdAlEditar(e);
+    return;
+  }
+  if (simNombreIgual_(nombre, "PANEL") && e.range.getRow() === mapaVista.politica[0] && e.range.getColumn() === mapaVista.politica[1]) {
+    simCambiarPoliticaHoja(e.value);
     return;
   }
   if (simNombreIgual_(nombre, "PANEL") && e.range.getRow() === mapaVista.prog[0] && e.range.getColumn() === mapaVista.prog[1]) {

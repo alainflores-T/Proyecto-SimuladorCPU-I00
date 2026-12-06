@@ -12,7 +12,7 @@ Pegue estos trece archivos en el proyecto de la copia, con el mismo nombre:
 | --- | --- |
 | `Estado.gs` | Imagen única: registros, RAM, swap, tabla, caché, traza. |
 | `Cache.gs` | L1I, L1D y L2. |
-| `Memoria.gs` | Traducción, FIFO y fallo de página. |
+| `Memoria.gs` | Traducción, FIFO / LRU / RELOJ y fallo de página. |
 | `ES.gs` | Cola de 8 y LCD de 8. |
 | `CPU.gs` | Un micro-paso por llamada. |
 | `Ensamblador.gs` | Catálogo P1, P2 y P3, y el ensamblador. |
@@ -77,7 +77,7 @@ STEP lee `_ESTADO` con una sola lectura y solo reescribe los bloques que cambian
 
 La pestaña PERIFERICOS tiene filas QWERTY, Espacio y Borrar. Cada tecla es una celda. La casilla de debajo también encola. Ocho posiciones en `F0`–`F7`. La novena no entra. Borrar saca la última tecla que aún no se leyó.
 
-`IN` con la cola vacía entrega `00` y no mueve la cabeza. No espera una tecla. Por eso, en P2, `HOLA` se escribe antes de Run.
+Si la cuenta es 0, `IN` **espera**: la CPU se queda en EX, el PC y el registro destino no cambian, el banner B4 dice «ESPERANDO TECLA» y la Consola de ejecución muestra el aviso. En cuanto se teclea en PERIFERICOS (o con Simulador ▸ Teclear), el siguiente micro-paso consume la tecla y sigue; Run continúa solo. PAUSE conserva el IN pendiente y RESET lo cancela. En P2 ya no hace falta teclear antes de Run: el LCD se llena a medida que llegan las teclas.
 
 El LCD ocupa `F8`–`FF`, ocho caracteres. Un noveno `OUT` no pasa de `FF`. Esas direcciones no pasan por la caché.
 

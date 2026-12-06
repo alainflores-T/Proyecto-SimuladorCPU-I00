@@ -16,7 +16,7 @@ La copia que se enseña es <https://docs.google.com/spreadsheets/d/1hcIen_DaTyHu
 Se añade lo siguiente, sin cambiar el orden.
 
 - Después de la geometría, un minuto para el ciclo F1 a F6, Decode y Execute, y el desvío PF1, PF2 si la víctima está sucia, PF3 y PF4. Diagrama en [arquitectura.md](arquitectura.md).
-- P2 completo, unos dos minutos. Load de P2. Antes de Run, en PERIFERICOS, las teclas H, O, L y A. La cola debe mostrar 72, 79, 76 y 65. Run. La cola queda vacía y el LCD `48 4F 4C 41 00 00 00 00`. Decir que las otras cuatro lecturas devuelven `00` porque la cola no espera.
+- P2 completo, unos dos minutos. Load de P2. Antes de Run, en PERIFERICOS, las teclas H, O, L y A. La cola debe mostrar 72, 79, 76 y 65. Run. La cola queda vacía y el LCD `48 4F 4C 41 00 00 00 00`. Mostrar que el quinto `IN` queda «ESPERANDO TECLA»; teclear `1234` y ver cómo el LCD termina en `HOLA1234`.
 - Medio minuto de caché de P3: L1I 19 y 3, L1D 0 y 9, L2 0 y 12. 3 más 9 son 12. Las direcciones `E0` a `FF` no entran en esas tasas.
 - Medio minuto de límites: Stop de la hoja durante Run no se validó. La traza guarda 200 micro-pasos, no 80. El panel no copia el diálogo al píxel.
 
@@ -44,7 +44,7 @@ LOAD borra la imagen anterior. Si el tribunal solo quiere ver el P3 ya medido, n
 
 **¿Por qué solo siete marcos si la RAM tiene ocho?** El octavo es el marco 7, reservado a la VPN 15. El teclado y el LCD viven ahí y no se desalojan. El fuente dice que con eso no se afirma la nota plena de memoria y caché. Esta guía no pone una nota.
 
-**¿Por qué IN no se bloquea?** La cola vacía entrega `00` y no mueve la cabeza. Por eso `HOLA` entra antes de Run. Las cuatro vueltas que sobran escriben ceros en el LCD.
+**¿Qué hace IN con la cola vacía?** Espera: la CPU se queda en EX sin tocar el PC ni el registro, y el banner dice «ESPERANDO TECLA». Al teclear, el siguiente micro-paso consume la tecla. Run sondea la cola cada 400 ms sin gastar micro-pasos.
 
 **¿Step ejecuta una instrucción?** No. Ejecuta la fase actual: F1, F2, un PF3, y así. Una instrucción de dos bytes son varios Step, y más si hay fallo de página.
 

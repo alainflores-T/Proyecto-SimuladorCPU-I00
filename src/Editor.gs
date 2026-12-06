@@ -964,6 +964,7 @@ function simProbarEditor() {
     for (i = 0; i < ids.length; i++) {
       var e = simEstadoInicial();
       simCargarTexto(e, simCatalogo()[i].lineas.join("\n"), ids[i]);
+      if (ids[i] === "P2") simTeclear(e, "HOLA1234");
       simHastaFin(e);
       ok(e.fase === "HALT" && !e.error, ids[i] + " termina en HALT sin alerta: " + e.fase + " " + e.error);
     }

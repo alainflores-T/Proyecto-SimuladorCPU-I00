@@ -892,6 +892,7 @@ function simV3Alerta_(e) {
 
 // Aviso informativo (no es alerta): Run continuo entre tramos (#91).
 function simV3Aviso_(e) {
+  if (e.espera) return { texto: "⌨ ESPERANDO TECLA · IN " + (e.textoIR || "") + " · la cola KBD está vacía: teclee en PERIFERICOS (o Simulador ▸ Teclear) y la CPU sigue sola", bg: "#E65100" };
   if (e.runInfo) return { texto: "▶ " + e.runInfo, bg: "#0D47A1" };
   return null;
 }
@@ -1021,6 +1022,18 @@ function simV3LeerSel_(hoja, fila, col, validos, defecto) {
   }
 }
 
+// Política para el selector: la de _ESTADO manda; si no hay estado, la celda previa.
+function simV3PoliticaActual_(ss, previa, mapa) {
+  var est = ss.getSheetByName("_ESTADO");
+  try {
+    if (est && String(est.getRange(1, 1).getValue()) === SIM_MAGIA) {
+      var v = String(est.getRange(simFilaEscalar("politica"), 2).getValue() || "");
+      if (v) return simNormalizarPolitica(v);
+    }
+  } catch (err) {}
+  return simV3LeerSel_(previa, mapa.politica[0], mapa.politica[1], ["FIFO", "LRU", "RELOJ"], "FIFO");
+}
+
 // Construye todo el PANEL en memoria y lo escribe en pocos lotes.
 function simV3PintarPanel(ss, prog, delay, previa) {
   var C = SIMV3_COLOR;
@@ -1028,6 +1041,7 @@ function simV3PintarPanel(ss, prog, delay, previa) {
   var selRegPrev = simV3LeerSel_(previa, mapa.selReg[0], mapa.selReg[1], ["DEC", "HEX", "BIN"], "HEX");
   var selRamPrev = simV3LeerSel_(previa, mapa.selRam[0], mapa.selRam[1], ["DEC", "HEX", "BIN", "MNEMÓNICO"], "HEX");
   var selCachePrev = simV3LeerSel_(previa, mapa.selCache[0], mapa.selCache[1], ["DEC", "HEX", "BIN"], "HEX");
+  var politicaPrev = simV3PoliticaActual_(ss, previa, mapa);
   var hoja = simHoja_(ss, "PANEL");
   if (hoja.showColumns) {
     try { hoja.showColumns(1, hoja.getMaxColumns()); } catch (errMostrar) {}
@@ -1252,7 +1266,10 @@ function simV3PintarPanel(ss, prog, delay, previa) {
 
   // Abajo: tabla de páginas, historial de buses y memoria virtual.
   var pf = SIMV3.ptFila;
-  simV3Une_(L, 47, 2, 1, 11, "TABLA DE PÁGINAS · 16 VPN · VPN 15 = marco 7 fijo (E/S)", { bg: "#E65100", fc: "#FFFFFF", fw: "bold" });
+  simV3Une_(L, 47, 2, 1, 6, "TABLA DE PÁGINAS · VPN 15 = marco 7 (E/S)", { bg: "#E65100", fc: "#FFFFFF", fw: "bold", fs: 9 });
+  // #94: selector de la política de reemplazo (no es la línea Clock del bus).
+  simV3Une_(L, 47, 8, 1, 2, "Reemplazo", { bg: "#BF360C", fc: "#FFFFFF", fw: "bold", fs: 9 });
+  simV3Une_(L, mapa.politica[0], mapa.politica[1], 1, 3, politicaPrev, { bg: "#FFF9C4", fc: "#1A1A1A", fw: "bold" });
   var cabP = [[2, 1, "VPN"], [3, 1, "P"], [4, 2, "Marco"], [6, 3, "Dirty"], [9, 2, "Ref"], [11, 2, "Estado"]];
   for (i = 0; i < cabP.length; i++) simV3Une_(L, 48, cabP[i][0], 1, cabP[i][1], cabP[i][2], { bg: "#EF6C00", fc: "#FFFFFF", fw: "bold", fs: 9 });
   var estP = { bg: "#3E2723", fc: "#FFE0B2", fs: 9 };
@@ -1344,6 +1361,8 @@ function simV3PintarPanel(ss, prog, delay, previa) {
   hoja.getRange(mapa.selReg[0], mapa.selReg[1]).setDataValidation(lista3);
   hoja.getRange(mapa.selRam[0], mapa.selRam[1]).setDataValidation(lista4);
   hoja.getRange(mapa.selCache[0], mapa.selCache[1]).setDataValidation(lista3);
+  var listaPol = SpreadsheetApp.newDataValidation().requireValueInList(["FIFO", "LRU", "RELOJ"], true).setAllowInvalid(false).setHelpText("Política de reemplazo de páginas: FIFO, LRU o RELOJ (segunda oportunidad). No es la línea Clock del bus de control.").build();
+  hoja.getRange(mapa.politica[0], mapa.politica[1]).setDataValidation(listaPol);
 
   // Tarjetas: contorno oscuro y rejilla interna fina.
   var estilo = SpreadsheetApp.BorderStyle || {};
@@ -1389,6 +1408,7 @@ function simV3PintarPanel(ss, prog, delay, previa) {
     hoja.getRange(mapa.selReg[0], mapa.selReg[1]),
     hoja.getRange(mapa.selRam[0], mapa.selRam[1], 1, 3),
     hoja.getRange(mapa.selCache[0], mapa.selCache[1], 1, 3),
+    hoja.getRange(mapa.politica[0], mapa.politica[1], 1, 3),
     hoja.getRange(mapa.texto[0], mapa.texto[1]),
     hoja.getRange(mapa.va[0], mapa.va[1]),
     hoja.getRange(mapa.valor[0], mapa.valor[1], 1, 2)

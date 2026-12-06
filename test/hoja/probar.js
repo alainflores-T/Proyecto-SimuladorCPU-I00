@@ -20,7 +20,7 @@ const C = nuevo.ctx;
 
 // 1. Las 20 pruebas del motor siguen pasando con el proyecto v3 completo.
 const r20 = C.simProbarTodo();
-ok(r20.ok && r20.total >= 21, "simProbarTodo v3: " + r20.total + " casos, fallos " + r20.fallos.length);
+ok(r20.ok && r20.total >= 23, "simProbarTodo v3: " + r20.total + " casos, fallos " + r20.fallos.length);
 
 const ri = C.simProbarInterfaz();
 ok(ri.ok, "simProbarInterfaz: " + ri.total + " comprobaciones, fallos " + ri.fallos.slice(0, 3).join(" | "));
@@ -230,5 +230,50 @@ const eSin = nuevo.ctx.simLeerEstado_(nuevo.ss);
 ok(eSin.fase !== "HALT" && eSin.runInfo.indexOf("Consola de ejecución") >= 0 && String(panel.get(4, 2)).indexOf("Consola") >= 0, "#91 sin consola: el tramo termina con aviso en el banner B4: " + panel.get(4, 2));
 nuevo.ctx.onOpen();
 ok(nuevo.ctx.__menu.indexOf("simRunContinuo") >= 0, "#91 menú Run continuo (Consola de ejecución)");
+
+// 14. #94: P2 sin precargar teclas; IN espera y el LCD avanza al teclear.
+panel.set(3, 17, 50);
+nuevo.ctx.simCargarFuente("P2");
+nuevo.ctx.simLimpiarColaHoja();
+let vioEspera = false, lcdParcial = "";
+const r94 = runConConsola(30, (t, r) => {
+  const e = nuevo.ctx.simLeerEstado_(nuevo.ss);
+  if (t === 1) {
+    vioEspera = e.espera === 1 && e.fase === "EX" && !r.fin && String(panel.get(4, 2)).indexOf("ESPERANDO TECLA") >= 0;
+    panel.set(42, 3, "HO"); nuevo.ctx.simTeclearHoja();
+  } else if (t === 2) {
+    lcdParcial = valorVisible(nuevo.ss, "PANEL", "C39");
+    panel.set(42, 3, "LA12"); nuevo.ctx.simTeclearHoja();
+  } else if (t === 3) {
+    panel.set(42, 3, "34"); nuevo.ctx.simTeclearHoja();
+  }
+});
+const e94 = nuevo.ctx.simLeerEstado_(nuevo.ss);
+ok(vioEspera, "#94 P2 sin teclas: Run queda ESPERANDO TECLA (banner B4: " + String(panel.get(4, 2)).slice(0, 40) + "…)");
+ok(lcdParcial === "[HO]", "#94 tras teclear HO durante la espera, el LCD muestra " + lcdParcial + " y P2 vuelve a esperar");
+ok(e94.fase === "HALT" && valorVisible(nuevo.ss, "PANEL", "C39") === "[HOLA1234]" && e94.espera === 0, "#94 P2 termina en HLT con el LCD " + valorVisible(nuevo.ss, "PANEL", "C39") + " (" + r94.tramos + " tramos)");
+// Pause y Reset durante la espera.
+nuevo.ctx.simCargarFuente("P2");
+nuevo.ctx.simLimpiarColaHoja();
+runConConsola(1);
+nuevo.ctx.simStop();
+const rPa = nuevo.ctx.simRunTramo();
+const ePa = nuevo.ctx.simLeerEstado_(nuevo.ss);
+ok(rPa.fin && ePa.espera === 1 && ePa.fase === "EX", "#94 PAUSE durante la espera conserva el IN pendiente");
+nuevo.ctx.simResetHoja();
+ok(nuevo.ctx.simLeerEstado_(nuevo.ss).espera === 0, "#94 RESET cancela la espera");
+
+// 15. #94: selector de política en el PANEL (J47), distinto de la línea Clock.
+ok(nuevo.ss.getSheetByName("PANEL").validations.has("47,10") && panel.get(47, 8) === "Reemplazo", "#94 selector de política en J47 con lista FIFO/LRU/RELOJ");
+panel.set(47, 10, "RELOJ"); nuevo.ctx.onEdit({ range: panel.getRange(47, 10), value: "RELOJ" });
+ok(nuevo.ctx.simLeerEstado_(nuevo.ss).politica === "RELOJ", "#94 onEdit J47 = RELOJ cambia la política en _ESTADO");
+nuevo.ctx.simPrepararEstaCopia();
+ok(panel.get(47, 10) === "RELOJ", "#94 repintar el PANEL conserva la política elegida");
+nuevo.ctx.simCargarFuente("P3");
+const rcl = runConConsola(50);
+const ecl = nuevo.ctx.simLeerEstado_(nuevo.ss);
+ok(ecl.fase === "HALT" && ecl.ax === 0x0A && ecl.politica === "RELOJ", "#94 P3 con RELOJ en la hoja llega a HLT (AX " + ecl.ax + ", " + ecl.fallos + " fallos)");
+ok(nuevo.ctx.__menu.indexOf("simPoliticaReloj") >= 0, "#94 menú Política de reemplazo");
+panel.set(47, 10, "FIFO"); nuevo.ctx.onEdit({ range: panel.getRange(47, 10), value: "FIFO" });
 console.log("\nTOTAL fallos locales:", fallos);
 process.exit(fallos ? 1 : 0);

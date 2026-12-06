@@ -427,8 +427,22 @@ function simExIN(e) {
   }
   var vacia = e.kbdCount <= 0;
   var pa = 0xF0 + (e.kbdHead & 7);
-  var byte = vacia ? 0 : (e.ram[pa] & 255);
   var dest = simNombreReg(d.reg);
+  if (vacia) {
+    // #94: cola vacía = estado de espera. No se escribe 00H ni avanza el PC;
+    // la CPU se queda en EX (sub 2) hasta que haya una tecla en KBD.
+    e.espera = 1;
+    e.ultimaVA = e.mar & 0x1FF;
+    e.ultimaPA = pa;
+    simPoner(e, { IO: 1, En_MAR: 1 });
+    if (!simEmitir(e, "dirExt", [{ nombre: "MAR", valor: pa }])) return "ERROR";
+    e.evento = "IN espera tecla: cola KBD vacía (" + dest + " sin cambios)";
+    e.banner = "ESPERANDO TECLA";
+    return "EX";
+  }
+  e.espera = 0;
+  if (e.banner === "ESPERANDO TECLA") e.banner = "";
+  var byte = e.ram[pa] & 255;
   e.ultimaVA = e.mar & 0x1FF;
   e.ultimaPA = pa;
   e.cacheNota = "BYPASS";
@@ -438,17 +452,15 @@ function simExIN(e) {
   if (!simEmitir(e, "dirExt", [{ nombre: "MAR", valor: pa }])) return "ERROR";
   if (!simEmitir(e, "datExt", [{ nombre: "KBD", valor: byte }])) return "ERROR";
   if (!simEmitir(e, "datInt", [{ nombre: "KBD", valor: byte }])) return "ERROR";
-  if (!vacia) {
-    e.ram[pa] = 0;
-    e.kbdHead = (e.kbdHead + 1) & 7;
-    e.kbdCount--;
-  }
+  e.ram[pa] = 0;
+  e.kbdHead = (e.kbdHead + 1) & 7;
+  e.kbdCount--;
   simCargarBuf(e, dest);
   simCargarBuf(e, "MDR");
   e.mdr = byte & 255;
   simEscribirReg(e, d.reg, byte);
   simMarcarAcceso(e, 15, false);
-  e.evento = vacia ? "IN cola vacia 00H" : "IN " + dest;
+  e.evento = "IN " + dest;
   return "F1";
 }
 
@@ -618,6 +630,10 @@ function simCorrer(e, opts) {
     }
     if (e.stop && e.fase !== "STOP") break;
     if (e.fase === "HALT" || e.fase === "ERROR") break;
+    if (simEsperandoTecla(e)) {
+      e.evento = "ESPERA_TECLA";
+      break;
+    }
     simMicroPaso(e);
     n++;
     if (opts.cada) opts.cada(e, n);
@@ -628,6 +644,11 @@ function simCorrer(e, opts) {
     if (!e.evento) e.evento = "TOPE_PASOS";
   }
   return e;
+}
+
+// IN pendiente y la cola sigue vacía: no tiene sentido dar otro micro-paso.
+function simEsperandoTecla(e) {
+  return e.espera && e.fase === "EX" && e.kbdCount <= 0 ? true : false;
 }
 
 function simReset(e) {

@@ -10,7 +10,7 @@ Cifras leídas en la copia después de Load y Run, y conservadas tras `9ab18d4` 
 
 ## P2
 
-`MOV CX, 08H` y ocho vueltas de `IN` / `OUT` / `DEC` / `JNZ`. Hay que encolar `HOLA` antes de Run. La cola muestra 72, 79, 76 y 65, que son H, O, L y A. Después del Run la cola queda vacía y el LCD queda `48 4F 4C 41 00 00 00 00`. Las cuatro lecturas que sobran, porque el lazo pide ocho bytes y solo había cuatro, devuelven `00` sin esperar y sin mover la cabeza. Borrar, usado antes de consumir la cola, saca la última tecla.
+`MOV CX, 08H` y ocho vueltas de `IN` / `OUT` / `DEC` / `JNZ`. Se puede encolar `HOLA` antes de Run o teclear durante el Run: cada `IN` con la cola vacía espera la tecla. La cola muestra 72, 79, 76 y 65, que son H, O, L y A. Después del Run la cola queda vacía y el LCD queda `48 4F 4C 41 00 00 00 00`. Si solo había cuatro teclas, el quinto `IN` queda esperando (fase EX, banner «ESPERANDO TECLA») hasta que se teclean las otras cuatro; con `1234` el LCD termina en `HOLA1234`. Borrar, usado antes de consumir la cola, saca la última tecla.
 
 ## P3
 

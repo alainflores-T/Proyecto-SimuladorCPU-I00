@@ -115,7 +115,7 @@ flowchart TD
 
 La dirección virtual tiene 9 bits. La VPN son los bits 8 a 5 y el desplazamiento los bits 4 a 0. La dirección física es `PFN * 32 + desplazamiento` (8 bits). Hay 16 páginas virtuales. Los marcos 0 a 6 se reemplazan. El marco 7 pertenece a la VPN 15, está siempre presente y no puede ser víctima. Un fallo pedido sobre la VPN 15 termina en `ERROR`.
 
-La política guardada con los programas es FIFO: sale la página con menor `orden`. El código también sabe elegir por `uso` si la política es `LRU`. Esa política no es la de P1, P2 ni P3, y no se midió en la hoja.
+La política de reemplazo se elige en el PANEL (celda J47, «Reemplazo») o en el menú Simulador ▸ Política de reemplazo: **FIFO** (sale la página con menor `orden`), **LRU** (sale la de menor `uso`) o **RELOJ** (segunda oportunidad). En RELOJ, cada página tiene un bit de referencia (`Ref`, columna D de la tabla) que se pone en 1 en cada acceso; una manecilla recorre los marcos: si la página del marco tiene `Ref = 1`, se le borra el bit y la manecilla avanza; la primera con `Ref = 0` es la víctima y la manecilla queda en el marco siguiente. Ejemplo probado (caso 23 de `Pruebas.gs`): con los marcos llenos, `orden` creciente, VPN 1 la menos usada y `Ref = 0` solo en VPN 2, FIFO saca VPN 0, LRU saca VPN 1 y RELOJ saca VPN 2. Este selector no tiene relación con la línea Clock del bus de control.
 
 En el P3 medido hubo 11 fallos, en este orden de VPN: 0, 2, 5, 9, 14, 3, 7, 11, 0, 12, 4. Los siete primeros ocupan los marcos 0 a 6. Los cuatro siguientes reemplazan. El único write-back fue la VPN 9, sucia, al salir del marco 3 cuando entró la VPN 4. El rótulo «Último fallo» se queda en el último evento. No significa que la CPU siga en fallo: P3 termina en `HLT`.
 
@@ -192,7 +192,7 @@ flowchart LR
 
 ## 6. Periféricos de E/S
 
-La cola es circular de 8 bytes en `F0`–`F7`, con cabeza, cola y cuenta. Borrar retrocede la cola y pone ese byte en 0. `IN reg, [KBD]` lee la cabeza. Si la cuenta es 0, el registro destino recibe `00` y la cabeza no se mueve: no espera una tecla. `OUT [LCD], reg` escribe en `F8` más el cursor, hasta 8 caracteres. El noveno `OUT` no avanza. Ninguno de los dos pasa por L1 ni por L2.
+La cola es circular de 8 bytes en `F0`–`F7`, con cabeza, cola y cuenta. Borrar retrocede la cola y pone ese byte en 0. `IN reg, [KBD]` lee la cabeza. Si la cuenta es 0, `IN` **espera**: la CPU se queda en EX, el PC y el registro destino no cambian, el banner B4 dice «ESPERANDO TECLA» y la Consola de ejecución muestra el aviso. En cuanto se teclea en PERIFERICOS (o con Simulador ▸ Teclear), el siguiente micro-paso consume la tecla y sigue; Run continúa solo. PAUSE conserva el IN pendiente y RESET lo cancela. `OUT [LCD], reg` escribe en `F8` más el cursor, hasta 8 caracteres. El noveno `OUT` no avanza. Ninguno de los dos pasa por L1 ni por L2.
 
 En la pestaña PERIFERICOS hay filas QWERTY, Espacio y Borrar. Cada tecla es una celda. La novena tecla no entra.
 
@@ -206,10 +206,10 @@ flowchart TD
   BORRAR["Borrar"] --> COLA
   COLA --> IN["IN AX KBD"]
   IN --> VACIA{"Cuenta es 0"}
-  VACIA -->|si| CERO["Devuelve 00H y no mueve la cabeza"]
+  VACIA -->|si| ESPERA["IN espera: PC y registro sin cambios hasta que llegue una tecla"]
   VACIA -->|no| BYTE["Entrega el byte y avanza la cabeza"]
   BYTE --> AX[AX]
-  CERO --> AX
+  ESPERA --> COLA
   AX --> OUT["OUT LCD AX"]
   OUT --> HUECO{"Cursor menor que 8"}
   HUECO -->|si| LCD["RAM F8-FF y cursor mas 1"]
@@ -289,7 +289,7 @@ Pegue estos trece archivos en el proyecto de Apps Script de la copia, con el mis
 | --- | --- |
 | `Estado.gs` | Imagen única: registros, RAM, swap, tabla, caché, traza. |
 | `Cache.gs` | L1I, L1D y L2. |
-| `Memoria.gs` | Traducción, FIFO y fallo de página. |
+| `Memoria.gs` | Traducción, FIFO / LRU / RELOJ y fallo de página. |
 | `ES.gs` | Cola de 8 y LCD de 8. |
 | `CPU.gs` | Un micro-paso por llamada. |
 | `Ensamblador.gs` | Catálogo P1, P2 y P3, y el ensamblador. |
@@ -341,7 +341,7 @@ P1, P2 y P3 son **código fuente que se abre en el editor**: no se inyectan por 
 
 1. En el panel, elija P1, P2 o P3 en Programa (N3). El código se abre en el editor PROGRAMAS; puede cambiarlo.
 2. Pulse LOAD. Ensambla el texto del editor, sustituye la imagen de la CPU y deja el PC en 000H.
-3. Para P2, abra PERIFERICOS y teclee `HOLA` **antes** de Run.
+3. Para P2 no hace falta teclear antes: con RUN, el programa espera en cada `IN` y el LCD se actualiza a medida que teclea en PERIFERICOS.
 4. Pulse STEP (un micro-paso) o RUN (hasta `HLT`).
 5. Lea registros, banderas, Historial/TRACE, HIT/MISS y, si aplica, la cola y el LCD.
 
@@ -382,7 +382,7 @@ HLT
 
 ### P2. Eco teclado LCD
 
-Copia ocho bytes del teclado al LCD. La cola vacía no espera: entrega `00` y no mueve la cabeza. Por eso `HOLA` se teclea en PERIFERICOS **antes** de Run.
+Copia ocho bytes del teclado al LCD. Con la cola vacía, cada `IN` espera una tecla (#94): se puede pulsar RUN primero y teclear después en PERIFERICOS, y el LCD se va llenando. También se puede encolar antes, como en las cifras de abajo.
 
 ```
 MOV CX, 08H
@@ -403,9 +403,10 @@ Si antes se pulsan H, O, L y A, la cola muestra 72, 79, 76 y 65 (ASCII de esas l
 | Vuelta | IN lee | OUT escribe en el LCD |
 | --- | --- | --- |
 | 1 a 4 | 48H, 4FH, 4CH, 41H (H O L A) | `48 4F 4C 41` |
-| 5 a 8 | `00` (cola vacía, la cabeza no se mueve) | cuatro ceros |
+| 5 | cola vacía: `IN` espera («ESPERANDO TECLA»), PC y AX sin cambios | nada todavía |
+| 5 a 8 (tras teclear `1234`) | 31H, 32H, 33H, 34H | `31 32 33 34` |
 
-Al terminar, la cola queda vacía y el LCD es `48 4F 4C 41 00 00 00 00`. Un noveno carácter no habría entrado en la cola ni en el LCD. Borrar, si se usa antes de Run, saca la última tecla que aún no se leyó.
+Al terminar, la cola queda vacía y el LCD es `48 4F 4C 41 31 32 33 34` (`HOLA1234`). Un noveno carácter no habría entrado en la cola ni en el LCD. Borrar, si se usa antes de Run, saca la última tecla que aún no se leyó.
 
 ### P3. Accesos dispersos
 

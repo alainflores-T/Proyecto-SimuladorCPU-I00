@@ -12,7 +12,7 @@ Paste these thirteen files into the copy's project, with the same names:
 | --- | --- |
 | `Estado.gs` | Single image: registers, RAM, swap, page table, cache, trace. |
 | `Cache.gs` | L1I, L1D and L2. |
-| `Memoria.gs` | Translation, FIFO and page fault. |
+| `Memoria.gs` | Translation, FIFO / LRU / RELOJ (Clock) and page fault. |
 | `ES.gs` | 8-entry queue and 8-character LCD. |
 | `CPU.gs` | One micro-step per call. |
 | `Ensamblador.gs` | Catalog of P1, P2 and P3, and the assembler. |
@@ -77,7 +77,7 @@ STEP reads `_ESTADO` with a single read and only rewrites the blocks that change
 
 The PERIFERICOS tab has QWERTY rows, Space and Backspace. Each key is a cell. The checkbox below also enqueues. Eight positions at `F0`–`F7`. The ninth does not fit. Backspace removes the last key that has not been read yet.
 
-`IN` with an empty queue returns `00` and does not move the head. It does not wait for a key. That is why, in P2, `HOLA` is typed before Run.
+If the count is 0, `IN` **waits**: the CPU stays in EX, PC and the destination register do not change, banner B4 says «ESPERANDO TECLA» and the Execution console shows the notice. As soon as a key is typed on PERIFERICOS (or with Simulador ▸ Teclear), the next micro-step consumes it and continues; Run carries on by itself. PAUSE keeps the pending IN and RESET cancels it. In P2 there is no need to type before Run: the LCD fills up as keys arrive.
 
 The LCD occupies `F8`–`FF`, eight characters. A ninth `OUT` does not go past `FF`. Those addresses do not go through the cache.
 

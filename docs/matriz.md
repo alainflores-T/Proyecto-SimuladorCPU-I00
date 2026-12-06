@@ -6,7 +6,8 @@ Volver a [README.md](../README.md). No es una rúbrica ni una nota.
 | --- | --- | --- | --- |
 | Veinte casos | 0 fallos en local y en Google. | `Pruebas.gs` y la corrida en la copia. | No cubren el Stop de la hoja durante Run. |
 | P1 | `HLT`, PC `010`, AX `0C`, BX `04`, CX `00`, DX `04`, ZF 1. L1I 26/2. | Hoja, después de Load y Run. | No se archivó aquí el detalle de L1D ni de L2 de P1. |
-| P2 | Ocho `IN` y ocho `OUT`. `HOLA` antes de Run. Cola 72 79 76 65 y luego vacía. LCD `48 4F 4C 41` y cuatro ceros. Borrar funciona. Cola vacía devuelve `00`. | Hoja, pestaña PERIFERICOS y RAM `F0`–`FF`. | Hay que teclear antes de Run. `IN` no espera. |
+| P2 | Ocho `IN` y ocho `OUT`. Con la cola vacía, `IN` espera (banner «ESPERANDO TECLA») y sigue al teclear; el LCD se llena según llegan las teclas. Borrar funciona. | Hoja, pestaña PERIFERICOS y RAM `F0`–`FF`; casos 13 y 22 de `Pruebas.gs`. | La espera se sondea cada 400 ms dentro de cada tramo de Run. |
+| Reemplazo | FIFO, LRU y RELOJ (segunda oportunidad) seleccionables en PANEL J47 o en el menú. RELOJ usa el bit `Ref` y una manecilla. | `simElegirMarco` / `simElegirReloj_` en `Memoria.gs`; caso 23 de `Pruebas.gs`. | El selector no es la línea Clock del bus de control. |
 | P3 | `HLT`, PC `016`, AX `0A`, BX `02`, CX `03`, DX `04`, MAR `015`, IR `0800`, banderas 0, 141 pasos, 11 fallos en el orden indicado, un write-back. | Hoja, antes y después de `9ab18d4`. | El rótulo de último fallo se queda en VPN 4, marco 3. Es histórico. |
 | Estado tras `9ab18d4` | 3569 celdas de `_ESTADO`, diferencia 0. Hash `e78adc84` … `860daa`. | Lectura de la copia. | El hash no se recalcula en este documento. |
 | Listado y etiqueta | `G5` es el texto `20 40`. `G53` es el texto `1E0`. | Copia después de alinear y de preparar. | Un valor viejo puede seguir siendo fecha o número hasta que se reescriba con formato de texto. |

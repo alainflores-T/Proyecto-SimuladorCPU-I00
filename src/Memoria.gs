@@ -24,6 +24,41 @@ function simMarcarAcceso(e, vpn, escritura) {
   if (escritura) p.dirty = 1;
 }
 
+// Marcos que puede usar la paginación.
+var SIM_MARCOS_PAGINABLES = 7;
+
+// FIFO, LRU o RELOJ (segunda oportunidad). «CLOCK» se acepta como RELOJ.
+// No confundir con la línea Clock del bus de control (e.buses.ck).
+function simNormalizarPolitica(texto) {
+  var t = String(texto || "").toUpperCase();
+  if (t === "LRU") return "LRU";
+  if (t === "RELOJ" || t === "CLOCK") return "RELOJ";
+  return "FIFO";
+}
+
+// Reloj: la manecilla recorre los marcos; si la página tiene Ref = 1 se le
+// borra el bit (segunda oportunidad) y sigue; la primera con Ref = 0 sale.
+function simElegirReloj_(e, usado) {
+  var n = SIM_MARCOS_PAGINABLES;
+  var mano = (Number(e.manecilla) || 0) % n;
+  var vueltas;
+  for (vueltas = 0; vueltas < 2 * n + 1; vueltas++) {
+    var vpn = usado[mano];
+    var sig = (mano + 1) % n;
+    if (typeof vpn !== "undefined") {
+      var p = e.paginas[vpn];
+      if (p.ref) {
+        p.ref = 0;
+      } else {
+        e.manecilla = sig;
+        return { pfn: mano, victima: vpn, dirty: p.dirty ? 1 : 0 };
+      }
+    }
+    mano = sig;
+  }
+  return null;
+}
+
 function simElegirMarco(e) {
   var usado = {};
   var i;
@@ -31,16 +66,17 @@ function simElegirMarco(e) {
     var p = e.paginas[i];
     if (p.p && !p.fija && p.pfn >= 0) usado[p.pfn] = i;
   }
-  for (i = 0; i < 7; i++) {
+  for (i = 0; i < SIM_MARCOS_PAGINABLES; i++) {
     if (typeof usado[i] === "undefined") return { pfn: i, victima: -1, dirty: 0 };
   }
+  if (simNormalizarPolitica(e.politica) === "RELOJ") return simElegirReloj_(e, usado);
   var mejor = -1;
   for (i = 0; i < 15; i++) {
     var q = e.paginas[i];
     if (!q.p || q.fija) continue;
     if (mejor < 0) { mejor = i; continue; }
     var a = e.paginas[mejor];
-    var clave = e.politica === "LRU" ? "uso" : "orden";
+    var clave = simNormalizarPolitica(e.politica) === "LRU" ? "uso" : "orden";
     if (q[clave] < a[clave] || (q[clave] === a[clave] && q.pfn < a.pfn)) mejor = i;
   }
   if (mejor < 0) return null;

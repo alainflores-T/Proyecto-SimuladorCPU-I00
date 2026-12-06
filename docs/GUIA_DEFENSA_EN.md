@@ -16,7 +16,7 @@ The copy that is shown is <https://docs.google.com/spreadsheets/d/1hcIen_DaTyHuW
 Add the following, without changing the order.
 
 - After the layout, one minute for the cycle F1 to F6, Decode and Execute, and the detour PF1, PF2 if the victim is dirty, PF3 and PF4. Diagram in [arquitectura_EN.md](arquitectura_EN.md).
-- Full P2, about two minutes. Load P2. Before Run, in PERIFERICOS, the keys H, O, L and A. The queue must show 72, 79, 76 and 65. Run. The queue ends empty and the LCD `48 4F 4C 41 00 00 00 00`. Say that the other four reads return `00` because the queue does not wait.
+- Full P2, about two minutes. Load P2. Before Run, in PERIFERICOS, the keys H, O, L and A. The queue must show 72, 79, 76 and 65. Run. The queue ends empty and the LCD `48 4F 4C 41 00 00 00 00`. Show that the fifth `IN` is «ESPERANDO TECLA»; type `1234` and watch the LCD end as `HOLA1234`.
 - Half a minute of P3 cache: L1I 19 and 3, L1D 0 and 9, L2 0 and 12. 3 plus 9 is 12. Addresses `E0` to `FF` do not enter those rates.
 - Half a minute of limits: the sheet's Stop during Run was not validated. The trace keeps 200 micro-steps, not 80. The panel does not copy the dialog pixel for pixel.
 
@@ -44,7 +44,7 @@ LOAD erases the previous image. If the panel only wants to see the P3 already me
 
 **Why only seven frames if RAM has eight?** The eighth is frame 7, reserved for VPN 15. The keyboard and the LCD live there and are never evicted. The source says that with this, full marks for memory and cache are not claimed. This guide does not assign a grade.
 
-**Why does IN not block?** An empty queue returns `00` and does not move the head. That is why `HOLA` goes in before Run. The four extra rounds write zeros to the LCD.
+**What does IN do with an empty queue?** It waits: the CPU stays in EX without touching PC or the register, and the banner says «ESPERANDO TECLA». When a key is typed, the next micro-step consumes it. Run polls the queue every 400 ms without spending micro-steps.
 
 **Does Step execute an instruction?** No. It executes the current phase: F1, F2, a PF3, and so on. A two-byte instruction is several Steps, and more if there is a page fault.
 

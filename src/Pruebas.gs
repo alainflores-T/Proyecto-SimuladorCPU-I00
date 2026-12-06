@@ -205,10 +205,15 @@ function simProbarTodo() {
     simTeclear(e, "L");
     simTeclear(e, "A");
     simHastaFin(e);
-    simAfirmar(fallos, e.fase === "HALT", "P2 llega a HLT " + e.error);
-    simAfirmar(fallos, e.cx === 0 && e.zf === 1 && e.ax === 0, "ocho vueltas y el último IN vacío");
+    // #94: con 4 teclas, el quinto IN espera (no lee 00H ni avanza).
+    simAfirmar(fallos, e.fase === "EX" && e.espera === 1 && e.cx === 4, "P2 espera la quinta tecla en IN (fase " + e.fase + ", CX " + e.cx + ")");
     simAfirmar(fallos, e.ram[0xF8] === 0x48 && e.ram[0xF9] === 0x4F && e.ram[0xFA] === 0x4C && e.ram[0xFB] === 0x41, "LCD muestra HOLA");
-    simAfirmar(fallos, e.ram[0xFC] === 0 && e.ram[0xFF] === 0, "el resto del LCD queda en cero");
+    simAfirmar(fallos, e.ram[0xFC] === 0 && e.ram[0xFF] === 0, "el resto del LCD queda en cero mientras espera");
+    simTeclear(e, "1234");
+    simHastaFin(e);
+    simAfirmar(fallos, e.fase === "HALT", "P2 llega a HLT tras teclear durante la espera " + e.error);
+    simAfirmar(fallos, e.cx === 0 && e.zf === 1 && e.ax === 0x34 && e.espera === 0, "ocho vueltas; el último IN leyó '4'");
+    simAfirmar(fallos, e.ram[0xFC] === 0x31 && e.ram[0xFF] === 0x34, "LCD muestra HOLA1234");
     simAfirmar(fallos, e.kbdCount === 0, "la cola se vació");
     simAfirmar(fallos, e.paginas[15].p === 1 && e.paginas[15].pfn === 7, "la VM sigue encendida y la VPN 15 fija");
     simAfirmar(fallos, e.cont.l1dRH + e.cont.l1dWH === 0 && e.cont.mant === 0, "IN/OUT no alimentan la tasa de L1D");
@@ -444,8 +449,69 @@ function simProbarTodo() {
     simAfirmar(fallos, simCuadrosStep_(5000).ms <= 800, "un cuadro nunca pasa de 800 ms");
   });
 
+  caso("22 #94 IN espera una tecla", function () {
+    var e = simEstadoInicial();
+    var c = simCargarTexto(e, "MOV AX, 55H\nIN AX, [KBD]\nHLT\n", "esp");
+    simAfirmar(fallos, c.ok, "programa de espera ensambla");
+    simHastaFin(e);
+    var pc = e.pc;
+    simAfirmar(fallos, e.fase === "EX" && e.espera === 1 && e.ax === 0x55, "cola vacía: IN espera sin escribir 00H (fase " + e.fase + ", AX " + e.ax + ")");
+    simAfirmar(fallos, String(e.evento) === "ESPERA_TECLA" && simEsperandoTecla(e), "simCorrer se detiene y avisa ESPERA_TECLA");
+    var pasos = e.pasos;
+    simMicroPaso(e);
+    simAfirmar(fallos, e.fase === "EX" && e.espera === 1 && e.pc === pc && e.pasos === pasos + 1 && e.ax === 0x55, "un Step durante la espera no avanza el PC ni toca AX");
+    var ex = simExportar(e);
+    var copia = simEstadoInicial();
+    simImportar(copia, ex);
+    simAfirmar(fallos, copia.espera === 1, "la espera sobrevive a guardar y leer _ESTADO (Pause)");
+    simTeclear(e, "Z");
+    simMicroPaso(e);
+    simAfirmar(fallos, e.ax === 0x5A && e.espera === 0 && e.fase === "F1" && e.kbdCount === 0, "la tecla llega: IN carga Z y sigue");
+    simHastaFin(e);
+    simAfirmar(fallos, e.fase === "HALT", "termina en HLT");
+    var r = simEstadoInicial();
+    simCargarTexto(r, "IN AX, [KBD]\nHLT\n", "esp2");
+    simHastaFin(r);
+    simReset(r);
+    simAfirmar(fallos, r.espera === 0 && r.fase === "F1", "Reset cancela la espera");
+  });
+
+  caso("23 #94 política Reloj (segunda oportunidad)", function () {
+    simAfirmar(fallos, simNormalizarPolitica("clock") === "RELOJ" && simNormalizarPolitica("Reloj") === "RELOJ" && simNormalizarPolitica("x") === "FIFO", "nombres de política");
+    function lleno(politica) {
+      var e = simEstadoInicial();
+      e.politica = politica;
+      e.manecilla = 0;
+      var i;
+      for (i = 0; i < SIM_MARCOS_PAGINABLES; i++) {
+        e.paginas[i] = { p: 1, pfn: i, dirty: 0, ref: 1, orden: i + 1, uso: 20 + i, fija: 0 };
+      }
+      e.paginas[1].uso = 2;
+      e.paginas[2].ref = 0;
+      return e;
+    }
+    var f = simElegirMarco(lleno("FIFO"));
+    var l = simElegirMarco(lleno("LRU"));
+    var eR = lleno("RELOJ");
+    var r = simElegirMarco(eR);
+    simAfirmar(fallos, f.victima === 0, "FIFO saca la más antigua (VPN 0), vino " + f.victima);
+    simAfirmar(fallos, l.victima === 1, "LRU saca la menos usada (VPN 1), vino " + l.victima);
+    simAfirmar(fallos, r.victima === 2 && r.pfn === 2, "RELOJ da segunda oportunidad a VPN 0 y 1 y saca VPN 2, vino " + r.victima);
+    simAfirmar(fallos, eR.paginas[0].ref === 0 && eR.paginas[1].ref === 0 && eR.paginas[3].ref === 1 && eR.manecilla === 3, "RELOJ borra Ref de las salvadas y deja la manecilla en el marco 3");
+    var todas = lleno("RELOJ");
+    var j;
+    for (j = 0; j < SIM_MARCOS_PAGINABLES; j++) todas.paginas[j].ref = 1;
+    todas.manecilla = 4;
+    var v = simElegirMarco(todas);
+    simAfirmar(fallos, v.victima === 4 && todas.manecilla === 5, "con todas en Ref = 1, da la vuelta y saca la de la manecilla");
+    var p3 = simPrograma("P3").e;
+    p3.politica = "RELOJ";
+    simHastaFin(p3);
+    simAfirmar(fallos, p3.fase === "HALT" && p3.ax === 0x0A && p3.fallos > 0, "P3 con RELOJ llega a HLT con AX 0AH (" + p3.fallos + " fallos)");
+  });
+
   // Casos de mejoras posteriores: se suman arriba de esta línea.
-  if (total < 21) fallos.push("se esperaban al menos 21 casos y se ejecutaron " + total);
+  if (total < 23) fallos.push("se esperaban al menos 23 casos y se ejecutaron " + total);
   var lineas = simInformePruebas_(total, fallos);
   if (fallos.length) throw new Error(lineas.join("\n"));
   return { ok: true, total: total, fallos: fallos };
