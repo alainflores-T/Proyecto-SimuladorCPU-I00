@@ -1,0 +1,186 @@
+1
+00:00:01,500 --> 00:00:04,090
+A good project is not just code:
+
+2
+00:00:04,140 --> 00:00:08,230
+you also have to organize the work and
+order the changes.
+
+3
+00:00:08,280 --> 00:00:11,770
+Today we look at two agile methods we use
+here:
+
+4
+00:00:11,820 --> 00:00:15,850
+Kanban, for the work, and Gitflow, for the
+Git branches.
+
+5
+00:00:22,150 --> 00:00:24,626
+Kanban is a visual method.
+
+6
+00:00:24,676 --> 00:00:30,542
+The work is drawn as cards on a board, and
+the columns are the stages it goes
+
+7
+00:00:30,592 --> 00:00:35,394
+through. In our Quantum Board the columns
+are Backlog, Ready,
+
+8
+00:00:35,444 --> 00:00:38,318
+In progress, In review and Done.
+
+9
+00:00:38,368 --> 00:00:44,500
+A card moves from left to right, and the
+whole team sees where every task stands.
+
+10
+00:00:56,050 --> 00:01:00,325
+The key principle is to limit work in
+progress, WIP.
+
+11
+00:01:00,375 --> 00:01:05,056
+If everyone starts many tasks at once,
+none gets finished.
+
+12
+00:01:05,106 --> 00:01:10,057
+With a limit, for example two cards in In
+progress per person,
+
+13
+00:01:10,107 --> 00:01:16,071
+you finish before starting something new,
+and the bottlenecks become visible.
+
+14
+00:01:16,121 --> 00:01:20,396
+GitHub lets you set that limit on each
+board column:
+
+15
+00:01:20,446 --> 00:01:25,600
+it blocks nothing, but the counter turns
+red when you go over it.
+
+16
+00:01:37,150 --> 00:01:40,306
+To measure flow we use lead time:
+
+17
+00:01:40,356 --> 00:01:45,436
+the time from when a task is requested
+until it is finished.
+
+18
+00:01:45,486 --> 00:01:52,062
+Its variant, cycle time, counts from when
+someone starts working. A real example:
+
+19
+00:01:52,112 --> 00:01:58,830
+issue 91, the simulator's continuous Run,
+was opened and closed in a little over an
+
+20
+00:01:58,880 --> 00:02:05,100
+hour. The shorter and steadier the lead
+time, the more predictable the team.
+
+21
+00:02:21,900 --> 00:02:26,260
+Gitflow is a branching strategy. There are
+two permanent branches:
+
+22
+00:02:26,310 --> 00:02:31,235
+main, with the delivered version, and
+develop, where the work is integrated.
+
+23
+00:02:31,285 --> 00:02:35,361
+Each task lives in a feature branch that
+starts from develop,
+
+24
+00:02:35,411 --> 00:02:37,623
+named feature, user, module.
+
+25
+00:02:37,673 --> 00:02:43,050
+The full Gitflow also defines release and
+hotfix branches; this repository has none.
+
+26
+00:02:54,600 --> 00:02:58,553
+The rules: nobody writes directly to main
+or develop;
+
+27
+00:02:58,603 --> 00:03:01,818
+everything enters through a Pull Request.
+
+28
+00:03:01,868 --> 00:03:05,883
+Commits follow Conventional Commits, for
+example feat,
+
+29
+00:03:05,933 --> 00:03:08,778
+docs or fix, with the issue number.
+
+30
+00:03:08,828 --> 00:03:14,321
+The PR carries Closes and the issue
+number, and is merged with a merge commit,
+
+31
+00:03:14,371 --> 00:03:17,770
+no squash, to keep each person's
+authorship.
+
+32
+00:03:17,820 --> 00:03:22,697
+GitHub closes the issue when the change
+reaches main. No force push.
+
+33
+00:03:22,747 --> 00:03:24,853
+And GitHub enforces it:
+
+34
+00:03:24,903 --> 00:03:30,150
+develop and main require a Pull Request
+and block force push and deletion.
+
+35
+00:03:44,325 --> 00:03:48,583
+The two methods connect. The board card is
+the issue;
+
+36
+00:03:48,633 --> 00:03:52,825
+the feature branch and its commits carry
+its number;
+
+37
+00:03:52,875 --> 00:03:57,266
+the Pull Request closes it, and the card
+moves to Done.
+
+38
+00:03:57,316 --> 00:04:02,237
+This way every change can be traced from
+the idea to the merge.
+
+39
+00:04:02,287 --> 00:04:07,075
+In the next video we see it on the board
+and in the terminal.

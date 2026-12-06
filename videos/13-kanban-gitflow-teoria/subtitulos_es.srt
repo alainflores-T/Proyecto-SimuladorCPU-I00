@@ -1,0 +1,202 @@
+1
+00:00:01,500 --> 00:00:04,212
+Un buen proyecto no es solo código:
+
+2
+00:00:04,262 --> 00:00:08,386
+también hay que organizar el trabajo y
+ordenar los cambios.
+
+3
+00:00:08,436 --> 00:00:11,736
+Hoy vemos dos métodos ágiles que usamos
+aquí:
+
+4
+00:00:11,786 --> 00:00:15,850
+Kanban, para el trabajo, y Gitflow, para
+las ramas de Git.
+
+5
+00:00:22,150 --> 00:00:24,455
+Kanban es un método visual.
+
+6
+00:00:24,505 --> 00:00:30,191
+El trabajo se dibuja como tarjetas en un
+tablero, y las columnas son las etapas por
+
+7
+00:00:30,241 --> 00:00:34,960
+las que pasa. En nuestro Tablero Cuántico
+las columnas son Backlog,
+
+8
+00:00:35,010 --> 00:00:37,919
+Ready, In progress, In review y Done.
+
+9
+00:00:37,969 --> 00:00:43,413
+Una tarjeta avanza de izquierda a derecha,
+y todo el equipo ve en qué está cada
+
+10
+00:00:43,463 --> 00:00:44,500
+tarea.
+
+11
+00:00:56,050 --> 00:01:01,511
+El principio clave es limitar el trabajo
+en curso, WIP, por work in progress.
+
+12
+00:01:01,561 --> 00:01:06,218
+Si cada persona empieza muchas tareas a la
+vez, ninguna termina.
+
+13
+00:01:06,268 --> 00:01:11,110
+Con un límite, por ejemplo dos tarjetas en
+In progress por persona,
+
+14
+00:01:11,160 --> 00:01:16,311
+se termina antes de empezar algo nuevo, y
+los cuellos de botella se ven.
+
+15
+00:01:16,361 --> 00:01:20,770
+GitHub permite fijar ese límite en cada
+columna del tablero:
+
+16
+00:01:20,820 --> 00:01:25,600
+no bloquea nada, pero el contador se pone
+en rojo cuando te pasas.
+
+17
+00:01:37,150 --> 00:01:40,439
+Para medir el flujo se usa el lead time:
+
+18
+00:01:40,489 --> 00:01:44,999
+el tiempo desde que se pide una tarea
+hasta que se termina.
+
+19
+00:01:45,049 --> 00:01:50,394
+Su variante, el cycle time, cuenta desde
+que alguien empieza a trabajar.
+
+20
+00:01:50,444 --> 00:01:52,192
+Un ejemplo real:
+
+21
+00:01:52,242 --> 00:01:57,779
+el issue 91, el Run continuo del
+simulador, se abrió y se cerró en poco más
+
+22
+00:01:57,829 --> 00:01:59,320
+de una hora.
+
+23
+00:01:59,370 --> 00:02:05,100
+Mientras más corto y más estable es el
+lead time, más predecible es el equipo.
+
+24
+00:02:21,900 --> 00:02:25,842
+Gitflow es una estrategia de ramas. Hay
+dos ramas permanentes:
+
+25
+00:02:25,892 --> 00:02:30,319
+main, con la versión entregada, y develop,
+donde se integra el trabajo.
+
+26
+00:02:30,369 --> 00:02:33,987
+Cada tarea vive en una rama feature que
+sale de develop,
+
+27
+00:02:34,037 --> 00:02:36,792
+con el formato feature, usuario, módulo.
+
+28
+00:02:36,842 --> 00:02:40,569
+El Gitflow completo también define ramas
+release y hotfix;
+
+29
+00:02:40,619 --> 00:02:43,050
+este repositorio no tiene ninguna.
+
+30
+00:02:54,600 --> 00:02:58,681
+Las reglas: nadie escribe directo en main
+ni en develop;
+
+31
+00:02:58,731 --> 00:03:01,111
+todo entra por Pull Request.
+
+32
+00:03:01,161 --> 00:03:05,364
+Los commits siguen Conventional Commits,
+por ejemplo feat,
+
+33
+00:03:05,414 --> 00:03:08,280
+docs o fix, con el número del issue.
+
+34
+00:03:08,330 --> 00:03:13,565
+El PR lleva Closes y el número del issue,
+y se fusiona con un merge commit,
+
+35
+00:03:13,615 --> 00:03:17,575
+sin squash, para conservar la autoría de
+cada persona.
+
+36
+00:03:17,625 --> 00:03:22,738
+GitHub cierra el issue cuando el cambio
+llega a main. Nada de force push.
+
+37
+00:03:22,788 --> 00:03:24,986
+Y esto lo protege GitHub:
+
+38
+00:03:25,036 --> 00:03:30,150
+develop y main exigen Pull Request y
+bloquean el force push y el borrado.
+
+39
+00:03:44,325 --> 00:03:49,254
+Los dos métodos se conectan. La tarjeta
+del tablero es el issue;
+
+40
+00:03:49,304 --> 00:03:53,120
+la rama feature y sus commits llevan su
+número;
+
+41
+00:03:53,170 --> 00:03:57,313
+el Pull Request lo cierra, y la tarjeta
+pasa a Done.
+
+42
+00:03:57,363 --> 00:04:02,227
+Así cada cambio se puede rastrear desde la
+idea hasta el merge.
+
+43
+00:04:02,277 --> 00:04:07,075
+En el siguiente video lo vemos en el
+tablero y en la terminal.
