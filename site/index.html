@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador de CPU · SIS-131 · UCB San Pablo Santa Cruz</title>
+<meta name="description" content="Portal abierto del Simulador avanzado de arquitectura de computadoras (SIS-131), UCB San Pablo, Santa Cruz. / Open portal of the advanced computer-architecture simulator.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Saltar al contenido</a>
+
+<header class="letterhead">
+  <div class="wrap">
+    <div class="uni">
+      <strong data-i18n="uni.name">Universidad Católica Boliviana "San Pablo"</strong>
+      <span data-i18n="uni.unit">Unidad Académica Regional Santa Cruz</span>
+    </div>
+    <div class="course">
+      <strong data-i18n="course.name">SIS-131 · Arquitectura de Computadoras</strong><br>
+      <span data-i18n="course.teacher">Docente: Ing. Paulo César Loayza Carrasco</span><br>
+      <span data-i18n="course.term">Semestre 2/2026</span>
+    </div>
+  </div>
+</header>
+
+<nav class="nav" aria-label="Principal">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/logo-placeholder.svg" alt="" width="34" height="34"><span data-i18n="brand">Simulador CPU</span></a>
+    <ul class="menu">
+      <li><a href="#proyecto" data-i18n="nav.project">Proyecto</a></li>
+      <li><a href="#equipo" data-i18n="nav.team">Equipo</a></li>
+      <li><a href="#videos" data-i18n="nav.videos">Videos</a></li>
+      <li><a href="#documentos" data-i18n="nav.docs">Documentación</a></li>
+      <li><a href="#enlaces" data-i18n="nav.links">Enlaces</a></li>
+    </ul>
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <button type="button" data-lang="es" aria-pressed="true">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+<div id="top"></div>
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <span class="tag" data-i18n="hero.tag">Regalo a la comunidad académica</span>
+      <h1 data-i18n="hero.title">Simulador avanzado de arquitectura de computadoras</h1>
+      <p data-i18n="hero.text">Una CPU completa de 8 bits dentro de una hoja de Google Sheets: ciclo de instrucción, buses tri-estado, caché multinivel, memoria virtual con paginación, E/S mapeada, editor de programas y un módulo de computación cuántica. Abierto para cualquier estudiante o docente.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://docs.google.com/spreadsheets/d/1hcIen_DaTyHuWLIbG5eAKx3w5kMJ9r7pNyfO6Q0wYNo/edit" data-i18n="hero.sheet">Abrir el simulador (Google Sheets)</a>
+        <a class="btn" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00" data-i18n="hero.repo">Ver el repositorio</a>
+        <a class="btn" href="#videos" data-i18n="hero.videos">Ver las cápsulas</a>
+      </div>
+    </div>
+    <img class="logo" src="assets/logo-placeholder.svg" alt="Logo (placeholder)" width="160" height="160">
+  </div>
+</div>
+
+<section id="proyecto">
+  <div class="wrap">
+    <h2 data-i18n="proj.h">El proyecto</h2>
+    <p class="lead" data-i18n="proj.lead">Proyecto final de SIS-131. El simulador muestra paso a paso, con micro-instrucciones, cómo una CPU ejecuta un programa y cómo interactúa con caché, memoria y periféricos.</p>
+    <div class="ph" data-i18n="ph.teamname">PENDIENTE: nombre oficial del equipo (se toma de la hoja del simulador, issue #12).</div>
+    <div class="grid g4">
+      <div class="card"><h3 data-i18n="f1.h">CPU y ciclo de instrucción</h3><p data-i18n="f1.p">Registros PC, MAR, MDR, IR, AX–DX, banderas ZF/CF/SF y ciclo Fetch-Decode-Execute-Store.</p></div>
+      <div class="card"><h3 data-i18n="f2.h">Buses y micro-palabra</h3><p data-i18n="f2.p">Un emisor por bus, buffers tri-estado (High-Z) y palabra de control visible en cada micro-paso.</p></div>
+      <div class="card"><h3 data-i18n="f3.h">Caché L1I / L1D / L2</h3><p data-i18n="f3.p">Caché multinivel con etiquetas físicas, Hits, Misses y Hit Rate.</p></div>
+      <div class="card"><h3 data-i18n="f4.h">Memoria virtual</h3><p data-i18n="f4.p">16 páginas virtuales de 32 B sobre 8 marcos de RAM, swap en disco, fallos de página y políticas FIFO, LRU y Reloj.</p></div>
+      <div class="card"><h3 data-i18n="f5.h">E/S mapeada</h3><p data-i18n="f5.p">Teclado con cola y LCD de 8×1 mapeados en memoria, con IN y OUT.</p></div>
+      <div class="card"><h3 data-i18n="f6.h">Editor de programas</h3><p data-i18n="f6.p">Ensamblador, directorio de programas y editor CRUD con alertas de rango y de código de operación.</p></div>
+      <div class="card"><h3 data-i18n="f7.h">Módulo cuántico</h3><p data-i18n="f7.p">Qubit, esfera de Bloch, puertas H/X/CNOT y estado de Bell |Φ⁺⟩ con Qiskit (1024 mediciones).</p></div>
+      <div class="card"><h3 data-i18n="f8.h">Metodología ágil</h3><p data-i18n="f8.p">Tablero Kanban en GitHub Projects y flujo Gitflow con ramas feature y Pull Requests.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="equipo">
+  <div class="wrap">
+    <h2 data-i18n="team.h">Equipo</h2>
+    <p class="lead" data-i18n="team.lead">Tres integrantes, un solo simulador. Cada perfil enlaza con su cuenta de GitHub.</p>
+    <div class="note" data-i18n="team.note">Las fotos, nombres completos, bios y roles marcados como PENDIENTE los completa cada integrante en <code>site/js/team.js</code>.</div>
+    <div class="grid g3" id="team-grid"></div>
+  </div>
+</section>
+
+<section id="videos">
+  <div class="wrap">
+    <h2 data-i18n="vid.h">Biblioteca de 16 cápsulas</h2>
+    <p class="lead" data-i18n="vid.lead">8 pares de teoría y práctica, de máximo 5 minutos cada uno, con subtítulos CC en español e inglés. Los videos se agregan en <code>site/js/videos.js</code>; mientras no existan, cada espacio muestra un marcador.</p>
+    <div class="vtabs" id="vtabs" role="group" aria-label="Filtro / Filter"></div>
+    <div class="grid g4" id="video-grid"></div>
+  </div>
+</section>
+
+<section id="documentos">
+  <div class="wrap">
+    <h2 data-i18n="docs.h">Documentación</h2>
+    <p class="lead" data-i18n="docs.lead">Toda la documentación está en el repositorio, en español e inglés.</p>
+    <div class="grid g3">
+      <div class="card"><span class="ico" aria-hidden="true">📘</span><h3 data-i18n="d.readme.h">README</h3><p data-i18n="d.readme">Resumen del proyecto y del simulador.</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/README.md">ES</a> <a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/README_EN.md">EN</a></p></div>
+      <div class="card"><span class="ico" aria-hidden="true">🧭</span><h3 data-i18n="d.manual.h">Manual de usuario</h3><p data-i18n="d.manual">Cómo usar la hoja, cargar programas y leer el panel.</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/manual.md">ES</a> <a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/manual_EN.md">EN</a></p></div>
+      <div class="card"><span class="ico" aria-hidden="true">🧮</span><h3 data-i18n="d.isa.h">ISA</h3><p data-i18n="d.isa">Conjunto de instrucciones de 2 bytes.</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/ISA.md">ES</a> <a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/ISA_EN.md">EN</a></p></div>
+      <div class="card"><span class="ico" aria-hidden="true">🏗️</span><h3 data-i18n="d.arq.h">Arquitectura</h3><p data-i18n="d.arq">Diagramas y descripción de CPU, memoria, caché y E/S.</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/arquitectura.md">ES</a> <a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/arquitectura_EN.md">EN</a></p></div>
+      <div class="card"><span class="ico" aria-hidden="true">🎛️</span><h3 data-i18n="d.cw.h">Palabra de control</h3><p data-i18n="d.cw">Desglose de la micro-palabra.</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/control-word.md">ES</a> <a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/control-word_EN.md">EN</a></p></div>
+      <div class="card"><span class="ico" aria-hidden="true">🎤</span><h3 data-i18n="d.def.h">Guía de defensa</h3><p data-i18n="d.def">Preparación para la defensa de 45 minutos.</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/GUIA_DEFENSA.md">ES</a> <a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/GUIA_DEFENSA_EN.md">EN</a></p></div>
+      <div class="card"><span class="ico" aria-hidden="true">⚛️</span><h3 data-i18n="d.q.h">Módulo cuántico</h3><p data-i18n="d.q">Teoría y script de Qiskit. Ruta prevista: <code>docs/cuantica/</code>; el enlace funcionará cuando se publique (issues #109 y #112).</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/tree/main/docs/cuantica" data-i18n="open">Abrir</a></p></div>
+      <div class="card"><span class="ico" aria-hidden="true">🗺️</span><h3 data-i18n="d.diag.h">Diagramas</h3><p data-i18n="d.diag">Fuentes Mermaid de la arquitectura, el ciclo, la paginación y la E/S.</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/tree/main/docs/diagramas" data-i18n="open">Abrir</a></p></div>
+      <div class="card"><span class="ico" aria-hidden="true">🖼️</span><h3 data-i18n="d.slides.h">Diapositivas</h3><p data-i18n="d.slides">PENDIENTE: el enlace definitivo se pone al completar el issue #111; mientras tanto apunta al issue.</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/issues/111" data-i18n="open">Abrir</a></p></div>
+    </div>
+  </div>
+</section>
+
+<section id="enlaces">
+  <div class="wrap">
+    <h2 data-i18n="links.h">Enlaces del proyecto</h2>
+    <div class="grid g4">
+      <a class="card linkcard" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00"><span class="ico" aria-hidden="true">💻</span><h3 data-i18n="l.repo">Repositorio</h3><span class="url">github.com/alainflores-T/Proyecto-SimuladorCPU-I00</span></a>
+      <a class="card linkcard" href="https://github.com/users/alainflores-T/projects/5"><span class="ico" aria-hidden="true">📋</span><h3 data-i18n="l.board">Tablero Cuántico (Kanban)</h3><span class="url">github.com/users/alainflores-T/projects/5</span></a>
+      <a class="card linkcard" href="https://docs.google.com/spreadsheets/d/1hcIen_DaTyHuWLIbG5eAKx3w5kMJ9r7pNyfO6Q0wYNo/edit"><span class="ico" aria-hidden="true">📊</span><h3 data-i18n="l.sheet">Simulador (Google Sheets)</h3><span class="url">docs.google.com/spreadsheets/d/1hcIen_…</span></a>
+      <a class="card linkcard" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/issues/111"><span class="ico" aria-hidden="true">🖼️</span><h3 data-i18n="l.slides">Diapositivas</h3><span class="url" data-i18n="l.slides.u">Pendiente (issue #111)</span></a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong data-i18n="uni.name2">Universidad Católica Boliviana "San Pablo"</strong> · <span data-i18n="uni.unit2">Unidad Académica Regional Santa Cruz</span> · SIS-131 · <span data-i18n="course.term2">Semestre 2/2026</span></p>
+    <p data-i18n="foot.text">Sitio estático de código abierto. El código del portal está en la carpeta <code>site/</code> del repositorio.</p>
+  </div>
+</footer>
+
+<script src="js/i18n.js"></script>
+<script src="js/team.js"></script>
+<script src="js/videos.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
