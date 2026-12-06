@@ -1,0 +1,231 @@
+1
+00:00:00,000 --> 00:00:05,150
+Hello. In this capsule we see the
+cache working in the spreadsheet.
+
+2
+00:00:05,200 --> 00:00:08,750
+We run program P1 and
+look at the first Miss,
+
+3
+00:00:08,800 --> 00:00:13,150
+the line refill, the
+Hits and the Hit Rate.
+
+4
+00:00:15,200 --> 00:00:18,350
+We choose P1 in the
+Program selector, cell N3.
+
+5
+00:00:18,400 --> 00:00:23,150
+P1 multiplies 4 by 3 with
+repeated additions, inside a loop.
+
+6
+00:00:23,200 --> 00:00:28,350
+We leave the Delay, cell Q3, at 50
+milliseconds, and tick LOAD in K3.
+
+7
+00:00:28,400 --> 00:00:32,750
+The CPU now holds P1, the
+program counter at zero,
+
+8
+00:00:32,800 --> 00:00:37,550
+and the cache table is empty,
+with every counter at zero.
+
+9
+00:00:41,600 --> 00:00:43,550
+We press STEP, cell B3.
+
+10
+00:00:43,600 --> 00:00:46,750
+The first four micro-steps
+do not touch the cache:
+
+11
+00:00:46,800 --> 00:00:52,350
+the MMU raises a Page Fault
+and brings page 0 into RAM.
+
+12
+00:00:56,400 --> 00:01:02,350
+On the fifth micro-step, phase F2,
+the CPU reads the first code byte.
+
+13
+00:01:02,400 --> 00:01:05,550
+The Event cell says L1I MISS, L2 MISS.
+
+14
+00:01:07,600 --> 00:01:11,550
+Look at the table: L1I
+is now valid, with base 0
+
+15
+00:01:11,600 --> 00:01:15,950
+and bytes 10 00 12 04 14 03 1E 01.
+
+16
+00:01:16,000 --> 00:01:19,950
+L2.0 holds the same 8-byte block.
+
+17
+00:01:20,000 --> 00:01:25,550
+The counters show L1I: 0 Hits
+and 1 Miss. And L2: 0 and 1.
+
+18
+00:01:28,600 --> 00:01:30,550
+We continue with three more STEPs.
+
+19
+00:01:30,600 --> 00:01:35,750
+On micro-step 8, the CPU reads the
+second byte of the instruction,
+
+20
+00:01:35,800 --> 00:01:38,550
+and now the event says L1I HIT.
+
+21
+00:01:40,600 --> 00:01:45,750
+That is spatial locality: that byte
+was already in the line we fetched.
+
+22
+00:01:45,800 --> 00:01:52,550
+The counter reads 1 Hit and 1 Miss,
+and the Hit Rate shows 50 percent.
+
+23
+00:01:55,600 --> 00:01:59,950
+Now we press RUN in C3,
+with the Run console open.
+
+24
+00:02:00,000 --> 00:02:02,750
+The CPU executes the loop until HLT.
+
+25
+00:02:08,800 --> 00:02:12,750
+During the run, L1I is
+refilled only once more:
+
+26
+00:02:12,800 --> 00:02:18,350
+when execution moves to bytes
+8 to 15 there is a second Miss
+
+27
+00:02:18,400 --> 00:02:21,950
+and the line changes to base 8, tag 1.
+
+28
+00:02:22,000 --> 00:02:27,150
+L2 keeps both lines, in L2.0 and L2.1.
+
+29
+00:02:29,200 --> 00:02:34,750
+The CPU reached HLT. AX is 0C,
+that is 12: four times three.
+
+30
+00:02:34,800 --> 00:02:37,550
+L1I has 26 Hits and 2 Misses.
+
+31
+00:02:37,600 --> 00:02:41,550
+The Hit Rate is 26 over 28: 92.9 percent.
+
+32
+00:02:41,600 --> 00:02:46,750
+The loop, in bytes 8 to
+15, fits in a single line,
+
+33
+00:02:46,800 --> 00:02:49,150
+so almost everything is a Hit.
+
+34
+00:02:49,200 --> 00:02:54,750
+L2 has 0 Hits and 2 Misses,
+because it only sees L1 misses.
+
+35
+00:02:54,800 --> 00:02:59,550
+And L1D is at zero, because P1
+neither reads nor writes data.
+
+36
+00:03:02,600 --> 00:03:05,350
+The TRACE tab keeps every micro-step.
+
+37
+00:03:05,400 --> 00:03:08,950
+In the Cache column,
+row 6: the first Miss.
+
+38
+00:03:09,000 --> 00:03:10,950
+Row 9: the first Hit.
+
+39
+00:03:11,000 --> 00:03:15,350
+And row 42 is the second
+Miss, micro-step 41,
+
+40
+00:03:15,400 --> 00:03:18,950
+when the CPU reads the
+first byte of the loop.
+
+41
+00:03:19,000 --> 00:03:21,350
+The other 26 accesses are Hits.
+
+42
+00:03:24,400 --> 00:03:30,350
+One more test. In the PROGRAMAS tab
+we change row B10 to MOV CX, 0A:
+
+43
+00:03:30,400 --> 00:03:32,750
+ten iterations instead of three.
+
+44
+00:03:32,800 --> 00:03:36,750
+We tick ASSEMBLE AND LOAD,
+without saving, and run again.
+
+45
+00:03:44,800 --> 00:03:48,750
+Now there are 68 Hits and
+2 Misses: 97.1 percent.
+
+46
+00:03:48,800 --> 00:03:52,350
+The two Misses do not change,
+but there are more Hits.
+
+47
+00:03:52,400 --> 00:03:54,350
+More iterations, better Hit Rate.
+
+48
+00:03:57,400 --> 00:04:02,150
+That is the cache in action:
+a Miss that loads the line,
+
+49
+00:04:02,200 --> 00:04:06,550
+many Hits thanks to locality,
+and a Hit Rate that sums it up.
+
+50
+00:04:06,600 --> 00:04:07,750
+Thanks for watching.
