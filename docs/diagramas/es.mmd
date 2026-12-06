@@ -5,10 +5,10 @@ flowchart TD
   BORRAR["Borrar"] --> COLA
   COLA --> IN["IN AX KBD"]
   IN --> VACIA{"Cuenta es 0"}
-  VACIA -->|si| CERO["Devuelve 00H y no mueve la cabeza"]
+  VACIA -->|si| ESPERA["IN espera: PC y registro sin cambios hasta que llegue una tecla"]
   VACIA -->|no| BYTE["Entrega el byte y avanza la cabeza"]
   BYTE --> AX[AX]
-  CERO --> AX
+  ESPERA --> COLA
   AX --> OUT["OUT LCD AX"]
   OUT --> HUECO{"Cursor menor que 8"}
   HUECO -->|si| LCD["RAM F8-FF y cursor mas 1"]

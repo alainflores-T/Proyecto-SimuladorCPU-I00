@@ -33,7 +33,7 @@ flowchart LR
     L1D[L1D 8 B]
     L2[L2 4 x 8 B]
   end
-  subgraph es [Marco 7 fijo]
+  subgraph es [Ventana de E/S VPN 15]
     FIFO[FIFO F0-F7]
     LCD[LCD F8-FF]
   end
@@ -89,11 +89,11 @@ flowchart TD
 
 ## Traducción y reemplazo
 
-La dirección virtual tiene 9 bits. La VPN son los bits 8 a 5 y el desplazamiento los bits 4 a 0. La dirección física es `PFN * 32 + desplazamiento`, de 8 bits. Hay 16 páginas. Los marcos 0 a 6 se reemplazan. El marco 7 pertenece a la VPN 15, está siempre presente y no puede ser víctima. Un fallo pedido sobre la VPN 15 termina en `ERROR`.
+La dirección virtual tiene 9 bits. La VPN son los bits 8 a 5 y el desplazamiento los bits 4 a 0. La dirección física es `PFN * 32 + desplazamiento` (8 bits). Hay 16 páginas virtuales. Los **8 marcos (0 a 7) son paginables**. La VPN 15 es la ventana de E/S (`1E0H`–`1FFH`): está siempre presente, no ocupa marco de RAM y no puede ser víctima; el teclado y el LCD tienen sus propios 16 bytes (puertos `F0`–`F7` y `F8`–`FF`). Un fallo pedido sobre la VPN 15 termina en `ERROR`.
 
-La política guardada con los programas es FIFO: sale la página con menor `orden`. El código también sabe elegir por `uso` si la política es `LRU`. Esa política no es la de P1, P2 ni P3, y no se midió en la hoja.
+La política de reemplazo se elige en el PANEL (celda J47, «Reemplazo») o en el menú Simulador ▸ Política de reemplazo: **FIFO** (sale la página con menor `orden`), **LRU** (sale la de menor `uso`) o **RELOJ** (segunda oportunidad). En RELOJ, cada página tiene un bit de referencia (`Ref`, columna D de la tabla) que se pone en 1 en cada acceso; una manecilla recorre los marcos: si la página del marco tiene `Ref = 1`, se le borra el bit y la manecilla avanza; la primera con `Ref = 0` es la víctima y la manecilla queda en el marco siguiente. Ejemplo probado (caso 23 de `Pruebas.gs`): con los marcos llenos, `orden` creciente, VPN 1 la menos usada y `Ref = 0` solo en VPN 2, FIFO saca VPN 0, LRU saca VPN 1 y RELOJ saca VPN 2. Este selector no tiene relación con la línea Clock del bus de control.
 
-En el P3 medido hubo 11 fallos, en este orden de VPN: 0, 2, 5, 9, 14, 3, 7, 11, 0, 12, 4. Los siete primeros ocupan los marcos 0 a 6. Los cuatro siguientes reemplazan. El único write-back fue la VPN 9, sucia, al salir del marco 3 cuando entró la VPN 4. El rótulo «Último fallo» se queda en el último evento. No significa que la CPU siga en fallo: P3 termina en `HLT`.
+En el P3 medido hay 11 fallos, en este orden de VPN: 0, 2, 5, 9, 14, 3, 7, 11, 12, 0, 4. Los ocho primeros ocupan los marcos 0 a 7 (la VPN 11 entra en el marco 7). Los tres siguientes reemplazan con FIFO: la VPN 12 saca al código (VPN 0), el código vuelve sacando a la VPN 2, y la VPN 4 saca a la VPN 5. La VPN 9, sucia, ya no llega a salir: no hay write-back en P3 (el write-back se prueba en los casos 15 y 24 de `Pruebas.gs`, este último desde el marco 7). El rótulo «Último fallo» se queda en el último evento. No significa que la CPU siga en fallo: P3 termina en `HLT`.
 
 Fuente: [diagramas/paginacion.mmd](diagramas/paginacion.mmd).
 
@@ -102,10 +102,10 @@ flowchart TD
   VA["VA de 9 bits"] --> CORTE["VPN VA 8 a 5 y offset VA 4 a 0"]
   CORTE --> PRESENTE{"Bit P de la VPN"}
   PRESENTE -->|si| PA["PA = PFN por 32 mas offset"]
-  PRESENTE -->|no y VPN distinta de 15| LIBRE{"Hay marco 0 a 6 libre"}
-  PRESENTE -->|VPN 15| FIJA["Marco 7 siempre presente"]
+  PRESENTE -->|no y VPN distinta de 15| LIBRE{"Hay marco 0 a 7 libre"}
+  PRESENTE -->|VPN 15| FIJA["E/S: siempre presente, sin marco"]
   LIBRE -->|si| CARGA["PF3 carga la pagina"]
-  LIBRE -->|no| FIFO["Victima FIFO: menor orden"]
+  LIBRE -->|no| FIFO["Victima segun politica: FIFO menor orden, LRU menor uso, RELOJ bit Ref"]
   FIFO --> SUCIO{"Dirty"}
   SUCIO -->|si| WB["PF2 escribe 32 B en el swap"]
   SUCIO -->|no| CARGA
@@ -124,7 +124,7 @@ L1I y L1D tienen una línea de 8 bytes. L2 es directa, índice `(PA >> 3) & 3`, 
 
 Las direcciones físicas `E0`–`FF` no consultan la caché. El contador anota `BYPASS`. Al reemplazar un marco se invalidan las líneas cuya base cae en esos 32 bytes.
 
-En el P3 medido: L1I 19 aciertos y 3 fallos (86,4 %), L1D 0 aciertos y 9 fallos (5 de `LD` y 4 de `ST`), L2 0 aciertos y 12 fallos. 3 + 9 = 12.
+En el P3 medido: L1I 18 aciertos y 4 fallos (81,8 %), L1D 0 aciertos y 9 fallos (5 de `LD` y 4 de `ST`), L2 0 aciertos y 13 fallos. 4 + 9 = 13.
 
 Fuente: [diagramas/cache-buses.mmd](diagramas/cache-buses.mmd).
 
@@ -154,7 +154,7 @@ flowchart LR
 
 ## Teclado y LCD
 
-La cola es circular de 8 bytes en `F0`–`F7`, con cabeza, cola y cuenta. Borrar retrocede la cola y pone ese byte en 0. `IN` lee la cabeza. Si la cuenta es 0, el registro destino recibe `00` y la cabeza no se mueve. `OUT` escribe en `F8` más el cursor, hasta 8 caracteres. El noveno `OUT` no avanza. Ninguno de los dos pasa por L1 ni por L2.
+La cola es circular de 8 bytes en `F0`–`F7`, con cabeza, cola y cuenta. Borrar retrocede la cola y pone ese byte en 0. `IN` lee la cabeza. Si la cuenta es 0, `IN` **espera**: la CPU se queda en EX, el PC y el registro destino no cambian y el banner dice «ESPERANDO TECLA» hasta que se teclea algo (ya no entrega `00`). `OUT` escribe en `F8` más el cursor, hasta 8 caracteres. El noveno `OUT` no avanza. Ninguno de los dos pasa por L1 ni por L2.
 
 Fuente: [diagramas/es.mmd](diagramas/es.mmd).
 
@@ -166,10 +166,10 @@ flowchart TD
   BORRAR["Borrar"] --> COLA
   COLA --> IN["IN AX KBD"]
   IN --> VACIA{"Cuenta es 0"}
-  VACIA -->|si| CERO["Devuelve 00H y no mueve la cabeza"]
+  VACIA -->|si| ESPERA["IN espera: PC y registro sin cambios hasta que llegue una tecla"]
   VACIA -->|no| BYTE["Entrega el byte y avanza la cabeza"]
   BYTE --> AX[AX]
-  CERO --> AX
+  ESPERA --> COLA
   AX --> OUT["OUT LCD AX"]
   OUT --> HUECO{"Cursor menor que 8"}
   HUECO -->|si| LCD["RAM F8-FF y cursor mas 1"]
@@ -178,7 +178,7 @@ flowchart TD
 
 ## Traza
 
-`SIM_TRAZA_MAX` vale 200. Cada micro-paso empuja una fila y, al pasar de 200, se olvida la más vieja. La pestaña TRACE muestra esas 200 filas. El panel solo enseña los 12 últimos. P3 usó 141, así que cupo entero.
+`SIM_TRAZA_MAX` vale 200. Cada micro-paso empuja una fila y, al pasar de 200, se olvida la más vieja. La pestaña TRACE muestra esas 200 filas. El panel solo enseña los 12 últimos. P3 usa 140, así que cupo entero.
 
 ## Hoja y diálogo
 

@@ -12,6 +12,8 @@ var archivos = [
   "src/ES.gs",
   "src/CPU.gs",
   "src/Ensamblador.gs",
+  "src/Interfaz.gs",
+  "src/Editor.gs",
   "src/Pruebas.gs",
   "src/Main.gs"
 ];
@@ -66,17 +68,18 @@ if (resultado.fallos.length) {
   console.log(resultado.fallos.join("\n"));
   process.exit(1);
 }
-vm.runInContext(fs.readFileSync(path.join(raiz, "test/setup-hoja.js"), "utf8"), contexto, { filename: "test/setup-hoja.js" });
-var setup;
-try {
-  setup = contexto.simProbarSetupHoja();
-} catch (err) {
-  console.error("setup excepción " + (err && err.stack ? err.stack : err));
-  process.exit(1);
-}
-console.log("setup fallos=" + setup.fallos.length);
-if (setup.fallos.length) {
-  console.log(setup.fallos.join("\n"));
-  process.exit(1);
+// PANEL v3d, editor y alertas: mock de SpreadsheetApp en test/hoja/.
+// (El antiguo test/setup-hoja.js probaba el panel anterior a v3d.)
+var hijo = require("child_process");
+var guiones = ["test/hoja/probar.js", "test/hoja/probar-editor.js"];
+for (i = 0; i < guiones.length; i++) {
+  var r = hijo.spawnSync(process.execPath, [path.join(raiz, guiones[i])], { encoding: "utf8" });
+  var lineas = String(r.stdout || "").split("\n").filter(function (l) { return /^FALLO|^TOTAL|^INTERFAZ|^PRUEBAS|^EDITOR/.test(l); });
+  console.log(guiones[i] + ": " + lineas.join(" | "));
+  if (r.status !== 0) {
+    console.log(r.stdout);
+    console.error(r.stderr);
+    process.exit(1);
+  }
 }
 console.log("ok");
