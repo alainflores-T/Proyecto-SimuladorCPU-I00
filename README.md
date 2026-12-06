@@ -480,8 +480,13 @@ Alain (CPU, buses, palabra de control e integración de la documentación), Juan
 - Quienes usan la copia quitaron protecciones a mano. `simPrepararEstaCopia` puede volver a ponerlas. Compartir el archivo no es lo mismo que esa protección: todas las personas ven la misma CPU.
 - Los 8 marcos físicos son paginables (#92); la E/S no reserva marco.
 
+## 13. Módulo cuántico
+
+Fuera del simulador de Sheets. El script en [quantum/](quantum/) construye el estado de Bell $|\Phi^+\rangle$ con Qiskit (H y CNOT), lo mide 1024 veces en `AerSimulator` y guarda el histograma. Instrucciones y el resultado de la corrida versionada: [quantum/README.md](quantum/README.md). La teoría está en [docs/cuantica/teoria.md](docs/cuantica/teoria.md).
+
 ## Más
 
+- [Módulo cuántico (estado de Bell |Φ⁺⟩)](quantum/README.md)
 - [Manual de instalación y uso](docs/manual.md)
 - [Arquitectura](docs/arquitectura.md)
 - [ISA](docs/ISA.md)
