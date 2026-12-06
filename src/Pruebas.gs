@@ -124,18 +124,18 @@ function simProbarTodo() {
     var novena = simTeclear(e, "B");
     simAfirmar(fallos, novena.ok === false, "la novena se rechaza");
     simAfirmar(fallos, e.kbdCount === 8, "la cola sigue en 8");
-    simAfirmar(fallos, e.ram[0xF0] === 0x41 && e.ram[0xF7] === 0x41, "F0-F7 conservan A");
+    simAfirmar(fallos, simKbdByte(e, 0) === 0x41 && simKbdByte(e, 7) === 0x41, "los 8 bytes de la cola conservan A");
     var texto = simEstadoInicial();
     var hola = simTeclear(texto, "HOLA");
     simAfirmar(fallos, hola.ok === true && hola.n === 4, "HOLA entra completa");
-    simAfirmar(fallos, texto.kbdCount === 4 && texto.ram[0xF0] === 0x48 && texto.ram[0xF3] === 0x41, "HOLA queda en F0-F3");
+    simAfirmar(fallos, texto.kbdCount === 4 && simKbdByte(texto, 0) === 0x48 && simKbdByte(texto, 3) === 0x41, "HOLA queda en los puertos F0-F3");
     var sobra = simTeclear(texto, "12345");
     simAfirmar(fallos, sobra.ok === false && texto.kbdCount === 4, "un texto que no cabe se rechaza entero");
     var lcd = simEstadoInicial();
     simCargarTexto(lcd, "MOV AX, 41H\nOUT [LCD], AX\nOUT [LCD], AX\nOUT [LCD], AX\nOUT [LCD], AX\nOUT [LCD], AX\nOUT [LCD], AX\nOUT [LCD], AX\nOUT [LCD], AX\nOUT [LCD], AX\nHLT\n", "lcd");
     simHastaFin(lcd);
     simAfirmar(fallos, lcd.lcdCursor === 8, "el cursor queda en 8");
-    simAfirmar(fallos, lcd.ram[0xFF] === 0x41 && lcd.fase === "HALT", "el noveno OUT no pasa de FFH");
+    simAfirmar(fallos, simLcdByte(lcd, 7) === 0x41 && lcd.fase === "HALT", "el noveno OUT no pasa de FFH");
   });
 
   caso("9 banderas FF+1", function () {
@@ -163,7 +163,7 @@ function simProbarTodo() {
     simAfirmar(fallos, e.l1i.v === 0 && e.l2[0].v === 0 && e.cont.l1iM === 0, "la caché queda inválida");
     simAfirmar(fallos, e.palabra === "0000000H" && e.buses.dirInt.emisor === "", "palabra y buses en reposo");
     simAfirmar(fallos, e.swap.join(",") === swap.join(","), "el swap del programa se conserva");
-    simAfirmar(fallos, e.paginas[15].p === 1 && e.paginas[15].pfn === 7 && e.paginas[0].p === 0, "VPN 15 fija y el resto ausente");
+    simAfirmar(fallos, e.paginas[15].p === 1 && e.paginas[15].fija === 1 && e.paginas[15].pfn === -1 && e.paginas[0].p === 0, "VPN 15 = E/S sin marco y el resto ausente");
     simAfirmar(fallos, e.ram.join(",") === limpio.ram.join(","), "la RAM vuelve a cero");
   });
 
@@ -207,15 +207,15 @@ function simProbarTodo() {
     simHastaFin(e);
     // #94: con 4 teclas, el quinto IN espera (no lee 00H ni avanza).
     simAfirmar(fallos, e.fase === "EX" && e.espera === 1 && e.cx === 4, "P2 espera la quinta tecla en IN (fase " + e.fase + ", CX " + e.cx + ")");
-    simAfirmar(fallos, e.ram[0xF8] === 0x48 && e.ram[0xF9] === 0x4F && e.ram[0xFA] === 0x4C && e.ram[0xFB] === 0x41, "LCD muestra HOLA");
-    simAfirmar(fallos, e.ram[0xFC] === 0 && e.ram[0xFF] === 0, "el resto del LCD queda en cero mientras espera");
+    simAfirmar(fallos, simLcdByte(e, 0) === 0x48 && simLcdByte(e, 1) === 0x4F && simLcdByte(e, 2) === 0x4C && simLcdByte(e, 3) === 0x41, "LCD muestra HOLA");
+    simAfirmar(fallos, simLcdByte(e, 4) === 0 && simLcdByte(e, 7) === 0, "el resto del LCD queda en cero mientras espera");
     simTeclear(e, "1234");
     simHastaFin(e);
     simAfirmar(fallos, e.fase === "HALT", "P2 llega a HLT tras teclear durante la espera " + e.error);
     simAfirmar(fallos, e.cx === 0 && e.zf === 1 && e.ax === 0x34 && e.espera === 0, "ocho vueltas; el último IN leyó '4'");
-    simAfirmar(fallos, e.ram[0xFC] === 0x31 && e.ram[0xFF] === 0x34, "LCD muestra HOLA1234");
+    simAfirmar(fallos, simLcdByte(e, 4) === 0x31 && simLcdByte(e, 7) === 0x34, "LCD muestra HOLA1234");
     simAfirmar(fallos, e.kbdCount === 0, "la cola se vació");
-    simAfirmar(fallos, e.paginas[15].p === 1 && e.paginas[15].pfn === 7, "la VM sigue encendida y la VPN 15 fija");
+    simAfirmar(fallos, e.paginas[15].p === 1 && e.paginas[15].fija === 1, "la VM sigue encendida y la VPN 15 es E/S");
     simAfirmar(fallos, e.cont.l1dRH + e.cont.l1dWH === 0 && e.cont.mant === 0, "IN/OUT no alimentan la tasa de L1D");
   });
 
@@ -226,11 +226,60 @@ function simProbarTodo() {
     simHastaFin(e);
     simAfirmar(fallos, e.fase === "HALT", "P3 llega a HLT " + e.fase + " " + e.error);
     simAfirmar(fallos, e.ax === 0x0A && e.bx === 0x02 && e.cx === 0x03 && e.dx === 0x04, "AX 0AH BX 02H CX 03H DX 04H, vino " + [e.ax, e.bx, e.cx, e.dx].join(","));
-    simAfirmar(fallos, e.registroFallos.join(",") === "0,2,5,9,14,3,7,11,0,12,4", "secuencia FIFO " + e.registroFallos.join(","));
-    simAfirmar(fallos, e.writebacks === 1, "un write-back de la víctima sucia, hubo " + e.writebacks);
-    simAfirmar(fallos, e.swap[9 * 32] === 0x03, "el swap de la VPN 9 conserva el 03H escrito");
+    // #92: con 8 marcos, la octava página (VPN 11) entra en el marco 7.
+    simAfirmar(fallos, e.registroFallos.join(",") === "0,2,5,9,14,3,7,11,12,0,4", "secuencia FIFO con 8 marcos " + e.registroFallos.join(","));
+    simAfirmar(fallos, e.paginas[11].p === 1 && e.paginas[11].pfn === 7, "la VPN 11 ocupa el marco 7 (octavo marco paginable)");
+    simAfirmar(fallos, e.writebacks === 0, "la VPN 9 sucia no llega a salir: sin write-back, hubo " + e.writebacks);
+    simAfirmar(fallos, e.paginas[9].p === 1 && e.paginas[9].dirty === 1 && e.ram[e.paginas[9].pfn * 32] === 0x03, "la VPN 9 sigue en RAM, sucia, con el 03H escrito");
     simAfirmar(fallos, e.registroFallos.indexOf(15) < 0, "P3 no falla en la VPN 15");
-    simAfirmar(fallos, e.paginas[15].pfn === 7 && e.paginas[15].p === 1, "el marco 7 sigue reservado");
+    simAfirmar(fallos, e.paginas[15].fija === 1 && e.paginas[15].pfn === -1, "la VPN 15 (E/S) no ocupa marco");
+  });
+
+  caso("24 #92 ocho marcos paginables y E/S sin marco", function () {
+    simAfirmar(fallos, SIM_MARCOS_PAGINABLES === 8, "8 marcos paginables");
+    var e = simEstadoInicial();
+    var i;
+    // 8 páginas de usuario (VPN 0-7) llenan los marcos 0-7 sin reemplazo.
+    var texto = "";
+    for (i = 1; i < 8; i++) texto += "LD AX, [" + simHex(i * 32, 3) + "H]\n";
+    texto += "HLT\n";
+    var c = simCargarTexto(e, texto, "ocho");
+    simAfirmar(fallos, c.ok, "programa de 8 páginas ensambla");
+    simHastaFin(e);
+    var marcos = [];
+    for (i = 0; i < 8; i++) marcos.push(e.paginas[i].pfn);
+    simAfirmar(fallos, e.fase === "HALT" && e.fallos === 8 && marcos.join(",") === "0,1,2,3,4,5,6,7", "VPN 0-7 en los marcos 0-7 sin víctima: " + marcos.join(","));
+    // La novena página ya reemplaza (FIFO saca la VPN 0, marco 0).
+    var f = simEstadoInicial();
+    var t2 = "";
+    for (i = 1; i < 9; i++) t2 += "LD AX, [" + simHex(i * 32, 3) + "H]\n";
+    t2 += "HLT\n";
+    simCargarTexto(f, t2, "nueve");
+    simHastaFin(f);
+    simAfirmar(fallos, f.fase === "HALT" && f.registroFallos.join(",") === "0,1,2,3,4,5,6,7,8,0" && f.paginas[8].pfn === 0 && f.paginas[0].pfn === 1, "la novena página saca a la VPN 0 del marco 0 y el código vuelve al marco 1: " + f.registroFallos.join(","));
+    // Write-back desde el marco 7.
+    var w = simEstadoInicial();
+    var t3 = "MOV BX, 77H\nST [0E0H], BX\n";
+    for (i = 1; i < 7; i++) t3 += "LD AX, [" + simHex(i * 32, 3) + "H]\n";
+    t3 += "LD AX, [100H]\nLD AX, [120H]\nLD AX, [140H]\nHLT\n";
+    simCargarTexto(w, t3, "wb7");
+    simHastaFin(w);
+    simAfirmar(fallos, w.fase === "HALT" && w.writebacks >= 1 && w.swap[7 * 32] === 0x77, "la VPN 7 sucia sale del marco 7 con write-back (" + w.writebacks + ")");
+    // La E/S no toca la RAM: OUT y la cola usan los bytes del dispositivo.
+    var io = simEstadoInicial();
+    simCargarTexto(io, "MOV AX, 4BH\nOUT [LCD], AX\nHLT\n", "io");
+    simTeclear(io, "Q");
+    var ram0 = io.ram.slice(0xE0).join(",");
+    simHastaFin(io);
+    simAfirmar(fallos, simLcdByte(io, 0) === 0x4B && simKbdByte(io, 0) === 0x51 && io.ram.slice(0xE0).join(",") === ram0, "OUT y KBD no escriben en la RAM del marco 7");
+    var copia = simEstadoInicial();
+    simImportar(copia, simExportar(io));
+    simAfirmar(fallos, simLcdByte(copia, 0) === 0x4B && simKbdByte(copia, 0) === 0x51, "los bytes de E/S sobreviven a guardar y leer _ESTADO");
+    simAfirmar(fallos, simLeerVisible(io, 0x1F8) === 0x4B && simLeerVisible(io, 0x1F0) === 0x51, "la VA 1F8H/1F0H se ve como LCD/KBD");
+    var st = simEstadoInicial();
+    simCargarTexto(st, "MOV AX, 01H\nHLT\n", "x");
+    st.dec = null;
+    simAfirmar(fallos, simAccesoOFallo(st, 0x1F0, true, "D", "EX") === null && String(st.error).indexOf("ventana de E/S") >= 0, "LD/ST a la VPN 15 sigue prohibido");
   });
 
   caso("15 topes, stop, LRU, ida y vuelta y coherencia", function () {
@@ -405,9 +454,9 @@ function simProbarTodo() {
     var lcd = simEstadoInicial();
     simCargarTexto(lcd, "MOV AX, 41H\nOUT [LCD], AX\nHLT\n", "lcdlab");
     simTeclear(lcd, "H");
-    simAfirmar(fallos, lcd.ram[0xF0] === 0x48 && lcd.kbdCount === 1, "H entra en la cola real");
+    simAfirmar(fallos, simKbdByte(lcd, 0) === 0x48 && lcd.kbdCount === 1, "H entra en la cola real");
     simBorrarTecla(lcd);
-    simAfirmar(fallos, lcd.kbdCount === 0 && lcd.ram[0xF0] === 0, "Borrar saca la última tecla");
+    simAfirmar(fallos, lcd.kbdCount === 0 && simKbdByte(lcd, 0) === 0, "Borrar saca la última tecla");
     simAfirmar(fallos, simEsTecla_("Espacio") && simEsTecla_("Borrar") && !simEsTecla_("HOLA"), "el teclado físico acepta una tecla, no un texto");
   });
 
@@ -436,8 +485,8 @@ function simProbarTodo() {
     simTeclear(eco, "A");
     simHastaFin(eco);
     var lcd = simSnapshotLab(eco);
-    simAfirmar(fallos, eco.ram[0xF0] === 0 && lcd.lcd.indexOf("A") === 0, "IN lee la cola real y OUT la pinta en el LCD");
-    simAfirmar(fallos, e.writebacks === 1, "P3 escribe la víctima sucia una vez");
+    simAfirmar(fallos, simKbdByte(eco, 0) === 0 && lcd.lcd.indexOf("A") === 0, "IN lee la cola real y OUT la pinta en el LCD");
+    simAfirmar(fallos, e.writebacks === 0 && e.fallos === 11, "P3 con 8 marcos: 11 fallos y sin write-back");
   });
 
   caso("21 #91 retardo y cuadros de Step", function () {

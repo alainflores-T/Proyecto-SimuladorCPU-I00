@@ -1,10 +1,8 @@
-// Memoria.gs — MMU, fallo de página, FIFO por defecto y marco 7 fijo.
+// Memoria.gs — MMU, fallo de página y políticas FIFO / LRU / RELOJ.
 // VA 9 bits: VPN = VA[8:5], offset = VA[4:0].
 // PA = PFN * 32 + offset, 8 bits.
-// Marcos 0..6 paginables. Marco 7 = PFN de la VPN 15, siempre presente,
-// nunca víctima. Teclado F0-F7 y LCD F8-FF viven ahí.
-// Riesgo R1: la RAM tiene 8 marcos, pero solo 7 son paginables.
-// No se afirma la nota plena de G3/G4 sin la aceptación del docente.
+// #92: los 8 marcos (0..7) son paginables. La VPN 15 es la ventana de E/S
+// (teclado y LCD, ES.gs): siempre presente, sin marco de RAM y nunca víctima.
 
 function simTraducir(e, va) {
   va = va & 0x1FF;
@@ -12,7 +10,8 @@ function simTraducir(e, va) {
   var off = va & 31;
   var p = e.paginas[vpn];
   if (!p.p) return { fallo: 1, va: va, vpn: vpn, offset: off };
-  return { fallo: 0, va: va, vpn: vpn, offset: off, pfn: p.pfn, pa: p.pfn * 32 + off, io: p.fija ? 1 : 0 };
+  if (p.fija) return { fallo: 0, va: va, vpn: vpn, offset: off, pfn: -1, pa: -1, io: 1 };
+  return { fallo: 0, va: va, vpn: vpn, offset: off, pfn: p.pfn, pa: p.pfn * 32 + off, io: 0 };
 }
 
 function simMarcarAcceso(e, vpn, escritura) {
@@ -25,7 +24,7 @@ function simMarcarAcceso(e, vpn, escritura) {
 }
 
 // Marcos que puede usar la paginación.
-var SIM_MARCOS_PAGINABLES = 7;
+var SIM_MARCOS_PAGINABLES = 8;
 
 // FIFO, LRU o RELOJ (segunda oportunidad). «CLOCK» se acepta como RELOJ.
 // No confundir con la línea Clock del bus de control (e.buses.ck).
@@ -197,6 +196,7 @@ function simPasoPF4(e) {
 
 function simLeerVisible(e, va) {
   var t = simTraducir(e, va);
+  if (t.io) return (va & 31) >= 16 ? simEsBytes_(e)[(va & 31) - 16] & 255 : 0;
   if (t.fallo) return e.swap[(va >> 5) * 32 + (va & 31)] & 255;
   return e.ram[t.pa] & 255;
 }
@@ -205,9 +205,11 @@ function simEditarDireccion(e, va, valor) {
   va = va & 0x1FF;
   valor = valor & 255;
   if ((va >> 5) === 15) {
-    var paIO = 0xE0 + (va & 31);
-    e.ram[paIO] = valor;
-    return { ok: true, donde: "E/S", pa: paIO };
+    // Ventana de E/S: 1F0H-1FFH son los 16 bytes de los dispositivos.
+    var off = va & 31;
+    if (off < 16) return { ok: false, donde: "E/S sin dispositivo", pa: "" };
+    simEsBytes_(e)[off - 16] = valor;
+    return { ok: true, donde: "E/S", pa: "" };
   }
   var t = simTraducir(e, va);
   if (t.fallo) {

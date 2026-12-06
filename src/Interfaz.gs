@@ -1238,7 +1238,7 @@ function simV3PintarPanel(ss, prog, delay, previa) {
   simV3Pon_(L, ef + 1, 2, "LCD", etq);
   simV3Une_(L, ef + 1, 3, 1, 10, "=\"[\"&_ESTADO!" + simCeldaVista("lcdTexto") + "&\"]\"", { bg: "#000000", fc: "#39FF14", fs: 16, fw: "bold", ff: "Roboto Mono" });
   var cola = "=\"F0-F7: \"";
-  for (c = 0; c < 8; c++) cola += "&BASE(N(_ESTADO!" + simColumna_(c + 1) + (SIM_FILA_RAM + 15) + "),16,2)&\" \"";
+  for (c = 0; c < 8; c++) cola += "&BASE(N(_ESTADO!" + simColumna_(c + 1) + SIM_FILA_ES + "),16,2)&\" \"";
   simV3Pon_(L, ef + 2, 2, "Cola", etq);
   simV3Une_(L, ef + 2, 3, 1, 10, cola, { bg: "#10243F", fc: "#E3F2FD", ff: "Roboto Mono" });
   simV3Pon_(L, ef + 3, 2, "Cabeza", etq);
@@ -1266,7 +1266,7 @@ function simV3PintarPanel(ss, prog, delay, previa) {
 
   // Abajo: tabla de páginas, historial de buses y memoria virtual.
   var pf = SIMV3.ptFila;
-  simV3Une_(L, 47, 2, 1, 6, "TABLA DE PÁGINAS · VPN 15 = marco 7 (E/S)", { bg: "#E65100", fc: "#FFFFFF", fw: "bold", fs: 9 });
+  simV3Une_(L, 47, 2, 1, 6, "TABLA DE PÁGINAS · 8 marcos · VPN 15 = E/S", { bg: "#E65100", fc: "#FFFFFF", fw: "bold", fs: 9 });
   // #94: selector de la política de reemplazo (no es la línea Clock del bus).
   simV3Une_(L, 47, 8, 1, 2, "Reemplazo", { bg: "#BF360C", fc: "#FFFFFF", fw: "bold", fs: 9 });
   simV3Une_(L, mapa.politica[0], mapa.politica[1], 1, 3, politicaPrev, { bg: "#FFF9C4", fc: "#1A1A1A", fw: "bold" });
@@ -1280,7 +1280,7 @@ function simV3PintarPanel(ss, prog, delay, previa) {
     simV3Une_(L, pf + f, 4, 1, 2, "=IF(_ESTADO!B" + filaP + "=\"\",\"—\",_ESTADO!B" + filaP + ")", estP);
     simV3Une_(L, pf + f, 6, 1, 3, "=_ESTADO!C" + filaP, estP);
     simV3Une_(L, pf + f, 9, 1, 2, "=_ESTADO!D" + filaP, estP);
-    simV3Une_(L, pf + f, 11, 1, 2, "=IF(_ESTADO!G" + filaP + "=1,\"E/S fija\",IF(_ESTADO!A" + filaP + "=1,\"en RAM\",\"en swap\"))", estP);
+    simV3Une_(L, pf + f, 11, 1, 2, "=IF(_ESTADO!G" + filaP + "=1,\"E/S (sin marco)\",IF(_ESTADO!A" + filaP + "=1,\"en RAM\",\"en swap\"))", estP);
   }
   var hf = SIMV3.histFila;
   simV3Une_(L, hf - 2, 2, 1, 11, "HISTORIAL DE BUSES · últimos 12 micro-pasos (arriba el más reciente)", { bg: "#263238", fc: "#FFFFFF", fw: "bold" });

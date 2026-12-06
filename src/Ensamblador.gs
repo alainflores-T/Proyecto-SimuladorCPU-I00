@@ -98,9 +98,8 @@ function simCatalogo() {
       nombre: "Accesos dispersos",
       lineas: [
         "; P3. Nueve paginas distintas sin usar la VPN 15.",
-        "; Riesgo R1: el marco 7 esta reservado para E/S.",
-        "; Solo 7 marcos son paginables. FIFO puede desalojar el codigo.",
-        "; No se afirma la nota plena de G3/G4 sin el docente.",
+        "; Los 8 marcos (0-7) son paginables; la E/S no ocupa marco.",
+        "; Con 9 paginas y 8 marcos, FIFO llega a desalojar el codigo.",
         "LD AX, [40H]",
         "LD BX, [A0H]",
         "ADD AX, BX",

@@ -275,5 +275,16 @@ const ecl = nuevo.ctx.simLeerEstado_(nuevo.ss);
 ok(ecl.fase === "HALT" && ecl.ax === 0x0A && ecl.politica === "RELOJ", "#94 P3 con RELOJ en la hoja llega a HLT (AX " + ecl.ax + ", " + ecl.fallos + " fallos)");
 ok(nuevo.ctx.__menu.indexOf("simPoliticaReloj") >= 0, "#94 menú Política de reemplazo");
 panel.set(47, 10, "FIFO"); nuevo.ctx.onEdit({ range: panel.getRange(47, 10), value: "FIFO" });
+// 16. #92: 8 marcos paginables; la cola y el LCD viven en _ESTADO fila 77, no en la RAM.
+nuevo.ctx.simCargarFuente("P3");
+const r92 = runConConsola(50);
+const e92 = nuevo.ctx.simLeerEstado_(nuevo.ss);
+ok(e92.fase === "HALT" && e92.paginas[11].pfn === 7 && valorVisible(nuevo.ss, "PANEL", "D60") === 7, "#92 P3 en la hoja usa el marco 7 (VPN 11 → marco " + e92.paginas[11].pfn + ", PANEL D60 = " + valorVisible(nuevo.ss, "PANEL", "D60") + ")");
+ok(String(valorVisible(nuevo.ss, "PANEL", "K64")).indexOf("E/S") === 0 && String(valorVisible(nuevo.ss, "PANEL", "D64")) === "—", "#92 la VPN 15 se muestra como E/S sin marco");
+nuevo.ctx.simLimpiarColaHoja();
+panel.set(42, 3, "OK"); nuevo.ctx.simTeclearHoja();
+const est92 = nuevo.ss.getSheetByName("_ESTADO");
+ok(est92.get(77, 1) === 0x4F && est92.get(77, 2) === 0x4B && est92.get(80 + 15, 1) !== 0x4F, "#92 la cola KBD se guarda en _ESTADO!A77:H77 y no en la RAM F0");
+ok(String(nuevo.ss.getSheetByName("PERIFERICOS").get(19, 1)) === "=_ESTADO!A77", "#92 PERIFERICOS lee la cola desde la fila 77");
 console.log("\nTOTAL fallos locales:", fallos);
 process.exit(fallos ? 1 : 0);

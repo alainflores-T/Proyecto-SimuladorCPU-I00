@@ -33,7 +33,7 @@ flowchart LR
     L1D[L1D 8 B]
     L2[L2 4 x 8 B]
   end
-  subgraph es [Fixed frame 7]
+  subgraph es [I/O window VPN 15]
     FIFO[FIFO F0-F7]
     LCD[LCD F8-FF]
   end
@@ -89,11 +89,11 @@ flowchart TD
 
 ## Translation and replacement
 
-The virtual address has 9 bits. The VPN is bits 8 to 5 and the offset is bits 4 to 0. The physical address is `PFN * 32 + offset`, 8 bits wide. There are 16 pages. Frames 0 to 6 are replaceable. Frame 7 belongs to VPN 15, is always present and cannot be a victim. A fault requested on VPN 15 ends in `ERROR`.
+A virtual address is 9 bits wide. The VPN is bits 8 through 5 and the offset is bits 4 through 0. The physical address is `PFN * 32 + offset` (8 bits). There are 16 virtual pages. **All 8 frames (0 through 7) are pageable**. VPN 15 is the I/O window (`1E0H`–`1FFH`): it is always present, takes no RAM frame and cannot be a victim; the keyboard and the LCD have their own 16 bytes (ports `F0`–`F7` and `F8`–`FF`). A fault requested on VPN 15 ends in `ERROR`.
 
 The replacement policy is chosen on the PANEL (cell J47, «Reemplazo») or in the menu Simulador ▸ Política de reemplazo: **FIFO** (the page with the lowest `orden` leaves), **LRU** (the lowest `uso` leaves) or **RELOJ** (Clock, second chance). In RELOJ each page has a reference bit (`Ref`, column D of the table) set to 1 on every access; a hand sweeps the frames: if the page in the frame has `Ref = 1`, the bit is cleared and the hand moves on; the first page with `Ref = 0` is the victim and the hand stops at the next frame. Tested example (case 23 in `Pruebas.gs`): with all frames full, increasing `orden`, VPN 1 the least used and `Ref = 0` only on VPN 2, FIFO evicts VPN 0, LRU evicts VPN 1 and RELOJ evicts VPN 2. This selector has nothing to do with the Clock line of the control bus.
 
-In the measured P3 there were 11 faults, in this VPN order: 0, 2, 5, 9, 14, 3, 7, 11, 0, 12, 4. The first seven fill frames 0 to 6. The next four replace. The only write-back was VPN 9, dirty, when it left frame 3 as VPN 4 came in. The label "Último fallo" (Last fault) stays at the last event. It does not mean the CPU is still faulting: P3 ends in `HLT`.
+The measured P3 run has 11 faults, in this VPN order: 0, 2, 5, 9, 14, 3, 7, 11, 12, 0, 4. The first eight fill frames 0 through 7 (VPN 11 goes into frame 7). The next three replace with FIFO: VPN 12 evicts the code (VPN 0), the code comes back evicting VPN 2, and VPN 4 evicts VPN 5. Dirty VPN 9 is no longer evicted: there is no write-back in P3 (write-back is tested in cases 15 and 24 of `Pruebas.gs`, the latter from frame 7). The "Last fault" label stays on the last event. It does not mean the CPU is still faulting: P3 ends in `HLT`.
 
 Source: [diagramas/paginacion_EN.mmd](diagramas/paginacion_EN.mmd).
 
@@ -102,8 +102,8 @@ flowchart TD
   VA["9-bit VA"] --> CORTE["VPN VA 8 to 5 and offset VA 4 to 0"]
   CORTE --> PRESENTE{"P bit of the VPN"}
   PRESENTE -->|yes| PA["PA = PFN times 32 plus offset"]
-  PRESENTE -->|no and VPN other than 15| LIBRE{"Is a frame 0 to 6 free"}
-  PRESENTE -->|VPN 15| FIJA["Frame 7 always present"]
+  PRESENTE -->|no and VPN other than 15| LIBRE{"Is a frame 0 to 7 free"}
+  PRESENTE -->|VPN 15| FIJA["I/O: always present, no frame"]
   LIBRE -->|yes| CARGA["PF3 loads the page"]
   LIBRE -->|no| FIFO["FIFO victim: lowest order"]
   FIFO --> SUCIO{"Dirty"}

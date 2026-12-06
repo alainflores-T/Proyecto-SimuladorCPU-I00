@@ -4,8 +4,10 @@
 // L2 solo cuenta demanda (fallo de L1). El write-through con acierto
 // de L1D actualiza L2 en un contador de mantenimiento, fuera de la tasa.
 
+// #92: la E/S ya no vive en la RAM (marco 7 paginable). Ninguna PA es E/S;
+// IN y OUT no llaman a la caché.
 function simCacheEsIO(pa) {
-  return pa >= 0xE0 && pa <= 0xFF;
+  return false;
 }
 
 function simContarL1(e, nivel, hit, escritura) {

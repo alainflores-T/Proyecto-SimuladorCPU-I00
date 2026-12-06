@@ -1,7 +1,16 @@
-// ES.gs — cola de teclado y LCD 8×1 dentro del marco 7.
-// VA 1F0H-1F7H = PA F0H-F7H. VA 1F8H-1FFH = PA F8H-FFH.
-// IN y OUT no pasan por la caché. La cola vacía entrega 00H
-// y no mueve la cabeza. La novena tecla no entra.
+// ES.gs — cola de teclado y LCD 8×1 en la ventana de E/S (VPN 15).
+// #92: los dispositivos tienen sus propios 16 bytes (e.es): puertos
+// F0H-F7H = cola KBD y F8H-FFH = LCD, en VA 1F0H-1FFH. No ocupan un marco
+// de RAM. IN y OUT no pasan por la caché. Con la cola vacía, IN espera
+// (#94). La novena tecla no entra.
+
+function simEsBytes_(e) {
+  if (!e.es || e.es.length !== 16) e.es = simCeros(16);
+  return e.es;
+}
+
+function simKbdByte(e, i) { return simEsBytes_(e)[i & 7] & 255; }
+function simLcdByte(e, i) { return simEsBytes_(e)[8 + (i & 7)] & 255; }
 
 function simCodigoTecla(texto) {
   var raw = String(texto === null || typeof texto === "undefined" ? "" : texto);
@@ -15,8 +24,7 @@ function simCodigoTecla(texto) {
 
 function simMeterTecla_(e, byte) {
   if (e.kbdCount >= 8) return { ok: false, error: "Cola llena" };
-  var pa = 0xF0 + (e.kbdTail & 7);
-  e.ram[pa] = byte & 255;
+  simEsBytes_(e)[e.kbdTail & 7] = byte & 255;
   e.kbdTail = (e.kbdTail + 1) & 7;
   e.kbdCount++;
   return { ok: true, byte: byte & 255 };
@@ -47,7 +55,7 @@ function simBorrarTecla(e) {
   if (!e.kbdCount) return { ok: false, error: "Cola vacía" };
   e.kbdTail = (e.kbdTail + 7) & 7;
   e.kbdCount--;
-  e.ram[0xF0 + (e.kbdTail & 7)] = 0;
+  simEsBytes_(e)[e.kbdTail & 7] = 0;
   return { ok: true, byte: 0 };
 }
 
@@ -61,7 +69,7 @@ function simEsTecla_(texto) {
 
 function simLimpiarCola(e) {
   var i;
-  for (i = 0; i < 8; i++) e.ram[0xF0 + i] = 0;
+  for (i = 0; i < 8; i++) simEsBytes_(e)[i] = 0;
   e.kbdHead = 0;
   e.kbdTail = 0;
   e.kbdCount = 0;
@@ -70,7 +78,7 @@ function simLimpiarCola(e) {
 
 function simLimpiarLcd(e) {
   var i;
-  for (i = 0; i < 8; i++) e.ram[0xF8 + i] = 0;
+  for (i = 0; i < 8; i++) simEsBytes_(e)[8 + i] = 0;
   e.lcdCursor = 0;
   return e;
 }

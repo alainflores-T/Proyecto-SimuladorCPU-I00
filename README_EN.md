@@ -20,7 +20,7 @@ This file describes that copy and the `src/` tree on `develop`. Longer notes are
 
 ## 1. What it runs
 
-Fixed 2-byte ISA. Fetch always reads both bytes. Registers: PC, MAR, MDR, IR, AX, BX, CX and DX. Flags: ZF, CF and SF. Physical RAM is 256 bytes (8 frames of 32), the virtual space is 512 bytes (16 pages of 32) and swap is 512 bytes. Frames 0 through 6 are pageable. Frame 7 belongs to VPN 15, is always present and is never replaced: the keyboard lives at `F0`–`F7` and the LCD at `F8`–`FF`. Cache is L1I (8 bytes), L1D (8 bytes) and a direct-mapped L2 of 4 lines of 8, with physical tags. One driver per bus; two drivers set the phase to `ERROR`.
+Fixed 2-byte ISA. Fetch always reads both bytes. Registers: PC, MAR, MDR, IR, AX, BX, CX and DX. Flags: ZF, CF and SF. Physical RAM is 256 bytes (8 frames of 32), the virtual space is 512 bytes (16 pages of 32) and swap is 512 bytes. All 8 frames (0 through 7) are pageable. VPN 15 is the I/O window, with no RAM frame: the keyboard (ports `F0`–`F7`) and the LCD (`F8`–`FF`) have their own bytes. Cache is L1I (8 bytes), L1D (8 bytes) and a direct-mapped L2 of 4 lines of 8, with physical tags. One driver per bus; two drivers set the phase to `ERROR`.
 
 `STEP` advances one micro-step, not one instruction. `HLT` is a normal end. A page fault is the normal path when the VPN is not in RAM (phases PF1 through PF4). It is not the `ERROR` phase.
 
@@ -57,7 +57,7 @@ flowchart LR
     L1D[L1D 8 B]
     L2[L2 4 x 8 B]
   end
-  subgraph es [Fixed frame 7]
+  subgraph es [I/O window VPN 15]
     FIFO[FIFO F0-F7]
     LCD[LCD F8-FF]
   end
@@ -113,11 +113,11 @@ flowchart TD
 
 ## 4. Virtual memory, frame table and page faults
 
-A virtual address is 9 bits wide. The VPN is bits 8 through 5 and the offset is bits 4 through 0. The physical address is `PFN * 32 + offset` (8 bits). There are 16 virtual pages. Frames 0 through 6 can be replaced. Frame 7 belongs to VPN 15, is always present and cannot be a victim. A fault requested on VPN 15 ends in `ERROR`.
+A virtual address is 9 bits wide. The VPN is bits 8 through 5 and the offset is bits 4 through 0. The physical address is `PFN * 32 + offset` (8 bits). There are 16 virtual pages. **All 8 frames (0 through 7) are pageable**. VPN 15 is the I/O window (`1E0H`–`1FFH`): it is always present, takes no RAM frame and cannot be a victim; the keyboard and the LCD have their own 16 bytes (ports `F0`–`F7` and `F8`–`FF`). A fault requested on VPN 15 ends in `ERROR`.
 
 The replacement policy is chosen on the PANEL (cell J47, «Reemplazo») or in the menu Simulador ▸ Política de reemplazo: **FIFO** (the page with the lowest `orden` leaves), **LRU** (the lowest `uso` leaves) or **RELOJ** (Clock, second chance). In RELOJ each page has a reference bit (`Ref`, column D of the table) set to 1 on every access; a hand sweeps the frames: if the page in the frame has `Ref = 1`, the bit is cleared and the hand moves on; the first page with `Ref = 0` is the victim and the hand stops at the next frame. Tested example (case 23 in `Pruebas.gs`): with all frames full, increasing `orden`, VPN 1 the least used and `Ref = 0` only on VPN 2, FIFO evicts VPN 0, LRU evicts VPN 1 and RELOJ evicts VPN 2. This selector has nothing to do with the Clock line of the control bus.
 
-The measured P3 run had 11 faults, in this VPN order: 0, 2, 5, 9, 14, 3, 7, 11, 0, 12, 4. The first seven fill frames 0 through 6. The next four replace. The only write-back was dirty VPN 9 leaving frame 3 when VPN 4 came in. The "Last fault" label stays on the last event. It does not mean the CPU is still faulting: P3 ends in `HLT`.
+The measured P3 run has 11 faults, in this VPN order: 0, 2, 5, 9, 14, 3, 7, 11, 12, 0, 4. The first eight fill frames 0 through 7 (VPN 11 goes into frame 7). The next three replace with FIFO: VPN 12 evicts the code (VPN 0), the code comes back evicting VPN 2, and VPN 4 evicts VPN 5. Dirty VPN 9 is no longer evicted: there is no write-back in P3 (write-back is tested in cases 15 and 24 of `Pruebas.gs`, the latter from frame 7). The "Last fault" label stays on the last event. It does not mean the CPU is still faulting: P3 ends in `HLT`.
 
 Source: [docs/diagramas/paginacion_EN.mmd](docs/diagramas/paginacion_EN.mmd) (Spanish labels: [paginacion.mmd](docs/diagramas/paginacion.mmd)).
 
@@ -126,8 +126,8 @@ flowchart TD
   VA["9-bit VA"] --> CORTE["VPN VA 8 to 5 and offset VA 4 to 0"]
   CORTE --> PRESENTE{"Present bit of the VPN"}
   PRESENTE -->|yes| PA["PA = PFN times 32 plus offset"]
-  PRESENTE -->|no and VPN not 15| LIBRE{"Free frame 0 to 6"}
-  PRESENTE -->|VPN 15| FIJA["Frame 7 always present"]
+  PRESENTE -->|no and VPN not 15| LIBRE{"Free frame 0 to 7"}
+  PRESENTE -->|VPN 15| FIJA["I/O: always present, no frame"]
   LIBRE -->|yes| CARGA["PF3 loads the page"]
   LIBRE -->|no| FIFO["FIFO victim: smallest orden"]
   FIFO --> SUCIO{"Dirty"}
@@ -146,10 +146,10 @@ flowchart TD
 | --- | --- | --- | --- |
 | Virtual space | `000`–`1FF` | 512 B | 16 pages of 32 B. VA = VPN (bits 8–5) + offset (bits 4–0). |
 | Physical RAM | `00`–`FF` | 256 B | 8 frames of 32 B. |
-| Pageable frames | 0–6 | 224 B | The only frames eligible for FIFO replacement. |
-| Frame 7 (VPN 15) | `E0`–`FF` | 32 B | Always present. Never a victim. Physical addresses `E0`–`FF` skip the cache (`BYPASS`). |
-| Keyboard queue | `F0`–`F7` | 8 B | Circular FIFO in frame 7. |
-| LCD buffer | `F8`–`FF` | 8 B | Eight characters. A ninth `OUT` does not write. |
+| Pageable frames | 0–7 | 256 B | All 8 frames are eligible for replacement (FIFO, LRU or RELOJ). |
+| I/O window (VPN 15) | VA `1E0`–`1FF` | 16 device bytes | Always present, no RAM frame. IN and OUT skip the cache (`BYPASS`). |
+| Keyboard queue | ports `F0`–`F7` | 8 B | Circular FIFO of the KBD device (in `_ESTADO`, row 77, A–H). |
+| LCD buffer | ports `F8`–`FF` | 8 B | Eight characters (row 77, I–P). A ninth `OUT` does not write. |
 | Swap | 16 pages of 32 B | 512 B | Backing store for virtual pages. |
 
 `LD`, `ST`, jumps and `DB` reject the virtual window `1E0`–`1FF` (I/O of VPN 15). The keyboard and LCD are reached with `IN` and `OUT`.
@@ -410,7 +410,7 @@ At the end the queue is empty and the LCD is `48 4F 4C 41 31 32 33 34` (`HOLA123
 
 ### P3. Scattered accesses
 
-Walks nine different pages without using VPN 15 (the I/O window, `1E0H`–`1FFH`). The code sits in page 0. Data is planted with `ORG` / `DB`, and some addresses are later overwritten by `ST`. Only 7 frames are pageable, so FIFO eventually evicts pages (including the code) and write-back happens if the victim is dirty.
+Walks nine different pages without using VPN 15 (the I/O window, `1E0H`–`1FFH`). The code sits in page 0. Data is planted with `ORG` / `DB`, and some addresses are later overwritten by `ST`. There are 8 pageable frames and nine pages, so FIFO eventually evicts pages (including the code); a dirty victim would be written back.
 
 ```
 LD AX, [40H]
@@ -450,7 +450,7 @@ Walkthrough:
 6. `LD AX, [80H]` sets AX = 0A. That is why AX is not 03 at the end.
 7. `HLT` occupies `014H`–`015H`. Fetch already added both bytes, so PC is `016`, MAR is `015` and IR is `0800` (`08 00` is HLT).
 
-Measured page faults, in VPN order: 0, 2, 5, 9, 14, 3, 7, 11, 0, 12, 4. The first seven fill frames 0 through 6 (code in VPN 0 and data in 2, 5, 9, 14, 3 and 7). The next four replace. The repeated 0 is the code: FIFO evicted it and it had to be brought back. The only write-back was dirty VPN 9 leaving frame 3 when VPN 4 came in (`LD AX, [80H]`).
+Measured page faults, in VPN order: 0, 2, 5, 9, 14, 3, 7, 11, 12, 0, 4. The first eight fill frames 0 through 7 (code in VPN 0 and data in 2, 5, 9, 14, 3, 7 and 11; VPN 11 uses the eighth frame). The next three replace. The repeated 0 is the code: FIFO evicted it and it had to be brought back. There is no write-back any more: dirty VPN 9 is still in RAM at the end.
 
 Measured result: `HLT`, PC `016`, AX `0A`, BX `02`, CX `03`, DX `04`, MAR `015`, IR `0800`, flags 0. 141 micro-steps. Cache: L1I 19 hits and 3 misses (86.4%), L1D 0 hits and 9 misses (5 loads and 4 stores), L2 0 hits and 12 misses.
 
@@ -476,7 +476,7 @@ Alain (CPU, buses, control word and documentation integration), Juan (virtual me
 - The native panel uses about 750 px of a 1280 px width, and virtual memory needs scrolling. It does not reproduce the HTML dialog.
 - There is no HEX/DEC/BIN switch.
 - People using the copy removed protections by hand. `simPrepararEstaCopia` can put them back. Sharing the file is not that protection: everyone sees the same CPU.
-- The source does not claim a full memory-and-cache mark. There are 8 physical frames and only 7 are pageable.
+- All 8 physical frames are pageable (#92); I/O does not reserve a frame.
 
 ## More
 
