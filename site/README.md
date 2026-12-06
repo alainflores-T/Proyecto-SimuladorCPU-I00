@@ -3,7 +3,7 @@
 **ES.** Sitio estático (HTML + CSS + JS, sin paso de compilación) que se publica desde `main` con el workflow `pages.yml` (ver abajo). URL: <https://alainflores-t.github.io/Proyecto-SimuladorCPU-I00/>.
 Se eligió `site/` y no `docs/` porque `docs/` ya contiene la documentación en Markdown y publicarla como sitio mezclaría ambos contenidos.
 
-**EN.** Static site (HTML + CSS + JS, no build step) deployed from `main` by el workflow `pages.yml`. `site/` was chosen over `docs/` because `docs/` already holds the Markdown documentation.
+**EN.** Static site (HTML + CSS + JS, no build step) deployed from `main` with the `pages.yml` workflow (see below). `site/` was chosen over `docs/` because `docs/` already holds the Markdown documentation.
 
 | Archivo / File | Qué editar / What to edit |
 | --- | --- |
