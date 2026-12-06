@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Photo placeholder">
+  <title>PLACEHOLDER: formal photo / foto formal</title>
+  <rect width="200" height="200" fill="#e8edf3"/>
+  <circle cx="100" cy="78" r="36" fill="#b8c4d3"/>
+  <path d="M30 190c0-40 31-66 70-66s70 26 70 66z" fill="#b8c4d3"/>
+  <rect x="4" y="4" width="192" height="192" fill="none" stroke="#c9a227" stroke-width="3" stroke-dasharray="8 6"/>
+</svg>
