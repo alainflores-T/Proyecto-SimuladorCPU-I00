@@ -1,0 +1,187 @@
+1
+00:00:00.500 --> 00:00:01.700
+Hola, soy Christian.
+
+2
+00:00:01.700 --> 00:00:07.700
+En esta práctica usamos el programa P2,
+que repite ocho veces leer una tecla del
+
+3
+00:00:07.700 --> 00:00:10.100
+teclado y escribirla en la LCD.
+
+4
+00:00:10.100 --> 00:00:18.100
+Vamos a teclear, a ver cómo se mueve la
+cola, a seguir un IN y un OUT paso a paso,
+
+5
+00:00:18.100 --> 00:00:22.100
+y a ver qué pasa cuando la cola se vacía.
+
+6
+00:00:25.500 --> 00:00:26.700
+Este es P2.
+
+7
+00:00:26.700 --> 00:00:28.300
+CX cuenta ocho vueltas.
+
+8
+00:00:28.300 --> 00:00:36.300
+En cada una, IN AX, [KBD] toma una tecla
+de la cola y la deja en AX, OUT [LCD], AX
+
+9
+00:00:36.300 --> 00:00:43.100
+la escribe en la LCD, DEC CX baja el
+contador y JNZ vuelve a echo mientras CX
+
+10
+00:00:43.100 --> 00:00:44.300
+no sea cero.
+
+11
+00:00:55.500 --> 00:00:57.900
+Primero tecleamos en la pestaña
+PERIFERICOS:
+
+12
+00:00:57.900 --> 00:01:01.100
+H, O, L y, por error, una X.
+
+13
+00:01:01.100 --> 00:01:07.500
+Borrar saca la última tecla que todavía no
+se leyó, así que la X desaparece, y
+
+14
+00:01:07.500 --> 00:01:09.100
+después tecleamos la A.
+
+15
+00:01:09.100 --> 00:01:13.100
+En el PANEL la cola muestra 48, 4F,
+4C, 41:
+
+16
+00:01:13.100 --> 00:01:19.100
+son las letras H, O, L y A en ASCII, y la
+cuenta vale 4.
+
+17
+00:01:45.500 --> 00:01:47.500
+Ahora un IN en detalle.
+
+18
+00:01:47.500 --> 00:01:51.500
+En el primer micro-paso de EX, la palabra
+es 4000020H:
+
+19
+00:01:51.500 --> 00:01:52.700
+Ld_MAR e IO.
+
+20
+00:01:52.700 --> 00:01:56.300
+MAR apunta a 1F0H, la cabeza de la cola.
+
+21
+00:01:56.300 --> 00:01:57.900
+En el segundo, 28200B0H:
+
+22
+00:01:57.900 --> 00:02:00.700
+se activan Mem_R, En_KBD, IO y Ld_AX.
+
+23
+00:02:00.700 --> 00:02:03.100
+AX recibe 48, la letra H.
+
+24
+00:02:03.100 --> 00:02:10.700
+La cabeza pasa a 1, la cuenta baja a 3 y
+la primera posición de la cola queda en
+
+25
+00:02:10.700 --> 00:02:11.700
+cero.
+
+26
+00:02:40.500 --> 00:02:42.100
+Avanzamos hasta el OUT.
+
+27
+00:02:42.100 --> 00:02:45.700
+En su primer micro-paso, 0810000H, AX pasa
+a MDR.
+
+28
+00:02:45.700 --> 00:02:52.500
+En el segundo, 54000A8H, MDR se escribe en
+la primera celda de la LCD, con IO y
+
+29
+00:02:52.500 --> 00:02:54.900
+Ld_LCD encendidos, y el cursor avanza.
+
+30
+00:02:54.900 --> 00:02:57.300
+La pantalla ya muestra una H.
+
+31
+00:02:57.300 --> 00:03:00.500
+Ni IN ni OUT pasaron por la caché.
+
+32
+00:03:20.500 --> 00:03:21.700
+Ahora Run continuo.
+
+33
+00:03:21.700 --> 00:03:26.500
+La CPU consume las otras tres teclas y la
+LCD completa HOLA.
+
+34
+00:03:26.500 --> 00:03:30.100
+Pero P2 pide ocho teclas y solo había
+cuatro.
+
+35
+00:03:30.100 --> 00:03:33.300
+En el quinto IN la cola está vacía:
+
+36
+00:03:33.300 --> 00:03:40.100
+la CPU se queda en EX, el PC y AX no
+cambian, y el banner naranja dice
+
+37
+00:03:40.100 --> 00:03:41.100
+ESPERANDO TECLA.
+
+38
+00:04:00.500 --> 00:04:03.700
+Tecleamos 1, 2, 3 y 4 en PERIFERICOS.
+
+39
+00:04:03.700 --> 00:04:10.100
+En cuanto llega la primera tecla, la CPU
+sigue sola, y cuando se agotan las ocho
+
+40
+00:04:10.100 --> 00:04:12.500
+vueltas el programa llega a HLT.
+
+41
+00:04:12.500 --> 00:04:14.500
+La LCD queda en HOLA1234:
+
+42
+00:04:14.500 --> 00:04:16.500
+ocho caracteres, la pantalla llena.
+
+43
+00:04:16.500 --> 00:04:18.500
+Gracias por ver el video.
