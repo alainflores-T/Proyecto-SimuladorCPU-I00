@@ -4,6 +4,11 @@
 // control Read, Write, Clock, IO.
 // Un emisor por bus. Dos emisores: ERROR y el destino no se escribe.
 // La micro-palabra se publica en cada paso.
+// EN: CPU.gs — one micro-step per call. 2-byte ISA.
+//    Buses: internal address 9 b, internal data 8 b, external physical address 8 b,
+//    external data 8 b, control Read, Write, Clock, IO.
+//    One driver per bus. Two drivers: ERROR and the destination is not written.
+//    The micro-word is published at every step.
 
 var SIM_OPNOMBRE = {
   0: "NOP", 1: "HLT",
@@ -22,6 +27,8 @@ var SIM_OPNOMBRE = {
 
 var SIM_ALU_COD = { MOV: 0, ADD: 1, SUB: 2, AND: 3, OR: 4, CMP: 5, INC: 6, DEC: 7 };
 
+// ES: Limpia señales, buffers, buses y notas antes de cada micro-paso.
+// EN: Clears signals, buffers, buses and notes before every micro-step.
 function simPrepararPaso(e) {
   e.senales = simSenalesVacias();
   e.buffers = {};
@@ -41,6 +48,8 @@ function simPrepararPaso(e) {
   e.evento = "";
 }
 
+// ES: Activa (1) o apaga (0) las señales de control indicadas en el mapa.
+// EN: Sets the listed control signals to 1 or 0 from the map.
 function simPoner(e, mapa) {
   var k;
   for (k in mapa) {
@@ -48,12 +57,18 @@ function simPoner(e, mapa) {
   }
 }
 
+// ES: Reparte el código de operación de la ALU en las señales ALU2, ALU1 y ALU0.
+// EN: Splits the ALU operation code into the ALU2, ALU1 and ALU0 signals.
 function simAluBits(e, codigo) {
   e.senales.ALU2 = (codigo >> 2) & 1;
   e.senales.ALU1 = (codigo >> 1) & 1;
   e.senales.ALU0 = codigo & 1;
 }
 
+// ES: Árbitro de bus: pone el valor de la única fuente en el bus. Con 2 o más fuentes
+//    hay contención: se marca ERROR y el destino no se escribe.
+// EN: Bus arbiter: drives the single source onto the bus. With two or more sources
+//    there is contention: ERROR is flagged and the destination is not written.
 function simEmitir(e, bus, fuentes) {
   if (!fuentes || !fuentes.length) {
     e.buses[bus] = { emisor: "", valor: "" };
@@ -73,11 +88,15 @@ function simEmitir(e, bus, fuentes) {
   return true;
 }
 
+// ES: Marca la carga (Ld) del buffer o registro destino en este paso.
+// EN: Marks the load (Ld) of the destination buffer or register in this step.
 function simCargarBuf(e, nombre) {
   if (!e.buffers[nombre]) e.buffers[nombre] = { en: 0, ld: 0 };
   e.buffers[nombre].ld = 1;
 }
 
+// ES: Cierra el micro-paso: calcula Clock, Read, Write e IO y publica la micro-palabra.
+// EN: Closes the micro-step: derives Clock, Read, Write and IO and publishes the micro-word.
 function simPulso(e) {
   var s = e.senales;
   var carga = s.Ld_MAR || s.Ld_MDR || s.Ld_IRH || s.Ld_IRL || s.Ld_AX || s.Ld_BX || s.Ld_CX || s.Ld_DX || s.Ld_PC || s.Ld_ALU || s.Ld_LCD || s.INC_PC || s.Mem_R || s.Mem_W;
@@ -89,6 +108,10 @@ function simPulso(e) {
   e.bits = simBitsTexto(e.senales);
 }
 
+// ES: ALU de 8 bits. Devuelve resultado y banderas ZF, CF, SF; MOV no cambia banderas
+//    y AND/OR conservan CF.
+// EN: 8-bit ALU. Returns the result and flags ZF, CF, SF; MOV leaves flags alone
+//    and AND/OR keep CF.
 function simAlu(kind, a, b, flags) {
   a = a & 255;
   b = b & 255;
@@ -125,6 +148,8 @@ function simAlu(kind, a, b, flags) {
   return { r: r, zf: zf, cf: cf, sf: sf };
 }
 
+// ES: Texto ensamblador de una instrucción decodificada, para la traza y el panel.
+// EN: Assembly text of a decoded instruction, for the trace and the panel.
 function simTextoDec(d) {
   var rd = simNombreReg(d.reg);
   var rs = simNombreReg(d.fuente);
@@ -156,10 +181,16 @@ function simTextoDec(d) {
   return n;
 }
 
+// ES: Valida VA y PA, traduce con la MMU y, si la página no está, inicia la falla de página.
+//    Devuelve la traducción, la cadena de fase si hay falla, o null si hay error.
+// EN: Validates VA and PA, translates with the MMU and, if the page is absent, starts a page fault.
+//    Returns the translation, a phase string on a fault, or null on error.
 function simAccesoOFallo(e, va, escritura, tipo, reanudar) {
   // Alerta de límites (2.7.3): el espacio virtual es 000H-1FFH (9 bits).
   // Con la ISA de 9 bits no se llega aquí; sí con un MAR inyectado o un
   // _ESTADO alterado. Antes se enmascaraba en silencio.
+  // EN: Bounds alert (2.7.3): virtual space is 000H-1FFH (9 bits). The 9-bit ISA never
+  //    reaches this, but an injected MAR or a tampered _ESTADO can. It used to be masked silently.
   var vaNum = Number(va);
   if (!(vaNum >= 0 && vaNum <= 0x1FF)) {
     e.error = "VA fuera de rango: " + simHex(vaNum > 0 ? vaNum : 0, 3) + "H > 1FFH (espacio virtual de 512 B). CPU detenida.";
@@ -186,6 +217,8 @@ function simAccesoOFallo(e, va, escritura, tipo, reanudar) {
   return t;
 }
 
+// ES: F1: PC al MAR por el bus interno de direcciones.
+// EN: F1: PC to MAR over the internal address bus.
 function simPasoF1(e) {
   simPoner(e, { En_PC: 1, Ld_MAR: 1 });
   if (!simEmitir(e, "dirInt", [{ nombre: "PC", valor: e.pc & 0x1FF }])) return "ERROR";
@@ -195,6 +228,8 @@ function simPasoF1(e) {
   return "F2";
 }
 
+// ES: F2/F5: lee un byte de código (MMU, caché L1I) por los buses externos al MDR e incrementa PC.
+// EN: F2/F5: reads one code byte (MMU, L1I cache) over the external buses into MDR and increments PC.
 function simLecturaCodigo(e, reanudar, siguiente) {
   var acc = simAccesoOFallo(e, e.mar, false, "I", reanudar);
   if (typeof acc === "string") return acc;
@@ -211,8 +246,12 @@ function simLecturaCodigo(e, reanudar, siguiente) {
   return siguiente;
 }
 
+// ES: F2: lee el byte alto de la instrucción.
+// EN: F2: reads the high byte of the instruction.
 function simPasoF2(e) { return simLecturaCodigo(e, "F2", "F3"); }
 
+// ES: F3: MDR al IR alto por el bus interno de datos.
+// EN: F3: MDR to the high byte of IR over the internal data bus.
 function simPasoF3(e) {
   simPoner(e, { En_MDR: 1, Ld_IRH: 1 });
   if (!simEmitir(e, "datInt", [{ nombre: "MDR", valor: e.mdr & 255 }])) return "ERROR";
@@ -222,6 +261,8 @@ function simPasoF3(e) {
   return "F4";
 }
 
+// ES: F4: PC al MAR para el segundo byte.
+// EN: F4: PC to MAR for the second byte.
 function simPasoF4(e) {
   simPoner(e, { En_PC: 1, Ld_MAR: 1 });
   if (!simEmitir(e, "dirInt", [{ nombre: "PC", valor: e.pc & 0x1FF }])) return "ERROR";
@@ -231,8 +272,12 @@ function simPasoF4(e) {
   return "F5";
 }
 
+// ES: F5: lee el byte bajo de la instrucción.
+// EN: F5: reads the low byte of the instruction.
 function simPasoF5(e) { return simLecturaCodigo(e, "F5", "F6"); }
 
+// ES: F6: MDR al IR bajo.
+// EN: F6: MDR to the low byte of IR.
 function simPasoF6(e) {
   simPoner(e, { En_MDR: 1, Ld_IRL: 1 });
   if (!simEmitir(e, "datInt", [{ nombre: "MDR", valor: e.mdr & 255 }])) return "ERROR";
@@ -242,6 +287,8 @@ function simPasoF6(e) {
   return "DECODE";
 }
 
+// ES: Separa el IR: opcode (5 b), registro (2 b), bit a8 y byte inmediato o dirección. Devuelve null si el opcode no existe.
+// EN: Splits IR: opcode (5 b), register (2 b), a8 bit and immediate or address byte. Returns null for an unknown opcode.
 function simConstruirDec(e) {
   var b0 = (Number(e.ir) >> 8) & 255;
   var op = b0 >> 3;
@@ -258,6 +305,8 @@ function simConstruirDec(e) {
   };
 }
 
+// ES: DECODE: construye la instrucción o detiene la CPU con ERROR si el opcode es inválido.
+// EN: DECODE: builds the instruction or halts the CPU with ERROR on an invalid opcode.
 function simPasoDECODE(e) {
   var dec = simConstruirDec(e);
   if (!dec) {
@@ -273,6 +322,8 @@ function simPasoDECODE(e) {
   return "EX";
 }
 
+// ES: EX de las instrucciones de ALU: sub 1 opera y fija banderas, sub 2 escribe el resultado (CMP no escribe).
+// EN: EX of ALU instructions: sub 1 computes and sets flags, sub 2 writes the result (CMP does not write).
 function simExAlu(e) {
   var d = e.dec;
   var kind = d.nombre.indexOf("_") > 0 ? d.nombre.split("_")[0] : d.nombre;
@@ -322,6 +373,8 @@ function simExAlu(e) {
   return "F1";
 }
 
+// ES: EX de LD: sub 1 dirección al MAR, sub 2 lectura (MMU + L1D), sub 3 MDR al registro.
+// EN: EX of LD: sub 1 address to MAR, sub 2 read (MMU + L1D), sub 3 MDR to the register.
 function simExLD(e) {
   var d = e.dec;
   if (e.sub === 1) {
@@ -358,6 +411,8 @@ function simExLD(e) {
   return "F1";
 }
 
+// ES: EX de ST: sub 1 dirección al MAR, sub 2 registro al MDR, sub 3 escritura (MMU + write-through).
+// EN: EX of ST: sub 1 address to MAR, sub 2 register to MDR, sub 3 write (MMU + write-through).
 function simExST(e) {
   var d = e.dec;
   if (e.sub === 1) {
@@ -397,6 +452,10 @@ function simExST(e) {
 // y [BX+100H] cubre 100H-1FFH (BX es de 8 bits). Primer micro-paso: BX (por
 // el bus interno de direcciones) a MAR; el resto es igual que LD / ST, con
 // la misma MMU, caché y regla de la ventana de E/S.
+// EN: #93: indirect addressing. EA = (a8 << 8) | BX: [BX] covers 000H-0FFH and
+//    [BX+100H] covers 100H-1FFH (BX is 8 bits). First micro-step: BX (over the internal
+//    address bus) to MAR; the rest is the same as LD / ST, with the same MMU, cache
+//    and I/O window rule.
 function simDirBX_(e) {
   return (((e.dec.a8 & 1) << 8) | (e.bx & 255)) & 0x1FF;
 }
@@ -412,16 +471,22 @@ function simExIndBX_(e, texto) {
   return "EX";
 }
 
+// ES: MOV reg, [BX]: sub 1 calcula la dirección efectiva; luego igual que LD.
+// EN: MOV reg, [BX]: sub 1 computes the effective address; then the same as LD.
 function simExMovLX(e) {
   if (e.sub === 1) return simExIndBX_(e, "LD");
   return simExLD(e);
 }
 
+// ES: MOV [BX], reg: sub 1 calcula la dirección efectiva; luego igual que ST.
+// EN: MOV [BX], reg: sub 1 computes the effective address; then the same as ST.
 function simExMovSX(e) {
   if (e.sub === 1) return simExIndBX_(e, "ST");
   return simExST(e);
 }
 
+// ES: EX de JMP, JZ, JNZ y JC: evalúa la condición y carga PC; rechaza saltos a la ventana de E/S.
+// EN: EX of JMP, JZ, JNZ and JC: evaluates the condition and loads PC; rejects jumps into the I/O window.
 function simExSalto(e) {
   var d = e.dec;
   var toma = d.nombre === "JMP" ||
@@ -445,6 +510,8 @@ function simExSalto(e) {
   return "F1";
 }
 
+// ES: EX de IN: sub 1 apunta al byte de la cola KBD; sub 2 lo lee por el puerto de E/S (IO = 1, sin caché).
+// EN: EX of IN: sub 1 points at the KBD queue byte; sub 2 reads it through the I/O port (IO = 1, no cache).
 function simExIN(e) {
   var d = e.dec;
   if (e.sub === 1) {
@@ -459,11 +526,14 @@ function simExIN(e) {
   }
   var vacia = e.kbdCount <= 0;
   // #92: dirección de puerto (IO = 1), no una PA de RAM.
+  // EN: #92: port address (IO = 1), not a RAM PA.
   var pa = 0xF0 + (e.kbdHead & 7);
   var dest = simNombreReg(d.reg);
   if (vacia) {
     // #94: cola vacía = estado de espera. No se escribe 00H ni avanza el PC;
     // la CPU se queda en EX (sub 2) hasta que haya una tecla en KBD.
+    // EN: #94: empty queue = wait state. 00H is not written and PC does not advance;
+    //    the CPU stays in EX (sub 2) until a key arrives in KBD.
     e.espera = 1;
     e.ultimaVA = e.mar & 0x1FF;
     e.ultimaPA = "";
@@ -497,6 +567,8 @@ function simExIN(e) {
   return "F1";
 }
 
+// ES: EX de OUT: sub 1 registro al MDR; sub 2 escribe en la celda de la LCD (IO = 1, sin caché).
+// EN: EX of OUT: sub 1 register to MDR; sub 2 writes to the LCD cell (IO = 1, no cache).
 function simExOUT(e) {
   var d = e.dec;
   if (e.sub === 1) {
@@ -535,6 +607,8 @@ function simExOUT(e) {
   return "F1";
 }
 
+// ES: Despacha la fase EX según la instrucción decodificada.
+// EN: Dispatches the EX phase according to the decoded instruction.
 function simPasoEX(e) {
   if (!e.dec || !e.dec.nombre) e.dec = simConstruirDec(e);
   var n = e.dec ? e.dec.nombre : "";
@@ -550,6 +624,8 @@ function simPasoEX(e) {
   return simExAlu(e);
 }
 
+// ES: Agrega una fila a la traza (limitada a SIM_TRAZA_MAX filas).
+// EN: Appends a row to the trace (capped at SIM_TRAZA_MAX rows).
 function simAnotar(e, etiqueta) {
   var fila = [
     e.trace.length + 1, etiqueta, e.pc, e.ir, e.mar, e.mdr,
@@ -562,6 +638,8 @@ function simAnotar(e, etiqueta) {
   if (e.trace.length > SIM_TRAZA_MAX) e.trace.shift();
 }
 
+// ES: Dada la última fase completada, devuelve la siguiente (para reanudar tras una pausa).
+// EN: Given the last completed phase, returns the next one (used to resume after a pause).
 function simFaseTras_(hecha, e) {
   if (hecha === "F1") return "F2";
   if (hecha === "F2") return "F3";
@@ -582,6 +660,8 @@ function simFaseTras_(hecha, e) {
   return "";
 }
 
+// ES: Si la CPU está en STOP, busca en la traza la fase siguiente; si no se puede, no modifica la CPU.
+// EN: If the CPU is in STOP, finds the next phase from the trace; if impossible, leaves the CPU untouched.
 function simRecuperarFasePausa_(e) {
   if (e.fase !== "STOP") return { ok: true, fase: e.fase };
   var i = e.trace.length - 1;
@@ -603,6 +683,8 @@ function simRecuperarFasePausa_(e) {
   return { ok: true, fase: siguiente };
 }
 
+// ES: Ejecuta un micro-paso: elige la función de la fase, la publica en la traza y avanza la fase.
+// EN: Runs one micro-step: picks the phase function, logs it to the trace and advances the phase.
 function simMicroPaso(e) {
   if (e.fase === "HALT" || e.fase === "ERROR") return e;
   if (e.fase === "STOP") {
@@ -651,6 +733,8 @@ function simMicroPaso(e) {
   return e;
 }
 
+// ES: Run: encadena micro-pasos hasta HALT, ERROR, STOP, espera de tecla o tope de pasos/tiempo.
+// EN: Run: chains micro-steps until HALT, ERROR, STOP, key wait, or the step/time limit.
 function simCorrer(e, opts) {
   opts = opts || {};
   var maxP = typeof opts.maxPasos === "number" ? opts.maxPasos : 400;
@@ -686,6 +770,8 @@ function simEsperandoTecla(e) {
   return e.espera && e.fase === "EX" && e.kbdCount <= 0 ? true : false;
 }
 
+// ES: Reinicia la CPU conservando swap, programa y política de reemplazo.
+// EN: Resets the CPU keeping swap, program and replacement policy.
 function simReset(e) {
   var gen = (Number(e.visGen) || 0) + 1;
   var swap = e.swap.slice();
@@ -700,6 +786,8 @@ function simReset(e) {
   return e;
 }
 
+// ES: Prueba de contención: AX y BX sobre el bus de datos interno; debe dar error y no tocar MDR.
+// EN: Contention test: AX and BX on the internal data bus; it must error and leave MDR untouched.
 function simContencion(e) {
   var antes = e.mdr;
   simPrepararPaso(e);
