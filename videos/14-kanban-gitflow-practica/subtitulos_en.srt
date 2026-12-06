@@ -1,0 +1,197 @@
+1
+00:00:01,500 --> 00:00:05,793
+In the previous video we saw the theory of
+Kanban and Gitflow.
+
+2
+00:00:05,843 --> 00:00:09,079
+Now we apply it to this project's real
+work:
+
+3
+00:00:09,129 --> 00:00:14,009
+first the board in GitHub Projects, and
+then the terminal with branches,
+
+4
+00:00:14,059 --> 00:00:16,650
+commits, Pull Requests and merge.
+
+5
+00:00:21,355 --> 00:00:24,810
+This is the Quantum Board. It has several
+views:
+
+6
+00:00:24,860 --> 00:00:28,782
+some are boards, others are tables and one
+is a roadmap.
+
+7
+00:00:28,832 --> 00:00:33,222
+The columns are Backlog, Ready, In
+progress, In review and Done.
+
+8
+00:00:33,272 --> 00:00:38,595
+Each card is a repository issue, with an
+owner, labels and the Priority and Size
+
+9
+00:00:38,645 --> 00:00:39,705
+fields.
+
+10
+00:00:48,066 --> 00:00:53,392
+Let's open a finished card: issue 113, on
+Gitflow and code quality.
+
+11
+00:00:53,442 --> 00:00:57,816
+It has an owner, rubric labels and, most
+importantly,
+
+12
+00:00:57,866 --> 00:01:02,716
+an evidence comment linking the Pull
+Request that solved it.
+
+13
+00:01:02,766 --> 00:01:07,616
+So the card is not just a note: it proves
+the work was done.
+
+14
+00:01:17,804 --> 00:01:23,497
+To see the flow I create a test card, a
+draft that is not a real issue.
+
+15
+00:01:23,547 --> 00:01:28,064
+I drag it from column to column, from
+Backlog to Done,
+
+16
+00:01:28,114 --> 00:01:33,738
+and GitHub changes its status at each
+step. I delete it when I finish.
+
+17
+00:01:33,788 --> 00:01:38,305
+And here is the column limit, the WIP from
+the theory:
+
+18
+00:01:38,355 --> 00:01:44,809
+it is set from the column menu, warns in
+red if you go over it and blocks nothing.
+
+19
+00:01:44,859 --> 00:01:46,954
+I leave it unsaved.
+
+20
+00:02:00,798 --> 00:02:04,567
+Now the terminal, with the repository's
+real history.
+
+21
+00:02:04,617 --> 00:02:07,034
+These are my feature branches.
+
+22
+00:02:07,084 --> 00:02:12,498
+The develop graph shows every Pull Request
+as a merge commit that joins a feature
+
+23
+00:02:12,548 --> 00:02:13,615
+branch.
+
+24
+00:02:13,665 --> 00:02:19,020
+Here are the seven commits of issue 113,
+each one atomic and with a Conventional
+
+25
+00:02:19,070 --> 00:02:22,898
+Commits type, like docs, and the scope in
+parentheses.
+
+26
+00:02:22,948 --> 00:02:26,775
+And this commit of the Qiskit script shows
+the author,
+
+27
+00:02:26,825 --> 00:02:29,948
+my account, and the message feat, quantum.
+
+28
+00:02:49,274 --> 00:02:54,003
+Now I do it myself, in a practice clone
+where push is disabled.
+
+29
+00:02:54,053 --> 00:02:59,865
+I create the feature branch from develop,
+add a file and make a semantic commit.
+
+30
+00:02:59,915 --> 00:03:05,663
+I go back to develop and merge with no
+fast-forward, so a merge commit remains.
+
+31
+00:03:05,713 --> 00:03:10,378
+The graph shows the diamond: the feature
+branch and the merge.
+
+32
+00:03:10,428 --> 00:03:14,520
+In the real repository this step is not
+done locally:
+
+33
+00:03:14,570 --> 00:03:18,024
+a Pull Request is opened and GitHub
+merges.
+
+34
+00:03:37,351 --> 00:03:41,664
+This is the real Pull Request for that
+branch, number 121.
+
+35
+00:03:41,714 --> 00:03:47,397
+It targets develop, says Closes number
+113, has the seven commits and is merged.
+
+36
+00:03:47,447 --> 00:03:52,508
+Issue 113 closes when develop reaches
+main, and the card ends in Done.
+
+37
+00:03:52,558 --> 00:03:55,499
+That is Kanban and Gitflow together:
+
+38
+00:03:55,549 --> 00:03:59,301
+from the board to the merge, with the full
+trail.
+
+39
+00:04:11,317 --> 00:04:14,887
+I delete the practice clone and that's it.
+Remember:
+
+40
+00:04:14,937 --> 00:04:19,243
+one card per task, one feature branch per
+card, semantic commits,
+
+41
+00:04:19,293 --> 00:04:22,467
+a Pull Request to develop and a merge
+commit.
