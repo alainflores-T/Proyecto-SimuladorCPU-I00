@@ -283,7 +283,7 @@ No hace falta una aplicación web. El manifiesto solo lleva estos dos ámbitos:
 
 ### Archivos del proyecto de la copia
 
-Pegue estos diez archivos en el proyecto de Apps Script de la copia, con el mismo nombre:
+Pegue estos doce archivos en el proyecto de Apps Script de la copia, con el mismo nombre:
 
 | Archivo | Papel |
 | --- | --- |
@@ -293,7 +293,9 @@ Pegue estos diez archivos en el proyecto de Apps Script de la copia, con el mism
 | `ES.gs` | Cola de 8 y LCD de 8. |
 | `CPU.gs` | Un micro-paso por llamada. |
 | `Ensamblador.gs` | Catálogo P1, P2 y P3, y el ensamblador. |
-| `Main.gs` | Menú, panel, teclado y diálogo. |
+| `Interfaz.gs` | PANEL v3d: buses animados, tri-estado, micro-palabra y alertas. |
+| `Editor.gs` | Editor CRUD de la hoja PROGRAMAS, catálogo y LOAD del texto del editor. |
+| `Main.gs` | Menú, controles, teclado y diálogo. |
 | `Pruebas.gs` | Veinte casos. |
 | `Laboratorio.html` | Diálogo auxiliar. |
 | `appsscript.json` | Zona `America/La_Paz` y los dos ámbitos de arriba. |
@@ -301,7 +303,7 @@ Pegue estos diez archivos en el proyecto de Apps Script de la copia, con el mism
 ### Primera vez
 
 1. Abra Extensiones, Apps Script, en la copia. No use el proyecto de una hoja original.
-2. Sustituya o cree los diez archivos. Guarde.
+2. Sustituya o cree los doce archivos. Guarde.
 3. En el editor elija `simPrepararEstaCopia` y pulse Ejecutar. Acepte el consentimiento de la hoja y, si sale, el de la interfaz del contenedor.
 4. Si el editor de Programas no coincide con el programa que ya está en la CPU, ejecute `simAlinearEditorAlEstado`. No ejecute Load para eso.
 5. Recargue la hoja. El menú Simulador aparece al abrirla.
@@ -317,21 +319,21 @@ La interfaz se observa en la [hoja enlazada](https://docs.google.com/spreadsheet
 | --- | --- |
 | STEP | Un micro-paso. No es una instrucción completa. |
 | RUN | Varios micro-pasos, en lotes, hasta `HLT`, `ERROR`, la pausa o el tope de tiempo. |
-| LOAD | Carga el demo elegido en Cargar. Sustituye la imagen de la CPU y copia ese demo al editor y al listado. |
+| LOAD | Ensambla y carga **exactamente el texto que está en el editor** (hoja PROGRAMAS, B7:B66), aunque no esté guardado. Si hay errores, los marca en la columna C y no toca la CPU. |
 | PAUSE | Pone la pausa en la hoja. Durante un Run largo de la hoja, este Stop no quedó validado. |
 | RESET | Vuelve a F1 con PC 0 y conserva el programa y el swap. |
-| Cargar | Solo elige P1, P2 o P3. No carga hasta LOAD. |
+| Programa (N3) | Lista los IDs del catálogo (P1, P2, P3 y los guardados). Abre el programa elegido **en el editor**; no carga la CPU hasta LOAD. |
 | En CPU | Muestra el programa guardado en `_ESTADO`. |
 | DELAY | Pausa del diálogo HTML, en milisegundos. |
 
-El menú repite Step, Run, Stop, Reset, Cargar selector, Alinear editor al programa en CPU, Ensamblar, Cargar editor, Teclear, Limpiar cola, Editar memoria, Correr pruebas en memoria y Laboratorio visual.
+El menú repite Step, Run, Stop, Reset, Teclear, Limpiar cola, Editar memoria, Correr pruebas en memoria y Laboratorio visual. El submenú **Programas (editor)** tiene Abrir, Nuevo, Guardar, Borrar…, Ensamblar, Ensamblar y cargar (LOAD), Restaurar ejemplos P1-P3 y Alinear editor. El submenú **Alertas (demostración)** dispara las alertas de opcode desconocido, VA fuera de rango y PA fuera de rango.
 
-**Cargar editor** ensambla lo escrito en Programas y lo mete en el swap. No es lo mismo que LOAD de un demo.
+P1, P2 y P3 son **código fuente que se abre en el editor**: no se inyectan por detrás. LOAD siempre ensambla lo que se ve en el editor. En la hoja PROGRAMAS, las casillas I7:I14 (ABRIR, NUEVO, GUARDAR, BORRAR, ENSAMBLAR, ENSAMBLAR Y CARGAR, RESTAURAR, PANEL) hacen lo mismo que el submenú; BORRAR y RESTAURAR piden un segundo pulso en 15 s.
 
 ### Cómo cargar un programa del catálogo
 
-1. En el panel, elija P1, P2 o P3 en Cargar.
-2. Pulse LOAD. Eso sustituye la imagen de la CPU y alinea el editor y el listado.
+1. En el panel, elija P1, P2 o P3 en Programa (N3). El código se abre en el editor PROGRAMAS; puede cambiarlo.
+2. Pulse LOAD. Ensambla el texto del editor, sustituye la imagen de la CPU y deja el PC en 000H.
 3. Para P2, abra PERIFERICOS y teclee `HOLA` **antes** de Run.
 4. Pulse STEP (un micro-paso) o RUN (hasta `HLT`).
 5. Lea registros, banderas, Historial/TRACE, HIT/MISS y, si aplica, la cola y el LCD.
@@ -340,7 +342,7 @@ El menú repite Step, Run, Stop, Reset, Cargar selector, Alinear editor al progr
 
 ## 10. Programas del catálogo
 
-Los tres demos viven en `simCatalogo()` de `src/Ensamblador.gs`. LOAD copia ese texto al editor, lo ensambla al swap y deja el PC en la primera instrucción. Cifras leídas en la copia después de Load y Run, y conservadas tras `9ab18d4` en el caso de P3. Veinte pruebas locales y las mismas veinte en Google: 0 fallos.
+Los tres demos viven en `simCatalogo()` de `src/Ensamblador.gs` y en la hoja CATALOGO. Al elegirlos se abren en el editor; LOAD ensambla el texto del editor al swap y deja el PC en la primera instrucción. Cifras leídas en la copia después de Load y Run, y conservadas tras `9ab18d4` en el caso de P3. Veinte pruebas locales y las mismas veinte en Google: 0 fallos.
 
 ### P1. Aritmética AX BX CX DX
 

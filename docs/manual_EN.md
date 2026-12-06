@@ -6,7 +6,7 @@ The main sheet is the copy <https://docs.google.com/spreadsheets/d/1hcIen_DaTyHu
 
 ## Files
 
-Paste these ten files into the copy's project, with the same names:
+Paste these twelve files into the copy's project, with the same names:
 
 | File | Role |
 | --- | --- |
@@ -16,7 +16,9 @@ Paste these ten files into the copy's project, with the same names:
 | `ES.gs` | 8-entry queue and 8-character LCD. |
 | `CPU.gs` | One micro-step per call. |
 | `Ensamblador.gs` | Catalog of P1, P2 and P3, and the assembler. |
-| `Main.gs` | Menu, panel, keyboard and dialog. |
+| `Interfaz.gs` | PANEL v3d: animated buses, tri-state taps, micro-word and alerts. |
+| `Editor.gs` | CRUD editor on the PROGRAMAS sheet, catalog, and LOAD of the editor text. |
+| `Main.gs` | Menu, controls, keyboard and dialog. |
 | `Pruebas.gs` | Twenty test cases. |
 | `Laboratorio.html` | Auxiliary dialog. |
 | `appsscript.json` | Time zone `America/La_Paz` and the two scopes below. |
@@ -29,7 +31,7 @@ Scopes, and no others:
 ## First time
 
 1. Open Extensions, Apps Script, in the copy. Do not use the project of an original sheet.
-2. Replace or create the ten files. Save.
+2. Replace or create the twelve files. Save.
 3. In the editor choose `simPrepararEstaCopia` and press Run. Accept the sheet consent and, if it appears, the container UI consent.
 4. If the Programs editor does not match the program already in the CPU, run `simAlinearEditorAlEstado`. Do not run Load for that.
 5. Reload the sheet. The Simulador menu appears when it opens.
@@ -47,16 +49,22 @@ On the panel, the checkboxes are the controls that actually drive the engine:
 | --- | --- |
 | STEP | One micro-step. Not a whole instruction. |
 | RUN | Several micro-steps, in batches, until `HLT`, `ERROR`, pause or the time limit. |
-| LOAD | Loads the demo chosen in Cargar (Load). Replaces the CPU image and copies that demo into the editor and the listing. |
+| LOAD | Assembles and loads **exactly the text in the editor** (PROGRAMAS sheet, B7:B66), even if it is not saved. If there are errors, they are marked in column C and the CPU is not touched. |
 | PAUSE | Sets the pause flag in the sheet. During a long sheet Run, this Stop was not validated. |
 | RESET | Returns to F1 with PC 0 and keeps the program and the swap. |
-| Cargar (Load selector) | Only chooses P1, P2 or P3. It does not load until LOAD. |
+| Programa (N3) | Lists the catalog IDs (P1, P2, P3 and saved ones). Opens the chosen program **in the editor**; the CPU is not loaded until LOAD. |
 | En CPU (In CPU) | Shows the program stored in `_ESTADO`. |
 | DELAY | Pause of the HTML dialog, in milliseconds. |
 
-The menu repeats Step, Run, Stop, Reset, Load selector, Align editor to the program in the CPU, Assemble, Load editor, Type, Clear queue, Edit memory, Run in-memory tests and Visual lab.
+The menu repeats Step, Run, Stop, Reset, Type, Clear queue, Edit memory, Run in-memory tests and Visual lab. The **Programas (editor)** submenu has Open, New, Save, Delete…, Assemble, Assemble and load (LOAD), Restore examples P1-P3 and Align editor. The **Alertas (demostración)** submenu fires the unknown-opcode, VA-out-of-range and PA-out-of-range alerts.
 
-Load editor assembles whatever is written in Programs and puts it into the swap. It is not the same as LOAD of a demo. Preparing the copy does not rewrite that source.
+## Program editor (PROGRAMAS)
+
+- **B2**: program ID (catalog list or a new ID). **B3**: name. **B7:B66**: one instruction per row.
+- **Column C**: the error on each line (unknown mnemonic, invalid register, immediate or address out of range, missing label). **B4**: overall status.
+- **Checkboxes I7:I14**: ABRIR, NUEVO, GUARDAR, BORRAR, ENSAMBLAR, ENSAMBLAR Y CARGAR, RESTAURAR, PANEL. BORRAR and RESTAURAR need a second click within 15 s.
+- P1, P2 and P3 are code opened in the editor; they are not injected behind the scenes. LOAD (on the PANEL or with ENSAMBLAR Y CARGAR) assembles exactly the visible editor text. If there are errors, the CPU is not touched.
+- Preparing the copy does not rewrite the editor source or the catalog (CATALOGO sheet).
 
 ## Keyboard and LCD
 

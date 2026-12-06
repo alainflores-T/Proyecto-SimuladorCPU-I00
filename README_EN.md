@@ -283,7 +283,7 @@ No web app is required. The manifest has only these two scopes:
 
 ### Files in the copy's project
 
-Paste these ten files into the copy's Apps Script project, using the same names:
+Paste these twelve files into the copy's Apps Script project, using the same names:
 
 | File | Role |
 | --- | --- |
@@ -293,7 +293,9 @@ Paste these ten files into the copy's Apps Script project, using the same names:
 | `ES.gs` | 8-byte queue and 8-byte LCD. |
 | `CPU.gs` | One micro-step per call. |
 | `Ensamblador.gs` | P1, P2 and P3 catalog, plus the assembler. |
-| `Main.gs` | Menu, panel, keyboard and dialog. |
+| `Interfaz.gs` | PANEL v3d: animated buses, tri-state taps, micro-word and alerts. |
+| `Editor.gs` | CRUD editor on the PROGRAMAS sheet, catalog, and LOAD of the editor text. |
+| `Main.gs` | Menu, controls, keyboard and dialog. |
 | `Pruebas.gs` | Twenty test cases. |
 | `Laboratorio.html` | Auxiliary dialog. |
 | `appsscript.json` | Time zone `America/La_Paz` and the two scopes above. |
@@ -301,7 +303,7 @@ Paste these ten files into the copy's Apps Script project, using the same names:
 ### First-time setup
 
 1. Open Extensions, Apps Script, on the copy. Do not use an original spreadsheet's project.
-2. Replace or create the ten files. Save.
+2. Replace or create the twelve files. Save.
 3. In the editor choose `simPrepararEstaCopia` and click Run. Accept the spreadsheet consent and, if it appears, the container-UI consent.
 4. If the Programas editor does not match the program already in the CPU, run `simAlinearEditorAlEstado`. Do not use Load for that.
 5. Reload the spreadsheet. The Simulador menu appears when it opens.
@@ -317,21 +319,21 @@ The interface is the [linked spreadsheet](https://docs.google.com/spreadsheets/d
 | --- | --- |
 | STEP | One micro-step. Not a full instruction. |
 | RUN | Several micro-steps, in batches, until `HLT`, `ERROR`, pause or the time cap. |
-| LOAD | Loads the demo chosen in Cargar. Replaces the CPU image and copies that demo into the editor and the listing. |
+| LOAD | Assembles and loads **exactly the text in the editor** (PROGRAMAS sheet, B7:B66), even if it is not saved. If there are errors, they are marked in column C and the CPU is not touched. |
 | PAUSE | Sets the pause flag on the sheet. Sheet Stop during a long Run was not validated. |
 | RESET | Returns to F1 with PC 0 and keeps the program and swap. |
-| Cargar | Only selects P1, P2 or P3. Nothing is loaded until LOAD. |
+| Programa (N3) | Lists the catalog IDs (P1, P2, P3 and saved ones). Opens the chosen program **in the editor**; the CPU is not loaded until LOAD. |
 | En CPU | Shows the program stored in `_ESTADO`. |
 | DELAY | HTML dialog pause, in milliseconds. |
 
-The menu repeats Step, Run, Stop, Reset, Cargar selector, Align editor to the program in the CPU, Assemble, Load editor, Type, Clear queue, Edit memory, Run in-memory tests and Visual lab.
+The menu repeats Step, Run, Stop, Reset, Type, Clear queue, Edit memory, Run in-memory tests and Visual lab. The **Programas (editor)** submenu has Open, New, Save, Delete…, Assemble, Assemble and load (LOAD), Restore examples P1-P3 and Align editor. The **Alertas (demostración)** submenu fires the unknown-opcode, VA-out-of-range and PA-out-of-range alerts.
 
-**Load editor** assembles whatever is written in Programas and puts it in swap. That is not the same as LOAD of a catalog demo.
+P1, P2 and P3 are **source code opened in the editor**: they are not injected behind the scenes. LOAD always assembles what is visible in the editor. On the PROGRAMAS sheet, checkboxes I7:I14 (ABRIR, NUEVO, GUARDAR, BORRAR, ENSAMBLAR, ENSAMBLAR Y CARGAR, RESTAURAR, PANEL) do the same as the submenu; BORRAR and RESTAURAR need a second click within 15 s.
 
 ### How to load a catalog program
 
-1. On the panel, choose P1, P2 or P3 in Cargar.
-2. Click LOAD. That replaces the CPU image and aligns the editor and the listing.
+1. On the panel, choose P1, P2 or P3 in Programa (N3). The code opens in the PROGRAMAS editor; you can change it.
+2. Click LOAD. It assembles the editor text, replaces the CPU image and leaves PC at 000H.
 3. For P2, open PERIFERICOS and type `HOLA` **before** Run.
 4. Click STEP (one micro-step) or RUN (until `HLT`).
 5. Read registers, flags, TRACE, HIT/MISS and, when it applies, the queue and the LCD.
@@ -340,7 +342,7 @@ The menu repeats Step, Run, Stop, Reset, Cargar selector, Align editor to the pr
 
 ## 10. Catalog programs
 
-The three demos live in `simCatalogo()` in `src/Ensamblador.gs`. LOAD copies that text into the editor, assembles it into swap and leaves PC at the first instruction. Figures were read from the copy after Load and Run, and kept after `9ab18d4` for P3. Twenty local tests and the same twenty on Google: 0 failures.
+The three demos live in `simCatalogo()` in `src/Ensamblador.gs` and on the CATALOGO sheet. Choosing one opens it in the editor; LOAD assembles the editor text into swap and leaves PC at the first instruction. Figures were read from the copy after Load and Run, and kept after `9ab18d4` for P3. Twenty local tests and the same twenty on Google: 0 failures.
 
 ### P1. Arithmetic AX BX CX DX
 

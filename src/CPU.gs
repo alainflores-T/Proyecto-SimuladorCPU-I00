@@ -154,7 +154,17 @@ function simTextoDec(d) {
 }
 
 function simAccesoOFallo(e, va, escritura, tipo, reanudar) {
-  va = va & 0x1FF;
+  // Alerta de límites (2.7.3): el espacio virtual es 000H-1FFH (9 bits).
+  // Con la ISA de 9 bits no se llega aquí; sí con un MAR inyectado o un
+  // _ESTADO alterado. Antes se enmascaraba en silencio.
+  var vaNum = Number(va);
+  if (!(vaNum >= 0 && vaNum <= 0x1FF)) {
+    e.error = "VA fuera de rango: " + simHex(vaNum > 0 ? vaNum : 0, 3) + "H > 1FFH (espacio virtual de 512 B). CPU detenida.";
+    e.faseError = 1;
+    e.ultimaVA = vaNum;
+    return null;
+  }
+  va = vaNum & 0x1FF;
   if ((va >> 5) === 15 && tipo !== "IO") {
     e.error = "Acceso de CPU a la ventana de E/S (VPN 15). Use IN u OUT.";
     e.faseError = 1;
@@ -162,6 +172,12 @@ function simAccesoOFallo(e, va, escritura, tipo, reanudar) {
   }
   var t = simTraducir(e, va);
   if (t.fallo) return simIniciarFallo(e, va, reanudar, escritura, tipo);
+  if (!(t.pa >= 0 && t.pa <= 0xFF)) {
+    e.error = "PA fuera de rango: " + simHex(t.pa > 0 ? t.pa : 0, 3) + "H > FFH (RAM física de 256 B). VA " + simHex(va, 3) + "H, VPN " + t.vpn + " apunta al marco " + t.pfn + ". CPU detenida.";
+    e.faseError = 1;
+    e.ultimaVA = va;
+    return null;
+  }
   e.ultimaVA = va;
   e.ultimaPA = t.pa;
   return t;
@@ -242,7 +258,8 @@ function simConstruirDec(e) {
 function simPasoDECODE(e) {
   var dec = simConstruirDec(e);
   if (!dec) {
-    e.error = "Opcode desconocido";
+    var b0 = (Number(e.ir) >> 8) & 255;
+    e.error = "Opcode desconocido " + (b0 >> 3) + " (byte " + simHex(b0, 2) + "H) en VA " + simHex((Number(e.pc) - 2) & 0x1FF, 3) + "H. La ISA define 0-23. CPU detenida.";
     e.faseError = 1;
     return "ERROR";
   }
