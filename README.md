@@ -13,7 +13,7 @@ El nombre oficial y el logo del equipo se muestran en la hoja del simulador (iss
 
 Copia validada en Google Sheets (interfaz principal). El motor documentado aquí es el de la rama `develop`, alineado con la punta `9ab18d4` de `cursor/visual-lab-9a2-a0e8`. El diálogo HTML es auxiliar. Los originales no se modifican.
 
-**Hoja:** <https://docs.google.com/spreadsheets/d/1CKb2nxVO2tstUjwY1s5clJ1ME9Di0lNIpk8voLzeS20/edit>
+**Hoja:** <https://docs.google.com/spreadsheets/d/1hcIen_DaTyHuWLIbG5eAKx3w5kMJ9r7pNyfO6Q0wYNo/edit?gid=1456394802#gid=1456394802>
 
 **Proyecto de Apps Script de esa copia:** `1yTRwU6iB3LEfVmbfgtJ4zxun26nDwDUNQB5t3nJ_WPCnoJQD6WwEQvzD`.
 
@@ -312,7 +312,7 @@ Pegue estos diez archivos en el proyecto de Apps Script de la copia, con el mism
 
 ### Controles
 
-La interfaz se observa en la [hoja enlazada](https://docs.google.com/spreadsheets/d/1CKb2nxVO2tstUjwY1s5clJ1ME9Di0lNIpk8voLzeS20/edit): registros y ALU a la izquierda, RAM de 16×16 a la derecha, y más abajo la caché, la memoria virtual y la tabla de marcos. En una ventana de 1280 px de ancho se ven unos 750 px útiles; el resto pide scroll. No hay conmutador HEX/DEC/BIN.
+La interfaz se observa en la [hoja enlazada](https://docs.google.com/spreadsheets/d/1hcIen_DaTyHuWLIbG5eAKx3w5kMJ9r7pNyfO6Q0wYNo/edit?gid=1456394802#gid=1456394802): registros y ALU a la izquierda, RAM de 16×16 a la derecha, y más abajo la caché, la memoria virtual y la tabla de marcos. En una ventana de 1280 px de ancho se ven unos 750 px útiles; el resto pide scroll. No hay conmutador HEX/DEC/BIN.
 
 | Control | Efecto |
 | --- | --- |

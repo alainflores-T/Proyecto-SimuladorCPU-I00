@@ -1,0 +1,16 @@
+flowchart TD
+  VA["9-bit VA"] --> CORTE["VPN VA 8 to 5 and offset VA 4 to 0"]
+  CORTE --> PRESENTE{"P bit of the VPN"}
+  PRESENTE -->|yes| PA["PA = PFN times 32 plus offset"]
+  PRESENTE -->|no and VPN other than 15| LIBRE{"Is a frame 0 to 6 free"}
+  PRESENTE -->|VPN 15| FIJA["Frame 7 always present"]
+  LIBRE -->|yes| CARGA["PF3 loads the page"]
+  LIBRE -->|no| FIFO["FIFO victim: lowest order"]
+  FIFO --> SUCIO{"Dirty"}
+  SUCIO -->|yes| WB["PF2 writes 32 B to swap"]
+  SUCIO -->|no| CARGA
+  WB --> CARGA
+  CARGA --> TABLA["PF4 installs PFN and clears the victim"]
+  TABLA --> INV["Invalidate cache lines of that frame"]
+  INV --> PA
+  FIJA --> MMIO["F0-F7 keyboard and F8-FF LCD uncached"]

@@ -1,0 +1,20 @@
+flowchart TD
+  F1["F1: PC to MAR"] --> F2["F2: read high byte and PC plus 1"]
+  F2 -->|page present| F3["F3: MDR to IR high"]
+  F3 --> F4["F4: PC to MAR"]
+  F4 --> F5["F5: read low byte and PC plus 1"]
+  F5 -->|page present| F6["F6: MDR to IR low"]
+  F6 --> DEC["DECODE"]
+  DEC --> EX["EX"]
+  EX -->|ordinary instruction| F1
+  EX -->|HLT| HALT["HALT normal end"]
+  F2 -->|absent| PF1["PF1: choose frame"]
+  F5 -->|absent| PF1
+  EX -->|LD or ST absent| PF1
+  PF1 -->|dirty victim| PF2["PF2: 32 B from RAM to swap"]
+  PF1 -->|free frame or clean victim| PF3["PF3: 32 B from swap to RAM"]
+  PF2 --> PF3
+  PF3 --> PF4["PF4: table, invalidate cache and resume"]
+  PF4 -->|resume fetch| F2
+  PF4 -->|resume fetch| F5
+  PF4 -->|resume data| EX
