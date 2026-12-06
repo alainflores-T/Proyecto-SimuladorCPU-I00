@@ -5,7 +5,7 @@ flowchart TD
   PRESENTE -->|no and VPN other than 15| LIBRE{"Is a frame 0 to 7 free"}
   PRESENTE -->|VPN 15| FIJA["I/O: always present, no frame"]
   LIBRE -->|yes| CARGA["PF3 loads the page"]
-  LIBRE -->|no| FIFO["FIFO victim: lowest order"]
+  LIBRE -->|no| FIFO["Victim by policy: FIFO lowest order, LRU lowest use, RELOJ Ref bit"]
   FIFO --> SUCIO{"Dirty"}
   SUCIO -->|yes| WB["PF2 writes 32 B to swap"]
   SUCIO -->|no| CARGA

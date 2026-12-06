@@ -19,7 +19,7 @@ Pegue estos trece archivos en el proyecto de la copia, con el mismo nombre:
 | `Interfaz.gs` | PANEL v3d: buses animados, tri-estado, micro-palabra y alertas. |
 | `Editor.gs` | Editor CRUD de la hoja PROGRAMAS, catálogo y LOAD del texto del editor. |
 | `Main.gs` | Menú, controles, teclado y diálogo. |
-| `Pruebas.gs` | Veinte casos. |
+| `Pruebas.gs` | 25 casos de motor. |
 | `Laboratorio.html` | Diálogo auxiliar. |
 | `Consola.html` | Barra lateral «Consola de ejecución»: encadena los tramos de Run. |
 | `appsscript.json` | Zona `America/La_Paz` y los dos ámbitos de abajo. |

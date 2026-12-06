@@ -5,7 +5,7 @@ flowchart TD
   PRESENTE -->|no y VPN distinta de 15| LIBRE{"Hay marco 0 a 7 libre"}
   PRESENTE -->|VPN 15| FIJA["E/S: siempre presente, sin marco"]
   LIBRE -->|si| CARGA["PF3 carga la pagina"]
-  LIBRE -->|no| FIFO["Victima FIFO: menor orden"]
+  LIBRE -->|no| FIFO["Victima segun politica: FIFO menor orden, LRU menor uso, RELOJ bit Ref"]
   FIFO --> SUCIO{"Dirty"}
   SUCIO -->|si| WB["PF2 escribe 32 B en el swap"]
   SUCIO -->|no| CARGA

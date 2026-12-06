@@ -19,7 +19,7 @@ Paste these thirteen files into the copy's project, with the same names:
 | `Interfaz.gs` | PANEL v3d: animated buses, tri-state taps, micro-word and alerts. |
 | `Editor.gs` | CRUD editor on the PROGRAMAS sheet, catalog, and LOAD of the editor text. |
 | `Main.gs` | Menu, controls, keyboard and dialog. |
-| `Pruebas.gs` | Twenty test cases. |
+| `Pruebas.gs` | 25 engine test cases. |
 | `Laboratorio.html` | Auxiliary dialog. |
 | `Consola.html` | «Consola de ejecución» sidebar: chains the Run sections. |
 | `appsscript.json` | Time zone `America/La_Paz` and the two scopes below. |
