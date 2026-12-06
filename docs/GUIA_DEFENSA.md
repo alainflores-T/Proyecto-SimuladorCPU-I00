@@ -7,7 +7,7 @@ La copia que se enseña es <https://docs.google.com/spreadsheets/d/1hcIen_DaTyHu
 ## Versión de 8 minutos
 
 1. Un minuto. La hoja es el simulador. El diálogo HTML es una vista del mismo estado. Una instrucción son 2 bytes. Step es un micro-paso.
-2. Dos minutos. Señalar registros a la izquierda, ALU debajo, RAM a la derecha. Marcos 0 a 6 paginables y marco 7 fijo para teclado y LCD. Un emisor por bus.
+2. Dos minutos. Señalar registros a la izquierda, ALU debajo, RAM a la derecha. Los 8 marcos son paginables; el teclado y el LCD están en la ventana de E/S (VPN 15), sin marco. Un emisor por bus.
 3. Tres minutos. P1 ya cargado o, si piden verlo nacer, Load de P1 y Run. Leer PC `010`, AX `0C`, BX `04`, CX `00`, DX `04`, ZF 1. `0C` es 4 por 3.
 4. Dos minutos. P3 en `HLT`: 141 micro-pasos, 11 fallos de página, un write-back de la VPN 9 en el marco 3. AX `0A` es la última carga, no la suma. El rótulo de último fallo es histórico.
 
@@ -42,7 +42,7 @@ LOAD borra la imagen anterior. Si el tribunal solo quiere ver el P3 ya medido, n
 
 **¿El fallo de página es un error?** No. `HLT` es el fin normal. El fallo es el camino PF1 a PF4 cuando la página no está. El texto «Último fallo» permanece después del `HLT`.
 
-**¿Por qué solo siete marcos si la RAM tiene ocho?** El octavo es el marco 7, reservado a la VPN 15. El teclado y el LCD viven ahí y no se desalojan. El fuente dice que con eso no se afirma la nota plena de memoria y caché. Esta guía no pone una nota.
+**¿Cuántos marcos son paginables?** Los 8. La VPN 15 (E/S) no ocupa marco: el teclado y el LCD tienen sus propios 16 bytes. En P3, la VPN 11 entra en el marco 7.
 
 **¿Qué hace IN con la cola vacía?** Espera: la CPU se queda en EX sin tocar el PC ni el registro, y el banner dice «ESPERANDO TECLA». Al teclear, el siguiente micro-paso consume la tecla. Run sondea la cola cada 400 ms sin gastar micro-pasos.
 

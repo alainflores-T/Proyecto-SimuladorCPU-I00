@@ -11,7 +11,7 @@ Back to [README_EN.md](../README_EN.md). This is not a rubric or a grade. Spanis
 | P3 | `HLT`, PC `016`, AX `0A`, BX `02`, CX `03`, DX `04`, MAR `015`, IR `0800`, flags 0, 141 steps, 11 faults in the stated order, one write-back. | Sheet, before and after `9ab18d4`. | The last-fault label stays at VPN 4, frame 3. It is historical. |
 | State after `9ab18d4` | 3569 cells of `_ESTADO`, difference 0. Hash `e78adc84` … `860daa`. | Reading of the copy. | The hash is not recomputed in this document. |
 | Listing and label | `G5` is the text `20 40`. `G53` is the text `1E0`. | Copy after aligning and preparing. | An old value may remain a date or number until it is rewritten with text format. |
-| Frames | 8 physical, 7 pageable, frame 7 fixed. | `Memoria.gs`. The P3 catalog itself says full marks are not claimed. | This file does not turn that sentence into a grade. |
+| Frames | 8 physical and 8 pageable (0–7). VPN 15 is the I/O window with no frame. P3 uses frame 7 (VPN 11). | `Memoria.gs` (`SIM_MARCOS_PAGINABLES = 8`), `ES.gs`; cases 14 and 24 in `Pruebas.gs`. | The KBD queue and the LCD are stored in `_ESTADO` row 77. |
 | Trace | Limit of 200 micro-steps in code and in the TRACE tab. The panel shows 12. | `SIM_TRAZA_MAX`. | It is not a limit of 80. |
 | Sheet Stop | Not observed during a Run. Two attempts finished earlier. | Use of the copy. | The HTML dialog's Pause was observed holding still for 5 seconds. It does not replace this test. |
 | Step | One micro-step. | `simMicroPaso`. | A two-byte instruction is several Steps. |

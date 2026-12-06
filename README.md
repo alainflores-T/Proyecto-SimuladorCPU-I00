@@ -20,7 +20,7 @@ Esta documentación describe esa copia y el código de `src/` en `develop`. El d
 
 ## 1. Qué ejecuta
 
-ISA fija de 2 bytes. El fetch siempre lee los dos. Registros PC, MAR, MDR, IR, AX, BX, CX y DX. Banderas ZF, CF y SF. RAM física de 256 bytes (8 marcos de 32), espacio virtual de 512 bytes (16 páginas de 32) y swap de 512 bytes. Los marcos 0 a 6 son paginables. El marco 7 pertenece a la VPN 15, está siempre presente y no se reemplaza: ahí están el teclado `F0`–`F7` y el LCD `F8`–`FF`. Caché L1I de 8 bytes, L1D de 8 bytes y L2 directa de 4 líneas de 8, con etiquetas físicas. Un emisor por bus; dos emisores dejan la fase en `ERROR`.
+ISA fija de 2 bytes. El fetch siempre lee los dos. Registros PC, MAR, MDR, IR, AX, BX, CX y DX. Banderas ZF, CF y SF. RAM física de 256 bytes (8 marcos de 32), espacio virtual de 512 bytes (16 páginas de 32) y swap de 512 bytes. Los 8 marcos (0 a 7) son paginables. La VPN 15 es la ventana de E/S, sin marco de RAM: el teclado (puertos `F0`–`F7`) y el LCD (`F8`–`FF`) tienen sus propios bytes. Caché L1I de 8 bytes, L1D de 8 bytes y L2 directa de 4 líneas de 8, con etiquetas físicas. Un emisor por bus; dos emisores dejan la fase en `ERROR`.
 
 `STEP` avanza un micro-paso, no una instrucción. `HLT` es el fin normal. Un fallo de página es el camino normal cuando la VPN no está en RAM (fases PF1 a PF4), no la fase `ERROR`.
 
@@ -57,7 +57,7 @@ flowchart LR
     L1D[L1D 8 B]
     L2[L2 4 x 8 B]
   end
-  subgraph es [Marco 7 fijo]
+  subgraph es [Ventana de E/S VPN 15]
     FIFO[FIFO F0-F7]
     LCD[LCD F8-FF]
   end
@@ -113,11 +113,11 @@ flowchart TD
 
 ## 4. Memoria virtual, tabla de marcos y Page Fault
 
-La dirección virtual tiene 9 bits. La VPN son los bits 8 a 5 y el desplazamiento los bits 4 a 0. La dirección física es `PFN * 32 + desplazamiento` (8 bits). Hay 16 páginas virtuales. Los marcos 0 a 6 se reemplazan. El marco 7 pertenece a la VPN 15, está siempre presente y no puede ser víctima. Un fallo pedido sobre la VPN 15 termina en `ERROR`.
+La dirección virtual tiene 9 bits. La VPN son los bits 8 a 5 y el desplazamiento los bits 4 a 0. La dirección física es `PFN * 32 + desplazamiento` (8 bits). Hay 16 páginas virtuales. Los **8 marcos (0 a 7) son paginables**. La VPN 15 es la ventana de E/S (`1E0H`–`1FFH`): está siempre presente, no ocupa marco de RAM y no puede ser víctima; el teclado y el LCD tienen sus propios 16 bytes (puertos `F0`–`F7` y `F8`–`FF`). Un fallo pedido sobre la VPN 15 termina en `ERROR`.
 
 La política de reemplazo se elige en el PANEL (celda J47, «Reemplazo») o en el menú Simulador ▸ Política de reemplazo: **FIFO** (sale la página con menor `orden`), **LRU** (sale la de menor `uso`) o **RELOJ** (segunda oportunidad). En RELOJ, cada página tiene un bit de referencia (`Ref`, columna D de la tabla) que se pone en 1 en cada acceso; una manecilla recorre los marcos: si la página del marco tiene `Ref = 1`, se le borra el bit y la manecilla avanza; la primera con `Ref = 0` es la víctima y la manecilla queda en el marco siguiente. Ejemplo probado (caso 23 de `Pruebas.gs`): con los marcos llenos, `orden` creciente, VPN 1 la menos usada y `Ref = 0` solo en VPN 2, FIFO saca VPN 0, LRU saca VPN 1 y RELOJ saca VPN 2. Este selector no tiene relación con la línea Clock del bus de control.
 
-En el P3 medido hubo 11 fallos, en este orden de VPN: 0, 2, 5, 9, 14, 3, 7, 11, 0, 12, 4. Los siete primeros ocupan los marcos 0 a 6. Los cuatro siguientes reemplazan. El único write-back fue la VPN 9, sucia, al salir del marco 3 cuando entró la VPN 4. El rótulo «Último fallo» se queda en el último evento. No significa que la CPU siga en fallo: P3 termina en `HLT`.
+En el P3 medido hay 11 fallos, en este orden de VPN: 0, 2, 5, 9, 14, 3, 7, 11, 12, 0, 4. Los ocho primeros ocupan los marcos 0 a 7 (la VPN 11 entra en el marco 7). Los tres siguientes reemplazan con FIFO: la VPN 12 saca al código (VPN 0), el código vuelve sacando a la VPN 2, y la VPN 4 saca a la VPN 5. La VPN 9, sucia, ya no llega a salir: no hay write-back en P3 (el write-back se prueba en los casos 15 y 24 de `Pruebas.gs`, este último desde el marco 7). El rótulo «Último fallo» se queda en el último evento. No significa que la CPU siga en fallo: P3 termina en `HLT`.
 
 Fuente: [docs/diagramas/paginacion.mmd](docs/diagramas/paginacion.mmd).
 
@@ -126,8 +126,8 @@ flowchart TD
   VA["VA de 9 bits"] --> CORTE["VPN VA 8 a 5 y offset VA 4 a 0"]
   CORTE --> PRESENTE{"Bit P de la VPN"}
   PRESENTE -->|si| PA["PA = PFN por 32 mas offset"]
-  PRESENTE -->|no y VPN distinta de 15| LIBRE{"Hay marco 0 a 6 libre"}
-  PRESENTE -->|VPN 15| FIJA["Marco 7 siempre presente"]
+  PRESENTE -->|no y VPN distinta de 15| LIBRE{"Hay marco 0 a 7 libre"}
+  PRESENTE -->|VPN 15| FIJA["E/S: siempre presente, sin marco"]
   LIBRE -->|si| CARGA["PF3 carga la pagina"]
   LIBRE -->|no| FIFO["Victima FIFO: menor orden"]
   FIFO --> SUCIO{"Dirty"}
@@ -146,10 +146,10 @@ flowchart TD
 | --- | --- | --- | --- |
 | Espacio virtual | `000`–`1FF` | 512 B | 16 páginas de 32 B. VA = VPN (bits 8–5) + offset (bits 4–0). |
 | RAM física | `00`–`FF` | 256 B | 8 marcos de 32 B. |
-| Marcos paginables | 0–6 | 224 B | Únicos elegibles para reemplazo FIFO. |
-| Marco 7 (VPN 15) | `E0`–`FF` | 32 B | Siempre presente. No es víctima. Las direcciones `E0`–`FF` no consultan la caché (se anota `BYPASS`). |
-| Cola de teclado | `F0`–`F7` | 8 B | FIFO circular en el marco 7. |
-| Buffer del LCD | `F8`–`FF` | 8 B | Ocho caracteres. Un noveno `OUT` no escribe. |
+| Marcos paginables | 0–7 | 256 B | Los 8 marcos son elegibles para el reemplazo (FIFO, LRU o RELOJ). |
+| Ventana de E/S (VPN 15) | VA `1E0`–`1FF` | 16 B de dispositivo | Siempre presente, sin marco de RAM. IN y OUT no consultan la caché (se anota `BYPASS`). |
+| Cola de teclado | puertos `F0`–`F7` | 8 B | FIFO circular del dispositivo KBD (en `_ESTADO`, fila 77, A–H). |
+| Buffer del LCD | puertos `F8`–`FF` | 8 B | Ocho caracteres (fila 77, I–P). Un noveno `OUT` no escribe. |
 | Swap | 16 páginas de 32 B | 512 B | Respaldo de las páginas virtuales. |
 
 `LD`, `ST`, los saltos y `DB` rechazan la ventana virtual `1E0`–`1FF` (E/S de la VPN 15). Para el teclado y el LCD se usan `IN` y `OUT`.
@@ -410,7 +410,7 @@ Al terminar, la cola queda vacía y el LCD es `48 4F 4C 41 31 32 33 34` (`HOLA12
 
 ### P3. Accesos dispersos
 
-Recorre nueve páginas distintas sin usar la VPN 15 (la de E/S, `1E0H`–`1FFH`). El código queda en la página 0. Los datos se plantan con `ORG` / `DB` y luego algunas direcciones se pisan con `ST`. Solo hay 7 marcos paginables, así que FIFO termina desalojando páginas (incluso el código) y hay write-back si la víctima está sucia.
+Recorre nueve páginas distintas sin usar la VPN 15 (la de E/S, `1E0H`–`1FFH`). El código queda en la página 0. Los datos se plantan con `ORG` / `DB` y luego algunas direcciones se pisan con `ST`. Hay 8 marcos paginables y nueve páginas, así que FIFO termina desalojando páginas (incluso el código); habría write-back si la víctima estuviera sucia.
 
 ```
 LD AX, [40H]
@@ -450,7 +450,7 @@ Recorrido:
 6. `LD AX, [80H]` pone AX = 0A. Por eso al final AX no es 03.
 7. `HLT` está en `014H`–`015H`. El fetch ya sumó los dos bytes, así que PC queda en `016`, MAR en `015` e IR en `0800` (`08 00` es HLT).
 
-Fallos de página medidos, en este orden de VPN: 0, 2, 5, 9, 14, 3, 7, 11, 0, 12, 4. Los siete primeros llenan los marcos 0 a 6 (código en la VPN 0 y datos en 2, 5, 9, 14, 3 y 7). Los cuatro siguientes reemplazan. El 0 que se repite es el código: FIFO lo llegó a desalojar y hubo que volver a traerlo. El único write-back fue la VPN 9, sucia, al salir del marco 3 cuando entró la VPN 4 (`LD AX, [80H]`).
+Fallos de página medidos, en este orden de VPN: 0, 2, 5, 9, 14, 3, 7, 11, 12, 0, 4. Los ocho primeros llenan los marcos 0 a 7 (código en la VPN 0 y datos en 2, 5, 9, 14, 3, 7 y 11; la VPN 11 usa el octavo marco). Los tres siguientes reemplazan. El 0 que se repite es el código: FIFO lo llegó a desalojar y hubo que volver a traerlo. Ya no hay write-back: la VPN 9, sucia, sigue en RAM al terminar.
 
 Resultado medido: `HLT`, PC `016`, AX `0A`, BX `02`, CX `03`, DX `04`, MAR `015`, IR `0800`, banderas en 0. 141 micro-pasos. Caché: L1I 19 aciertos y 3 fallos (86,4 %), L1D 0 aciertos y 9 fallos (5 lecturas y 4 escrituras), L2 0 aciertos y 12 fallos.
 
@@ -476,7 +476,7 @@ Alain (CPU, buses, palabra de control e integración de la documentación), Juan
 - El panel nativo ocupa unos 750 px de un ancho de 1280 y la memoria virtual se ve con scroll. No reproduce el diálogo HTML.
 - No hay conmutador HEX/DEC/BIN.
 - Quienes usan la copia quitaron protecciones a mano. `simPrepararEstaCopia` puede volver a ponerlas. Compartir el archivo no es lo mismo que esa protección: todas las personas ven la misma CPU.
-- El fuente no afirma la nota plena de memoria y caché. Hay 8 marcos físicos y solo 7 paginables.
+- Los 8 marcos físicos son paginables (#92); la E/S no reserva marco.
 
 ## Más
 

@@ -25,6 +25,7 @@ var SIM_ESCALARES = [
 
 var SIM_FILA_ESC = 3;
 var SIM_FILA_VISTA = 60;
+var SIM_FILA_ES = 77;
 var SIM_FILA_BITS = 78;
 var SIM_FILA_RAM = 80;
 var SIM_FILA_SWAP = 100;
@@ -71,7 +72,9 @@ function simEstadoInicial() {
   for (i = 0; i < 16; i++) {
     paginas.push({ p: 0, pfn: -1, dirty: 0, ref: 0, orden: 0, uso: 0, fija: 0 });
   }
-  paginas[15] = { p: 1, pfn: 7, dirty: 0, ref: 0, orden: 0, uso: 0, fija: 1 };
+  // #92: la VPN 15 es la ventana de E/S mapeada a dispositivos (teclado y
+  // LCD), sin marco de RAM. Los 8 marcos (0-7) quedan para la paginación.
+  paginas[15] = { p: 1, pfn: -1, dirty: 0, ref: 0, orden: 0, uso: 0, fija: 1 };
   return {
     pc: 0, mar: 0, mdr: 0, ir: 0,
     ax: 0, bx: 0, cx: 0, dx: 0,
@@ -95,6 +98,7 @@ function simEstadoInicial() {
       rd: 0, wr: 0, ck: 0, io: 0
     },
     ram: simCeros(256),
+    es: simCeros(16),
     swap: simCeros(512),
     paginas: paginas,
     l1i: simLineaCache(),
@@ -187,7 +191,7 @@ function simTextoTasa(hits, misses) {
 function simVistaFilas(e) {
   var lcd = "";
   var i;
-  for (i = 0; i < 8; i++) lcd += simGlifo(e.ram[0xF8 + i]);
+  for (i = 0; i < 8; i++) lcd += simGlifo(simLcdByte(e, i));
   return [
     ["pcHex", simHex(e.pc, 3) + "H"],
     ["marHex", simHex(e.mar, 3) + "H"],
@@ -383,7 +387,8 @@ function simTextoContinuacion(e) {
     recs: e.recs || [],
     runInfo: e.runInfo || "",
     espera: e.espera ? 1 : 0,
-    manecilla: Number(e.manecilla) || 0
+    manecilla: Number(e.manecilla) || 0,
+    es: e.es || simCeros(16)
   });
 }
 
@@ -403,6 +408,7 @@ function simLeerContinuacion(e, valor) {
   if (typeof obj.runInfo === "string") e.runInfo = obj.runInfo;
   if (typeof obj.espera === "number") e.espera = obj.espera ? 1 : 0;
   if (typeof obj.manecilla === "number") e.manecilla = obj.manecilla;
+  if (obj.es && obj.es.length === 16) e.es = obj.es.map(function (b) { return Number(b) & 255; });
 }
 
 function simRutaPaso_(etiqueta, e) {
@@ -445,10 +451,10 @@ function simSnapshotLab(e) {
     p = e.paginas[i];
     pt.push({ vpn: i, p: p.p ? 1 : 0, pfn: p.pfn, d: p.dirty ? 1 : 0, r: p.ref ? 1 : 0, fija: p.fija ? 1 : 0 });
   }
-  for (i = 0; i < 8; i++) kbd.push(e.ram[0xF0 + i] & 255);
+  for (i = 0; i < 8; i++) kbd.push(simKbdByte(e, i));
   var lcd = "";
   for (i = 0; i < 8; i++) {
-    var glifo = simGlifo(e.ram[0xF8 + i]);
+    var glifo = simGlifo(simLcdByte(e, i));
     lcd += glifo === "" ? " " : glifo;
   }
   var rec = e.recs && e.recs.length ? e.recs[e.recs.length - 1] : null;

@@ -426,6 +426,7 @@ function simExIN(e) {
     return "EX";
   }
   var vacia = e.kbdCount <= 0;
+  // #92: dirección de puerto (IO = 1), no una PA de RAM.
   var pa = 0xF0 + (e.kbdHead & 7);
   var dest = simNombreReg(d.reg);
   if (vacia) {
@@ -433,7 +434,7 @@ function simExIN(e) {
     // la CPU se queda en EX (sub 2) hasta que haya una tecla en KBD.
     e.espera = 1;
     e.ultimaVA = e.mar & 0x1FF;
-    e.ultimaPA = pa;
+    e.ultimaPA = "";
     simPoner(e, { IO: 1, En_MAR: 1 });
     if (!simEmitir(e, "dirExt", [{ nombre: "MAR", valor: pa }])) return "ERROR";
     e.evento = "IN espera tecla: cola KBD vacía (" + dest + " sin cambios)";
@@ -442,9 +443,9 @@ function simExIN(e) {
   }
   e.espera = 0;
   if (e.banner === "ESPERANDO TECLA") e.banner = "";
-  var byte = e.ram[pa] & 255;
+  var byte = simKbdByte(e, e.kbdHead);
   e.ultimaVA = e.mar & 0x1FF;
-  e.ultimaPA = pa;
+  e.ultimaPA = "";
   e.cacheNota = "BYPASS";
   simPoner(e, { IO: 1, Mem_R: 1, En_KBD: 1, En_MAR: 1 });
   e.senales["Ld_" + dest] = 1;
@@ -452,7 +453,7 @@ function simExIN(e) {
   if (!simEmitir(e, "dirExt", [{ nombre: "MAR", valor: pa }])) return "ERROR";
   if (!simEmitir(e, "datExt", [{ nombre: "KBD", valor: byte }])) return "ERROR";
   if (!simEmitir(e, "datInt", [{ nombre: "KBD", valor: byte }])) return "ERROR";
-  e.ram[pa] = 0;
+  simEsBytes_(e)[e.kbdHead & 7] = 0;
   e.kbdHead = (e.kbdHead + 1) & 7;
   e.kbdCount--;
   simCargarBuf(e, dest);
@@ -486,13 +487,13 @@ function simExOUT(e) {
   var va = 0x1F8 + e.lcdCursor;
   var pa = 0xF8 + e.lcdCursor;
   e.ultimaVA = va;
-  e.ultimaPA = pa;
+  e.ultimaPA = "";
   e.cacheNota = "BYPASS";
   simPoner(e, { IO: 1, Mem_W: 1, En_MDR: 1, En_MAR: 1, Ld_LCD: 1, Ld_MAR: 1 });
   if (!simEmitir(e, "dirInt", [{ nombre: "LCD", valor: va }])) return "ERROR";
   if (!simEmitir(e, "dirExt", [{ nombre: "MAR", valor: pa }])) return "ERROR";
   if (!simEmitir(e, "datExt", [{ nombre: "MDR", valor: e.mdr & 255 }])) return "ERROR";
-  e.ram[pa] = e.mdr & 255;
+  simEsBytes_(e)[8 + e.lcdCursor] = e.mdr & 255;
   e.lcdCursor++;
   simCargarBuf(e, "MAR");
   simCargarBuf(e, "LCD");

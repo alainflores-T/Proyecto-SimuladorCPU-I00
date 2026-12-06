@@ -167,8 +167,10 @@ function simEscribirEstado_(ss, e) {
   for (iVista = 0; iVista < SIM_SENALES.length; iVista++) filaBits.push(bits.charAt(iVista) || "0");
   simPegar_(hoja, SIM_FILA_BITS, 1, [filaBits]);
   var lcd = [];
-  for (iVista = 0; iVista < 8; iVista++) lcd.push(simGlifo(e.ram[0xF8 + iVista]));
+  for (iVista = 0; iVista < 8; iVista++) lcd.push(simGlifo(simLcdByte(e, iVista)));
   simPegar_(hoja, 76, 1, [lcd]);
+  // #92: bytes de los dispositivos (A-H cola KBD, I-P LCD) en la fila 77.
+  simPegar_(hoja, SIM_FILA_ES, 1, [simEsBytes_(e).slice()]);
   simEscribirRecientes_(hoja, e);
   e.__previo = ahora;
   if (typeof simV3PintarVivo === "function") {
@@ -558,7 +560,7 @@ function simPintarPerifericos_(ss) {
     "FIFO F0-F7"
   ]]);
   var fifo = [];
-  for (c = 0; c < 8; c++) fifo.push("=_ESTADO!" + simColumna_(c + 1) + (SIM_FILA_RAM + 15));
+  for (c = 0; c < 8; c++) fifo.push("=_ESTADO!" + simColumna_(c + 1) + SIM_FILA_ES);
   simPegar_(hoja, 19, 1, [fifo]);
   simFondo_(hoja.getRange(19, 1, 1, 8), "#10243F", "#E3F2FD", 12);
   var lcd = ["LCD"];
@@ -727,9 +729,9 @@ function simPintarEs_(ss) {
   var lcd = ["F8", "F9", "FA", "FB", "FC", "FD", "FE", "FF"];
   var vals = [];
   var i;
-  for (i = 0; i < 8; i++) vals.push("=_ESTADO!" + simColumna_(i + 1) + (SIM_FILA_RAM + 15));
+  for (i = 0; i < 8; i++) vals.push("=_ESTADO!" + simColumna_(i + 1) + SIM_FILA_ES);
   var valsL = [];
-  for (i = 0; i < 8; i++) valsL.push("=_ESTADO!" + simColumna_(i + 9) + (SIM_FILA_RAM + 15));
+  for (i = 0; i < 8; i++) valsL.push("=_ESTADO!" + simColumna_(i + 9) + SIM_FILA_ES);
   simPegar_(hoja, 6, 1, [cola]);
   simPegar_(hoja, 7, 1, [vals]);
   hoja.getRange(8, 1).setValue("LCD");
@@ -739,7 +741,7 @@ function simPintarEs_(ss) {
   for (i = 0; i < 8; i++) glifos.push("=_ESTADO!" + simColumna_(i + 1) + "76");
   simPegar_(hoja, 11, 1, [glifos]);
   hoja.getRange(11, 1, 1, 8).setFontSize(18).setBackground("#1565C0").setFontColor("#FFFFFF").setHorizontalAlignment("center");
-  hoja.getRange(13, 1).setValue("VA 1F0H = PA F0H. VA 1F8H = PA F8H. La VPN 15 no se pagina.");
+  hoja.getRange(13, 1).setValue("VA 1F0H-1F7H = cola KBD; VA 1F8H-1FFH = LCD. La VPN 15 es la ventana de E/S: no ocupa marco de RAM.");
   simProteger_(hoja, [hoja.getRange(1, 2)]);
 }
 

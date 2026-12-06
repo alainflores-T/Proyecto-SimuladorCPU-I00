@@ -7,7 +7,7 @@ The copy that is shown is <https://docs.google.com/spreadsheets/d/1hcIen_DaTyHuW
 ## 8-minute version
 
 1. One minute. The sheet is the simulator. The HTML dialog is a view of the same state. An instruction is 2 bytes. Step is one micro-step.
-2. Two minutes. Point to the registers on the left, the ALU below, the RAM on the right. Frames 0 to 6 pageable and frame 7 fixed for keyboard and LCD. One driver per bus.
+2. Two minutes. Point to the registers on the left, the ALU below, the RAM on the right. All 8 frames are pageable; the keyboard and the LCD are in the I/O window (VPN 15), with no frame. One driver per bus.
 3. Three minutes. P1 already loaded or, if they ask to see it from the start, Load P1 and Run. Read PC `010`, AX `0C`, BX `04`, CX `00`, DX `04`, ZF 1. `0C` is 4 times 3.
 4. Two minutes. P3 at `HLT`: 141 micro-steps, 11 page faults, one write-back of VPN 9 in frame 3. AX `0A` is the last load, not the sum. The last-fault label is historical.
 
@@ -42,7 +42,7 @@ LOAD erases the previous image. If the panel only wants to see the P3 already me
 
 **Is the page fault an error?** No. `HLT` is the normal end. The fault is the PF1 to PF4 path when the page is not present. The text "Último fallo" (Last fault) remains after `HLT`.
 
-**Why only seven frames if RAM has eight?** The eighth is frame 7, reserved for VPN 15. The keyboard and the LCD live there and are never evicted. The source says that with this, full marks for memory and cache are not claimed. This guide does not assign a grade.
+**How many frames are pageable?** All 8. VPN 15 (I/O) takes no frame: the keyboard and the LCD have their own 16 bytes. In P3, VPN 11 goes into frame 7.
 
 **What does IN do with an empty queue?** It waits: the CPU stays in EX without touching PC or the register, and the banner says «ESPERANDO TECLA». When a key is typed, the next micro-step consumes it. Run polls the queue every 400 ms without spending micro-steps.
 

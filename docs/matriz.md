@@ -11,7 +11,7 @@ Volver a [README.md](../README.md). No es una rúbrica ni una nota.
 | P3 | `HLT`, PC `016`, AX `0A`, BX `02`, CX `03`, DX `04`, MAR `015`, IR `0800`, banderas 0, 141 pasos, 11 fallos en el orden indicado, un write-back. | Hoja, antes y después de `9ab18d4`. | El rótulo de último fallo se queda en VPN 4, marco 3. Es histórico. |
 | Estado tras `9ab18d4` | 3569 celdas de `_ESTADO`, diferencia 0. Hash `e78adc84` … `860daa`. | Lectura de la copia. | El hash no se recalcula en este documento. |
 | Listado y etiqueta | `G5` es el texto `20 40`. `G53` es el texto `1E0`. | Copia después de alinear y de preparar. | Un valor viejo puede seguir siendo fecha o número hasta que se reescriba con formato de texto. |
-| Marcos | 8 físicos, 7 paginables, marco 7 fijo. | `Memoria.gs`. El propio catálogo de P3 dice que no se afirma la nota plena. | Este archivo no convierte esa frase en una calificación. |
+| Marcos | 8 físicos y 8 paginables (0–7). La VPN 15 es la ventana de E/S sin marco. P3 usa el marco 7 (VPN 11). | `Memoria.gs` (`SIM_MARCOS_PAGINABLES = 8`), `ES.gs`; casos 14 y 24 de `Pruebas.gs`. | La cola KBD y el LCD se guardan en `_ESTADO` fila 77. |
 | Traza | Tope 200 micro-pasos en código y en la pestaña TRACE. El panel muestra 12. | `SIM_TRAZA_MAX`. | No es un tope de 80. |
 | Stop de la hoja | No observado durante un Run. Dos intentos acabaron antes. | Uso de la copia. | Pause del diálogo HTML sí se observó quieta 5 segundos. No sustituye esta prueba. |
 | Step | Un micro-paso. | `simMicroPaso`. | Una instrucción de dos bytes son varios Step. |
