@@ -460,7 +460,7 @@ Detalle y límites: [docs/program-traces.md](docs/program-traces.md) y [docs/mat
 
 ## 11. Metodología Gitflow y Kanban
 
-El trabajo se reparte en issues del repositorio y se sigue en el tablero [GitHub Projects](https://github.com/users/alainflores-T/projects/4) (Backlog, To Do, In Progress, In Review, Done).
+El trabajo se reparte en issues del repositorio y se sigue en el tablero [GitHub Projects](https://github.com/users/alainflores-T/projects/5) (Backlog, To Do, In Progress, In Review, Done).
 
 - `main` guarda la versión estable.
 - `develop` es la rama de integración.

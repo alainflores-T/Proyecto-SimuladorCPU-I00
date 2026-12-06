@@ -460,7 +460,7 @@ Details and limits: [docs/program-traces_EN.md](docs/program-traces_EN.md) and [
 
 ## 11. Gitflow and Kanban
 
-Work is split into repository issues and tracked on the [GitHub Project board](https://github.com/users/alainflores-T/projects/4) (Backlog, To Do, In Progress, In Review, Done).
+Work is split into repository issues and tracked on the [GitHub Project board](https://github.com/users/alainflores-T/projects/5) (Backlog, To Do, In Progress, In Review, Done).
 
 - `main` holds the stable version.
 - `develop` is the integration branch.
