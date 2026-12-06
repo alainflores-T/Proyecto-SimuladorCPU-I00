@@ -6,7 +6,8 @@ Back to [README_EN.md](../README_EN.md). This is not a rubric or a grade. Spanis
 | --- | --- | --- | --- |
 | Twenty cases | 0 failures locally and in Google. | `Pruebas.gs` and the run in the copy. | They do not cover the sheet's Stop during Run. |
 | P1 | `HLT`, PC `010`, AX `0C`, BX `04`, CX `00`, DX `04`, ZF 1. L1I 26/2. | Sheet, after Load and Run. | The L1D and L2 detail of P1 was not archived here. |
-| P2 | Eight `IN` and eight `OUT`. `HOLA` before Run. Queue 72 79 76 65 and then empty. LCD `48 4F 4C 41` and four zeros. Backspace works. Empty queue returns `00`. | Sheet, PERIFERICOS tab and RAM `F0`–`FF`. | Keys must be typed before Run. `IN` does not wait. |
+| P2 | Eight `IN` and eight `OUT`. With an empty queue, `IN` waits (banner «ESPERANDO TECLA») and continues when a key is typed; the LCD fills as keys arrive. Backspace works. | Sheet, PERIFERICOS tab and RAM `F0`–`FF`; cases 13 and 22 in `Pruebas.gs`. | The wait is polled every 400 ms inside each Run section. |
+| Replacement | FIFO, LRU and RELOJ (Clock, second chance) selectable on PANEL J47 or in the menu. RELOJ uses the `Ref` bit and a hand. | `simElegirMarco` / `simElegirReloj_` in `Memoria.gs`; case 23 in `Pruebas.gs`. | The selector is not the Clock line of the control bus. |
 | P3 | `HLT`, PC `016`, AX `0A`, BX `02`, CX `03`, DX `04`, MAR `015`, IR `0800`, flags 0, 141 steps, 11 faults in the stated order, one write-back. | Sheet, before and after `9ab18d4`. | The last-fault label stays at VPN 4, frame 3. It is historical. |
 | State after `9ab18d4` | 3569 cells of `_ESTADO`, difference 0. Hash `e78adc84` … `860daa`. | Reading of the copy. | The hash is not recomputed in this document. |
 | Listing and label | `G5` is the text `20 40`. `G53` is the text `1E0`. | Copy after aligning and preparing. | An old value may remain a date or number until it is rewritten with text format. |

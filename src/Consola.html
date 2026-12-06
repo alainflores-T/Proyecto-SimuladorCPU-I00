@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  body { font-family: Roboto, Arial, sans-serif; background: #0B1A2C; color: #E3F2FD; margin: 10px; font-size: 13px; }
+  h1 { font-size: 15px; margin: 0 0 8px; color: #80D8FF; }
+  .fila { display: flex; gap: 6px; margin-bottom: 8px; }
+  button { flex: 1; padding: 8px 4px; border: 0; border-radius: 4px; font-weight: bold; cursor: pointer; }
+  #run { background: #00C853; color: #002B12; } #pausa { background: #FFD600; color: #3A3000; }
+  #step { background: #29B6F6; color: #00243A; } #reset { background: #FF5252; color: #fff; }
+  .caja { background: #10243F; border-radius: 4px; padding: 8px; margin-bottom: 8px; }
+  .k { color: #90A4AE; } #estado { font-size: 14px; font-weight: bold; }
+  #espera { display: none; background: #FF9100; color: #2B1600; padding: 8px; border-radius: 4px; font-weight: bold; margin-bottom: 8px; }
+  #log { font-family: "Roboto Mono", monospace; font-size: 11px; color: #B0BEC5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>Consola de ejecución</h1>
+<div class="fila">
+  <button id="step" onclick="accion('simStep')">STEP</button>
+  <button id="run" onclick="pedirRun()">RUN</button>
+</div>
+<div class="fila">
+  <button id="pausa" onclick="accion('simStop')">PAUSE</button>
+  <button id="reset" onclick="accion('simResetHoja')">RESET</button>
+</div>
+<div id="espera">⌨ IN espera una tecla: use PERIFERICOS o Simulador ▸ Teclear.</div>
+<div class="caja">
+  <div id="estado">—</div>
+  <div><span class="k">PC</span> <span id="pc">—</span> · <span class="k">fase</span> <span id="fase">—</span></div>
+  <div class="k" id="evento"></div>
+</div>
+<div class="caja"><div class="k">Tramos encadenados (cada uno &lt; 30 s):</div><div id="log"></div></div>
+<div class="k">Mientras esta barra esté abierta, RUN (aquí o la casilla del PANEL) sigue solo hasta HLT, ERROR o PAUSE. El retardo es el de PANEL Q3.</div>
+<script>
+  var ocupado = false, tramos = 0;
+  function log(t) { var l = document.getElementById('log'); l.textContent = (new Date().toLocaleTimeString() + ' ' + t + '\n' + l.textContent).slice(0, 4000); }
+  function pinta(r) {
+    if (!r) return;
+    document.getElementById('pc').textContent = r.pc || '—';
+    document.getElementById('fase').textContent = r.fase || '—';
+    document.getElementById('evento').textContent = r.error || r.evento || '';
+    document.getElementById('espera').style.display = r.espera ? 'block' : 'none';
+    var st = r.pedido ? 'RUN en marcha' : (r.fase === 'HALT' ? 'Detenido en HLT' : (r.fase === 'ERROR' ? 'ERROR' : 'En pausa'));
+    if (r.espera && r.pedido) st = 'RUN esperando tecla';
+    document.getElementById('estado').textContent = st;
+  }
+  function latido() {
+    if (ocupado) return;
+    google.script.run.withSuccessHandler(function (r) {
+      pinta(r);
+      if (r && r.pedido && !ocupado) tramo();
+    }).withFailureHandler(function (e) { log('latido: ' + e.message); }).simConsolaLatido();
+  }
+  function tramo() {
+    ocupado = true;
+    google.script.run.withSuccessHandler(function (r) {
+      ocupado = false;
+      if (r.ocupado) { setTimeout(latido, 800); return; }
+      tramos++;
+      log('tramo ' + tramos + ': ' + r.n + ' micro-pasos, ' + r.ms + ' ms' + (r.motivo ? ' (' + r.motivo + ')' : ''));
+      latido();
+    }).withFailureHandler(function (e) { ocupado = false; log('error: ' + e.message); }).simRunTramo();
+  }
+  function pedirRun() {
+    google.script.run.withSuccessHandler(function () { latido(); }).simRun();
+  }
+  function accion(fn) {
+    google.script.run.withSuccessHandler(function () { latido(); }).withFailureHandler(function (e) { log(fn + ': ' + e.message); })[fn]();
+  }
+  setInterval(latido, 1000);
+  latido();
+  window.addEventListener('beforeunload', function () { google.script.run.simConsolaCerrada(); });
+</script>
+</body>
+</html>

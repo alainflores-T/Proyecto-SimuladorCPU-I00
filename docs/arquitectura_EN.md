@@ -91,7 +91,7 @@ flowchart TD
 
 The virtual address has 9 bits. The VPN is bits 8 to 5 and the offset is bits 4 to 0. The physical address is `PFN * 32 + offset`, 8 bits wide. There are 16 pages. Frames 0 to 6 are replaceable. Frame 7 belongs to VPN 15, is always present and cannot be a victim. A fault requested on VPN 15 ends in `ERROR`.
 
-The policy stored with the programs is FIFO: the page with the lowest `orden` (order) leaves. The code can also choose by `uso` (use) if the policy is `LRU`. That policy is not the one of P1, P2 or P3, and it was not measured in the sheet.
+The replacement policy is chosen on the PANEL (cell J47, «Reemplazo») or in the menu Simulador ▸ Política de reemplazo: **FIFO** (the page with the lowest `orden` leaves), **LRU** (the lowest `uso` leaves) or **RELOJ** (Clock, second chance). In RELOJ each page has a reference bit (`Ref`, column D of the table) set to 1 on every access; a hand sweeps the frames: if the page in the frame has `Ref = 1`, the bit is cleared and the hand moves on; the first page with `Ref = 0` is the victim and the hand stops at the next frame. Tested example (case 23 in `Pruebas.gs`): with all frames full, increasing `orden`, VPN 1 the least used and `Ref = 0` only on VPN 2, FIFO evicts VPN 0, LRU evicts VPN 1 and RELOJ evicts VPN 2. This selector has nothing to do with the Clock line of the control bus.
 
 In the measured P3 there were 11 faults, in this VPN order: 0, 2, 5, 9, 14, 3, 7, 11, 0, 12, 4. The first seven fill frames 0 to 6. The next four replace. The only write-back was VPN 9, dirty, when it left frame 3 as VPN 4 came in. The label "Último fallo" (Last fault) stays at the last event. It does not mean the CPU is still faulting: P3 ends in `HLT`.
 
@@ -166,10 +166,10 @@ flowchart TD
   BORRAR["Backspace"] --> COLA
   COLA --> IN["IN AX KBD"]
   IN --> VACIA{"Count is 0"}
-  VACIA -->|yes| CERO["Returns 00H and does not move the head"]
+  VACIA -->|yes| ESPERA["IN waits: PC and register unchanged until a key arrives"]
   VACIA -->|no| BYTE["Delivers the byte and advances the head"]
   BYTE --> AX[AX]
-  CERO --> AX
+  ESPERA --> COLA
   AX --> OUT["OUT LCD AX"]
   OUT --> HUECO{"Cursor less than 8"}
   HUECO -->|yes| LCD["RAM F8-FF and cursor plus 1"]

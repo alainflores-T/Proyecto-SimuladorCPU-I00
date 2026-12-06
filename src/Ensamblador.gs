@@ -152,10 +152,10 @@ function simResolverNumero(token, simbolos, linea, errores, permitirPendiente) {
   if (/^[A-Z_][A-Z0-9_]*$/.test(limpio)) {
     if (simbolos && Object.prototype.hasOwnProperty.call(simbolos, limpio)) return simbolos[limpio];
     if (permitirPendiente) return 0;
-    errores.push("Linea " + linea + ": etiqueta indefinida " + limpio);
+    errores.push("Linea " + linea + ": etiqueta no encontrada '" + limpio + "'");
     return 0;
   }
-  errores.push("Linea " + linea + ": operando invalido " + token);
+  errores.push("Linea " + linea + ": operando invalido '" + String(token).trim() + "'");
   return 0;
 }
 
@@ -174,8 +174,17 @@ function simEmitirInstr(mn, ops, simbolos, linea, errores, pendiente) {
   var op = -1;
   function regDe(tok) {
     var i = simIndiceReg(simLimpiarToken(tok));
-    if (i < 0) errores.push("Linea " + linea + ": se esperaba AX, BX, CX o DX");
+    if (i < 0) errores.push("Linea " + linea + ": registro invalido '" + String(tok || "").trim() + "' (se esperaba AX, BX, CX o DX)");
     return i < 0 ? 0 : i;
+  }
+  // Direcciones: 9 bits. Antes se enmascaraban con & 1FFH sin aviso.
+  function dirDe(tok) {
+    var d = simResolverNumero(tok || "0", simbolos, linea, errores, pendiente);
+    if (d < 0 || d > 0x1FF) {
+      errores.push("Linea " + linea + ": direccion " + simHex(d, 3) + "H fuera de rango (000H-1FFH)");
+      return 0;
+    }
+    return d & 0x1FF;
   }
   if (mn === "NOP" || mn === "HLT") {
     op = SIM_OPCOD[mn];
@@ -185,7 +194,7 @@ function simEmitirInstr(mn, ops, simbolos, linea, errores, pendiente) {
     op = SIM_OPCOD[mn];
   } else if (mn === "JMP" || mn === "JZ" || mn === "JNZ" || mn === "JC") {
     if (ops.length !== 1) errores.push("Linea " + linea + ": " + mn + " pide una direccion");
-    var dirJ = simResolverNumero(ops[0] || "0", simbolos, linea, errores, pendiente) & 0x1FF;
+    var dirJ = dirDe(ops[0]);
     simVentanaES(dirJ, linea, errores);
     reg = 0;
     a8 = (dirJ >> 8) & 1;
@@ -206,7 +215,7 @@ function simEmitirInstr(mn, ops, simbolos, linea, errores, pendiente) {
   } else if (mn === "LD") {
     if (ops.length !== 2) errores.push("Linea " + linea + ": LD reg, [dir]");
     reg = regDe(ops[0] || "");
-    var dirL = simResolverNumero(ops[1] || "0", simbolos, linea, errores, pendiente) & 0x1FF;
+    var dirL = dirDe(ops[1]);
     simVentanaES(dirL, linea, errores);
     a8 = (dirL >> 8) & 1;
     b1 = dirL & 255;
@@ -214,7 +223,7 @@ function simEmitirInstr(mn, ops, simbolos, linea, errores, pendiente) {
   } else if (mn === "ST") {
     if (ops.length !== 2) errores.push("Linea " + linea + ": ST [dir], reg");
     reg = regDe(ops[1] || "");
-    var dirS = simResolverNumero(ops[0] || "0", simbolos, linea, errores, pendiente) & 0x1FF;
+    var dirS = dirDe(ops[0]);
     simVentanaES(dirS, linea, errores);
     a8 = (dirS >> 8) & 1;
     b1 = dirS & 255;
@@ -228,12 +237,12 @@ function simEmitirInstr(mn, ops, simbolos, linea, errores, pendiente) {
       op = SIM_OPCOD[mn + "_R"];
     } else {
       var imm = simResolverNumero(ops[1] || "0", simbolos, linea, errores, pendiente);
-      if (imm < 0 || imm > 255) errores.push("Linea " + linea + ": inmediato fuera de 00H-FFH");
+      if (imm < 0 || imm > 255) errores.push("Linea " + linea + ": inmediato " + (imm >= 0 ? simHex(imm, 2) + "H (" + imm + ")" : imm) + " fuera de rango (00H-FFH)");
       b1 = imm & 255;
       op = SIM_OPCOD[mn + "_I"];
     }
   } else if (mn) {
-    errores.push("Linea " + linea + ": mnemonico desconocido " + mn);
+    errores.push("Linea " + linea + ": mnemonico desconocido '" + mn + "'");
     return null;
   } else return null;
   if (op < 0) return null;

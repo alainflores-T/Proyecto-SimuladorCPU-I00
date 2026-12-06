@@ -154,7 +154,17 @@ function simTextoDec(d) {
 }
 
 function simAccesoOFallo(e, va, escritura, tipo, reanudar) {
-  va = va & 0x1FF;
+  // Alerta de límites (2.7.3): el espacio virtual es 000H-1FFH (9 bits).
+  // Con la ISA de 9 bits no se llega aquí; sí con un MAR inyectado o un
+  // _ESTADO alterado. Antes se enmascaraba en silencio.
+  var vaNum = Number(va);
+  if (!(vaNum >= 0 && vaNum <= 0x1FF)) {
+    e.error = "VA fuera de rango: " + simHex(vaNum > 0 ? vaNum : 0, 3) + "H > 1FFH (espacio virtual de 512 B). CPU detenida.";
+    e.faseError = 1;
+    e.ultimaVA = vaNum;
+    return null;
+  }
+  va = vaNum & 0x1FF;
   if ((va >> 5) === 15 && tipo !== "IO") {
     e.error = "Acceso de CPU a la ventana de E/S (VPN 15). Use IN u OUT.";
     e.faseError = 1;
@@ -162,6 +172,12 @@ function simAccesoOFallo(e, va, escritura, tipo, reanudar) {
   }
   var t = simTraducir(e, va);
   if (t.fallo) return simIniciarFallo(e, va, reanudar, escritura, tipo);
+  if (!(t.pa >= 0 && t.pa <= 0xFF)) {
+    e.error = "PA fuera de rango: " + simHex(t.pa > 0 ? t.pa : 0, 3) + "H > FFH (RAM física de 256 B). VA " + simHex(va, 3) + "H, VPN " + t.vpn + " apunta al marco " + t.pfn + ". CPU detenida.";
+    e.faseError = 1;
+    e.ultimaVA = va;
+    return null;
+  }
   e.ultimaVA = va;
   e.ultimaPA = t.pa;
   return t;
@@ -242,7 +258,8 @@ function simConstruirDec(e) {
 function simPasoDECODE(e) {
   var dec = simConstruirDec(e);
   if (!dec) {
-    e.error = "Opcode desconocido";
+    var b0 = (Number(e.ir) >> 8) & 255;
+    e.error = "Opcode desconocido " + (b0 >> 3) + " (byte " + simHex(b0, 2) + "H) en VA " + simHex((Number(e.pc) - 2) & 0x1FF, 3) + "H. La ISA define 0-23. CPU detenida.";
     e.faseError = 1;
     return "ERROR";
   }
@@ -410,8 +427,22 @@ function simExIN(e) {
   }
   var vacia = e.kbdCount <= 0;
   var pa = 0xF0 + (e.kbdHead & 7);
-  var byte = vacia ? 0 : (e.ram[pa] & 255);
   var dest = simNombreReg(d.reg);
+  if (vacia) {
+    // #94: cola vacía = estado de espera. No se escribe 00H ni avanza el PC;
+    // la CPU se queda en EX (sub 2) hasta que haya una tecla en KBD.
+    e.espera = 1;
+    e.ultimaVA = e.mar & 0x1FF;
+    e.ultimaPA = pa;
+    simPoner(e, { IO: 1, En_MAR: 1 });
+    if (!simEmitir(e, "dirExt", [{ nombre: "MAR", valor: pa }])) return "ERROR";
+    e.evento = "IN espera tecla: cola KBD vacía (" + dest + " sin cambios)";
+    e.banner = "ESPERANDO TECLA";
+    return "EX";
+  }
+  e.espera = 0;
+  if (e.banner === "ESPERANDO TECLA") e.banner = "";
+  var byte = e.ram[pa] & 255;
   e.ultimaVA = e.mar & 0x1FF;
   e.ultimaPA = pa;
   e.cacheNota = "BYPASS";
@@ -421,17 +452,15 @@ function simExIN(e) {
   if (!simEmitir(e, "dirExt", [{ nombre: "MAR", valor: pa }])) return "ERROR";
   if (!simEmitir(e, "datExt", [{ nombre: "KBD", valor: byte }])) return "ERROR";
   if (!simEmitir(e, "datInt", [{ nombre: "KBD", valor: byte }])) return "ERROR";
-  if (!vacia) {
-    e.ram[pa] = 0;
-    e.kbdHead = (e.kbdHead + 1) & 7;
-    e.kbdCount--;
-  }
+  e.ram[pa] = 0;
+  e.kbdHead = (e.kbdHead + 1) & 7;
+  e.kbdCount--;
   simCargarBuf(e, dest);
   simCargarBuf(e, "MDR");
   e.mdr = byte & 255;
   simEscribirReg(e, d.reg, byte);
   simMarcarAcceso(e, 15, false);
-  e.evento = vacia ? "IN cola vacia 00H" : "IN " + dest;
+  e.evento = "IN " + dest;
   return "F1";
 }
 
@@ -601,6 +630,10 @@ function simCorrer(e, opts) {
     }
     if (e.stop && e.fase !== "STOP") break;
     if (e.fase === "HALT" || e.fase === "ERROR") break;
+    if (simEsperandoTecla(e)) {
+      e.evento = "ESPERA_TECLA";
+      break;
+    }
     simMicroPaso(e);
     n++;
     if (opts.cada) opts.cada(e, n);
@@ -611,6 +644,11 @@ function simCorrer(e, opts) {
     if (!e.evento) e.evento = "TOPE_PASOS";
   }
   return e;
+}
+
+// IN pendiente y la cola sigue vacía: no tiene sentido dar otro micro-paso.
+function simEsperandoTecla(e) {
+  return e.espera && e.fase === "EX" && e.kbdCount <= 0 ? true : false;
 }
 
 function simReset(e) {

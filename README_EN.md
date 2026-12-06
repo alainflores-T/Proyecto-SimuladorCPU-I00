@@ -115,7 +115,7 @@ flowchart TD
 
 A virtual address is 9 bits wide. The VPN is bits 8 through 5 and the offset is bits 4 through 0. The physical address is `PFN * 32 + offset` (8 bits). There are 16 virtual pages. Frames 0 through 6 can be replaced. Frame 7 belongs to VPN 15, is always present and cannot be a victim. A fault requested on VPN 15 ends in `ERROR`.
 
-The policy stored with the programs is FIFO: the page with the smallest `orden` is evicted. The code can also choose by `uso` when the policy is `LRU`. That policy is not the one used by P1, P2 or P3, and it was not measured on the sheet.
+The replacement policy is chosen on the PANEL (cell J47, «Reemplazo») or in the menu Simulador ▸ Política de reemplazo: **FIFO** (the page with the lowest `orden` leaves), **LRU** (the lowest `uso` leaves) or **RELOJ** (Clock, second chance). In RELOJ each page has a reference bit (`Ref`, column D of the table) set to 1 on every access; a hand sweeps the frames: if the page in the frame has `Ref = 1`, the bit is cleared and the hand moves on; the first page with `Ref = 0` is the victim and the hand stops at the next frame. Tested example (case 23 in `Pruebas.gs`): with all frames full, increasing `orden`, VPN 1 the least used and `Ref = 0` only on VPN 2, FIFO evicts VPN 0, LRU evicts VPN 1 and RELOJ evicts VPN 2. This selector has nothing to do with the Clock line of the control bus.
 
 The measured P3 run had 11 faults, in this VPN order: 0, 2, 5, 9, 14, 3, 7, 11, 0, 12, 4. The first seven fill frames 0 through 6. The next four replace. The only write-back was dirty VPN 9 leaving frame 3 when VPN 4 came in. The "Last fault" label stays on the last event. It does not mean the CPU is still faulting: P3 ends in `HLT`.
 
@@ -192,7 +192,7 @@ flowchart LR
 
 ## 6. I/O peripherals
 
-The keyboard queue is a circular 8-byte buffer at `F0`–`F7`, with head, tail and count. Backspace moves the tail back and writes 0 to that byte. `IN reg, [KBD]` reads the head. If the count is 0, the destination register receives `00` and the head does not move: it does not wait for a key. `OUT [LCD], reg` writes at `F8` plus the cursor, up to 8 characters. A ninth `OUT` does not advance. Neither path goes through L1 or L2.
+The keyboard queue is a circular 8-byte buffer at `F0`–`F7`, with head, tail and count. Backspace moves the tail back and writes 0 to that byte. `IN reg, [KBD]` reads the head. If the count is 0, `IN` **waits**: the CPU stays in EX, PC and the destination register do not change, banner B4 says «ESPERANDO TECLA» and the Execution console shows the notice. As soon as a key is typed on PERIFERICOS (or with Simulador ▸ Teclear), the next micro-step consumes it and continues; Run carries on by itself. PAUSE keeps the pending IN and RESET cancels it. `OUT [LCD], reg` writes at `F8` plus the cursor, up to 8 characters. A ninth `OUT` does not advance. Neither path goes through L1 or L2.
 
 The PERIFERICOS sheet has QWERTY, Space and Backspace rows. Each key is a cell. A ninth key does not enter.
 
@@ -206,10 +206,10 @@ flowchart TD
   BORRAR["Backspace"] --> COLA
   COLA --> IN["IN AX KBD"]
   IN --> VACIA{"Count is 0"}
-  VACIA -->|yes| CERO["Returns 00H and does not move the head"]
+  VACIA -->|yes| ESPERA["IN waits: PC and register unchanged until a key arrives"]
   VACIA -->|no| BYTE["Delivers the byte and advances the head"]
   BYTE --> AX[AX]
-  CERO --> AX
+  ESPERA --> COLA
   AX --> OUT["OUT LCD AX"]
   OUT --> HUECO{"Cursor less than 8"}
   HUECO -->|yes| LCD["RAM F8-FF and cursor plus 1"]
@@ -283,25 +283,28 @@ No web app is required. The manifest has only these two scopes:
 
 ### Files in the copy's project
 
-Paste these ten files into the copy's Apps Script project, using the same names:
+Paste these thirteen files into the copy's Apps Script project, using the same names:
 
 | File | Role |
 | --- | --- |
 | `Estado.gs` | Single image: registers, RAM, swap, table, cache, trace. |
 | `Cache.gs` | L1I, L1D and L2. |
-| `Memoria.gs` | Translation, FIFO and page faults. |
+| `Memoria.gs` | Translation, FIFO / LRU / RELOJ (Clock) and page fault. |
 | `ES.gs` | 8-byte queue and 8-byte LCD. |
 | `CPU.gs` | One micro-step per call. |
 | `Ensamblador.gs` | P1, P2 and P3 catalog, plus the assembler. |
-| `Main.gs` | Menu, panel, keyboard and dialog. |
+| `Interfaz.gs` | PANEL v3d: animated buses, tri-state taps, micro-word and alerts. |
+| `Editor.gs` | CRUD editor on the PROGRAMAS sheet, catalog, and LOAD of the editor text. |
+| `Main.gs` | Menu, controls, keyboard and dialog. |
 | `Pruebas.gs` | Twenty test cases. |
 | `Laboratorio.html` | Auxiliary dialog. |
+| `Consola.html` | «Consola de ejecución» sidebar: chains the Run sections. |
 | `appsscript.json` | Time zone `America/La_Paz` and the two scopes above. |
 
 ### First-time setup
 
 1. Open Extensions, Apps Script, on the copy. Do not use an original spreadsheet's project.
-2. Replace or create the ten files. Save.
+2. Replace or create the thirteen files. Save.
 3. In the editor choose `simPrepararEstaCopia` and click Run. Accept the spreadsheet consent and, if it appears, the container-UI consent.
 4. If the Programas editor does not match the program already in the CPU, run `simAlinearEditorAlEstado`. Do not use Load for that.
 5. Reload the spreadsheet. The Simulador menu appears when it opens.
@@ -316,23 +319,29 @@ The interface is the [linked spreadsheet](https://docs.google.com/spreadsheets/d
 | Control | Effect |
 | --- | --- |
 | STEP | One micro-step. Not a full instruction. |
-| RUN | Several micro-steps, in batches, until `HLT`, `ERROR`, pause or the time cap. |
-| LOAD | Loads the demo chosen in Cargar. Replaces the CPU image and copies that demo into the editor and the listing. |
-| PAUSE | Sets the pause flag on the sheet. Sheet Stop during a long Run was not validated. |
+| RUN | Runs until `HLT`, `ERROR` or PAUSE. Each Apps Script execution lasts at most 30 s, so Run advances in 25 s sections that resume from `_ESTADO`. With the **Execution console** open, sections are chained automatically and RUN does not need to be clicked again. |
+| LOAD | Assembles and loads **exactly the text in the editor** (PROGRAMAS sheet, B7:B66), even if it is not saved. If there are errors, they are marked in column C and the CPU is not touched. |
+| PAUSE | Stops Run after the current micro-step and breaks the chain of sections. Registers, PC, phase and memory are kept; STEP or RUN continue from there. |
 | RESET | Returns to F1 with PC 0 and keeps the program and swap. |
-| Cargar | Only selects P1, P2 or P3. Nothing is loaded until LOAD. |
+| Programa (N3) | Lists the catalog IDs (P1, P2, P3 and saved ones). Opens the chosen program **in the editor**; the CPU is not loaded until LOAD. |
 | En CPU | Shows the program stored in `_ESTADO`. |
-| DELAY | HTML dialog pause, in milliseconds. |
+| DELAY (Q3) | Delay in ms (50–5000). At 50 ms, STEP does not animate and RUN goes in batches of 20; at 1000 ms, each micro-step is animated in 2 frames of 333 ms. |
 
-The menu repeats Step, Run, Stop, Reset, Cargar selector, Align editor to the program in the CPU, Assemble, Load editor, Type, Clear queue, Edit memory, Run in-memory tests and Visual lab.
+The menu repeats Step, Run, Stop, Reset, Type, Clear queue, Edit memory, Run in-memory tests and Visual lab. The **Programas (editor)** submenu has Open, New, Save, Delete…, Assemble, Assemble and load (LOAD), Restore examples P1-P3 and Align editor. The **Alertas (demostración)** submenu fires the unknown-opcode, VA-out-of-range and PA-out-of-range alerts.
 
-**Load editor** assembles whatever is written in Programas and puts it in swap. That is not the same as LOAD of a catalog demo.
+### Execution console (continuous Run)
+
+Menu Simulador ▸ **Run continuo (Consola de ejecución)** opens a sidebar with STEP, RUN, PAUSE and RESET. While it is open, RUN (in the sidebar or the PANEL checkbox) chains 25 s sections until `HLT`, `ERROR` or PAUSE; banner B4 shows progress (`RUN continuo · N micro-pasos · PC · fase`). It uses no installable triggers and no new scopes: the sidebar calls the server section by section. Without the console, the RUN checkbox runs one section and, if the program has not finished, the banner says to open the console or click RUN again.
+
+STEP reads `_ESTADO` with a single read and only rewrites the blocks that changed (RAM, swap, page table, cache and the new trace rows).
+
+P1, P2 and P3 are **source code opened in the editor**: they are not injected behind the scenes. LOAD always assembles what is visible in the editor. On the PROGRAMAS sheet, checkboxes I7:I14 (ABRIR, NUEVO, GUARDAR, BORRAR, ENSAMBLAR, ENSAMBLAR Y CARGAR, RESTAURAR, PANEL) do the same as the submenu; BORRAR and RESTAURAR need a second click within 15 s.
 
 ### How to load a catalog program
 
-1. On the panel, choose P1, P2 or P3 in Cargar.
-2. Click LOAD. That replaces the CPU image and aligns the editor and the listing.
-3. For P2, open PERIFERICOS and type `HOLA` **before** Run.
+1. On the panel, choose P1, P2 or P3 in Programa (N3). The code opens in the PROGRAMAS editor; you can change it.
+2. Click LOAD. It assembles the editor text, replaces the CPU image and leaves PC at 000H.
+3. For P2 there is no need to type first: with RUN, the program waits at each `IN` and the LCD updates as you type on PERIFERICOS.
 4. Click STEP (one micro-step) or RUN (until `HLT`).
 5. Read registers, flags, TRACE, HIT/MISS and, when it applies, the queue and the LCD.
 
@@ -340,7 +349,7 @@ The menu repeats Step, Run, Stop, Reset, Cargar selector, Align editor to the pr
 
 ## 10. Catalog programs
 
-The three demos live in `simCatalogo()` in `src/Ensamblador.gs`. LOAD copies that text into the editor, assembles it into swap and leaves PC at the first instruction. Figures were read from the copy after Load and Run, and kept after `9ab18d4` for P3. Twenty local tests and the same twenty on Google: 0 failures.
+The three demos live in `simCatalogo()` in `src/Ensamblador.gs` and on the CATALOGO sheet. Choosing one opens it in the editor; LOAD assembles the editor text into swap and leaves PC at the first instruction. Figures were read from the copy after Load and Run, and kept after `9ab18d4` for P3. Twenty local tests and the same twenty on Google: 0 failures.
 
 ### P1. Arithmetic AX BX CX DX
 
@@ -373,7 +382,7 @@ HLT
 
 ### P2. Keyboard to LCD echo
 
-Copies eight bytes from the keyboard to the LCD. An empty queue does not wait: it returns `00` and does not move the head. That is why `HOLA` is typed on PERIFERICOS **before** Run.
+Copies eight bytes from the keyboard to the LCD. With an empty queue, each `IN` waits for a key (#94): you can click RUN first and type on PERIFERICOS afterwards, and the LCD fills up. Keys can also be queued beforehand, as in the figures below.
 
 ```
 MOV CX, 08H
@@ -394,9 +403,10 @@ If H, O, L and A are pressed first, the queue shows 72, 79, 76 and 65 (those let
 | Round | IN reads | OUT writes on the LCD |
 | --- | --- | --- |
 | 1 to 4 | 48H, 4FH, 4CH, 41H (H O L A) | `48 4F 4C 41` |
-| 5 to 8 | `00` (empty queue, head does not move) | four zeros |
+| 5 | empty queue: `IN` waits («ESPERANDO TECLA»), PC and AX unchanged | nothing yet |
+| 5 to 8 (after typing `1234`) | 31H, 32H, 33H, 34H | `31 32 33 34` |
 
-At the end the queue is empty and the LCD is `48 4F 4C 41 00 00 00 00`. A ninth character would not have entered the queue or the LCD. Backspace, if used before Run, removes the last key that has not been read yet.
+At the end the queue is empty and the LCD is `48 4F 4C 41 31 32 33 34` (`HOLA1234`). A ninth character would not have entered the queue or the LCD. Backspace, if used before Run, removes the last key that has not been read yet.
 
 ### P3. Scattered accesses
 

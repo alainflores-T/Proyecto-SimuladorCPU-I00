@@ -10,7 +10,7 @@ Figures read in the copy after Load and Run, and preserved after `9ab18d4` in th
 
 ## P2
 
-`MOV CX, 08H` and eight rounds of `IN` / `OUT` / `DEC` / `JNZ`. `HOLA` must be queued before Run. The queue shows 72, 79, 76 and 65, which are H, O, L and A. After the Run the queue is empty and the LCD reads `48 4F 4C 41 00 00 00 00`. The four extra reads, because the loop asks for eight bytes and there were only four, return `00` without waiting and without moving the head. Backspace, used before the queue is consumed, removes the last key.
+`MOV CX, 08H` and eight rounds of `IN` / `OUT` / `DEC` / `JNZ`. `HOLA` can be queued before Run or typed during Run: each `IN` with an empty queue waits for the key. The queue shows 72, 79, 76 and 65, which are H, O, L and A. After the Run the queue is empty and the LCD reads `48 4F 4C 41 00 00 00 00`. If there were only four keys, the fifth `IN` waits (phase EX, banner «ESPERANDO TECLA») until the other four are typed; with `1234` the LCD ends as `HOLA1234`. Backspace, used before the queue is consumed, removes the last key.
 
 ## P3
 

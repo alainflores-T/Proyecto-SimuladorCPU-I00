@@ -115,7 +115,10 @@ function simEstadoInicial() {
     ultimaPA: "",
     pasos: 0,
     reclasificar: "",
-    faseError: 0
+    faseError: 0,
+    runInfo: "",
+    espera: 0,
+    manecilla: 0
   };
 }
 
@@ -377,7 +380,10 @@ function simTextoContinuacion(e) {
     registroFallos: e.registroFallos || [],
     visSeq: e.visSeq || 0,
     visGen: e.visGen || 0,
-    recs: e.recs || []
+    recs: e.recs || [],
+    runInfo: e.runInfo || "",
+    espera: e.espera ? 1 : 0,
+    manecilla: Number(e.manecilla) || 0
   });
 }
 
@@ -394,6 +400,9 @@ function simLeerContinuacion(e, valor) {
   if (typeof obj.visSeq === "number") e.visSeq = obj.visSeq;
   if (typeof obj.visGen === "number") e.visGen = obj.visGen;
   if (obj.recs && typeof obj.recs.length === "number") e.recs = obj.recs;
+  if (typeof obj.runInfo === "string") e.runInfo = obj.runInfo;
+  if (typeof obj.espera === "number") e.espera = obj.espera ? 1 : 0;
+  if (typeof obj.manecilla === "number") e.manecilla = obj.manecilla;
 }
 
 function simRutaPaso_(etiqueta, e) {

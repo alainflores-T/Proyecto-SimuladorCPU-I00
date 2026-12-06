@@ -1,9 +1,11 @@
 // Main.gs — menú, Step/Run/Stop/Reset y preparación de la copia.
-// onOpen solo crea el menú. No hay disparadores instalables,
-// ni UrlFetch, ni Drive, ni web app.
+// v3: el PANEL lo dibuja Interfaz.gs (buses animados). El motor no cambia.
+// onOpen solo crea el menú. No hay disparadores instalables
+// (las casillas no llaman a getUi: confirmación en la hoja).
+// Ni UrlFetch, ni Drive, ni web app.
 // Toda escritura exige la hoja copia y el script copia.
-// Antes de pegar estos 8 archivos en el proyecto nuevo, borrar
-// SOLO en esa copia los 29 .gs heredados. No ejecutarlos.
+// Proyecto: Estado, Cache, Memoria, ES, CPU, Ensamblador, Interfaz,
+// Main, Pruebas (.gs) y Laboratorio.html. Ver INSTALAR.md.
 
 var SIM_VIEJOS = [
   "Config", "CPU", "Util", "Decoder", "ALU", "Registros", "Buses", "Microcodigo",
@@ -23,19 +25,53 @@ function simLibro_() {
   return ss;
 }
 
-function simHoja_(ss, nombre) {
-  var exacta = ss.getSheetByName(nombre);
-  if (exacta) return exacta;
-  var todas = ss.getSheets();
+function simNombreIgual_(a, b) {
+  return String(a || "").toLowerCase() === String(b || "").toLowerCase();
+}
+
+// getSheetByName es insensible a mayúsculas; getName() no lo es.
+// Por eso onEdit no debe comparar con === "PROGRAMAS": si la pestaña
+// se llama "Programas", el menú funciona y las casillas no.
+function simBuscarHoja_(ss, nombre) {
+  if (!ss || !nombre) return null;
+  var hoja = ss.getSheetByName(nombre);
+  if (hoja) return hoja;
+  var todas = ss.getSheets ? ss.getSheets() : [];
   var i;
   for (i = 0; i < todas.length; i++) {
-    var actual = String(todas[i].getName());
-    if (actual.toLowerCase() === String(nombre).toLowerCase()) {
-      if (actual !== nombre) todas[i].setName(nombre);
-      return todas[i];
-    }
+    if (simNombreIgual_(todas[i].getName(), nombre)) return todas[i];
   }
-  return ss.insertSheet(nombre);
+  return null;
+}
+
+function simRenombrarHoja_(hoja, nombre) {
+  if (!hoja || hoja.getName() === nombre) return hoja;
+  // Sheets no acepta un cambio solo de mayúsculas en un paso.
+  try {
+    hoja.setName(nombre + "\u00b7tmp");
+    hoja.setName(nombre);
+  } catch (err) {
+    try { hoja.setName(nombre); } catch (err2) {}
+  }
+  return hoja;
+}
+
+function simHoja_(ss, nombre) {
+  var hoja = simBuscarHoja_(ss, nombre);
+  if (!hoja) return ss.insertSheet(nombre);
+  if (hoja.getName() !== nombre) simRenombrarHoja_(hoja, nombre);
+  return hoja;
+}
+
+// Casillas: e.value puede ser true, "TRUE" o "VERDADERO" (hoja en español).
+function simCasillaMarcada_(valor, rango) {
+  if (valor === true || valor === 1) return true;
+  var s = String(valor === null || typeof valor === "undefined" ? "" : valor).toUpperCase();
+  if (s === "TRUE" || s === "VERDADERO" || s === "1") return true;
+  if ((valor === "" || valor === null || typeof valor === "undefined") && rango && rango.getValue) {
+    try { return simCasillaMarcada_(rango.getValue(), null); } catch (err) {}
+  }
+  return false;
 }
 
 function simMedirMatriz_(matriz) {
@@ -85,21 +121,31 @@ function simLeerStop_(ss) {
 function simEscribirEstado_(ss, e) {
   var hoja = simHoja_(ss, "_ESTADO");
   var bloques = simExportar(e);
+  var previo = e.__previo || null;
   var esc = [];
   var i;
   for (i = 0; i < bloques.escalares.length; i++) esc.push([bloques.escalares[i][1]]);
-  hoja.getRange(1, 1).setValue(SIM_MAGIA);
-  hoja.getRange(simFilaEscalar("bits"), 2).setNumberFormat("@");
+  if (!previo) {
+    hoja.getRange(1, 1).setValue(SIM_MAGIA);
+    hoja.getRange(simFilaEscalar("bits"), 2).setNumberFormat("@");
+  }
   simPegar_(hoja, SIM_FILA_ESC, 2, esc);
-  simPegar_(hoja, SIM_FILA_RAM, 1, bloques.ram);
-  simPegar_(hoja, SIM_FILA_SWAP, 1, bloques.swap);
-  simPegar_(hoja, SIM_FILA_PAG, 1, bloques.paginas);
-  simPegar_(hoja, SIM_FILA_CACHE, 1, bloques.cache);
+  var ahora = simHuellaBloques_(e);
+  if (!previo || previo.ram !== ahora.ram) simPegar_(hoja, SIM_FILA_RAM, 1, bloques.ram);
+  if (!previo || previo.swap !== ahora.swap) simPegar_(hoja, SIM_FILA_SWAP, 1, bloques.swap);
+  if (!previo || previo.paginas !== ahora.paginas) simPegar_(hoja, SIM_FILA_PAG, 1, bloques.paginas);
+  if (!previo || previo.cache !== ahora.cache) simPegar_(hoja, SIM_FILA_CACHE, 1, bloques.cache);
   var nTraza = e.trace.length;
   if (nTraza > SIM_TRAZA_MAX) nTraza = SIM_TRAZA_MAX;
-  if (nTraza) simPegar_(hoja, SIM_FILA_TRAZA, 1, bloques.traza.slice(0, nTraza));
-  if (nTraza < SIM_TRAZA_MAX) {
-    hoja.getRange(SIM_FILA_TRAZA + nTraza, 1, SIM_TRAZA_MAX - nTraza, 19).clearContent();
+  // Traza: solo desde la primera fila distinta (al correr suele ser la última).
+  var desde = 0;
+  if (previo) {
+    while (desde < nTraza && desde < previo.traza.length && previo.traza[desde] === ahora.traza[desde]) desde++;
+  }
+  if (nTraza > desde) simPegar_(hoja, SIM_FILA_TRAZA + desde, 1, bloques.traza.slice(desde, nTraza));
+  var nPrevio = previo ? previo.traza.length : SIM_TRAZA_MAX;
+  if (nTraza < nPrevio) {
+    hoja.getRange(SIM_FILA_TRAZA + nTraza, 1, nPrevio - nTraza, 19).clearContent();
   }
   var vista = simVistaFilas(e);
   var izq = [];
@@ -109,9 +155,11 @@ function simEscribirEstado_(ss, e) {
     if (iVista < 16) izq.push(vista[iVista]);
     else der.push(vista[iVista]);
   }
-  hoja.getRange(SIM_FILA_VISTA, 6, 16, 1).setNumberFormat("@");
-  if (der.length) hoja.getRange(SIM_FILA_VISTA, 8, der.length, 1).setNumberFormat("@");
-  hoja.getRange(SIM_FILA_BITS, 1, 1, SIM_SENALES.length).setNumberFormat("@");
+  if (!previo) {
+    hoja.getRange(SIM_FILA_VISTA, 6, 16, 1).setNumberFormat("@");
+    if (der.length) hoja.getRange(SIM_FILA_VISTA, 8, der.length, 1).setNumberFormat("@");
+    hoja.getRange(SIM_FILA_BITS, 1, 1, SIM_SENALES.length).setNumberFormat("@");
+  }
   simPegar_(hoja, SIM_FILA_VISTA, 5, izq);
   if (der.length) simPegar_(hoja, SIM_FILA_VISTA, 7, der);
   var bits = String(e.bits || "");
@@ -122,6 +170,11 @@ function simEscribirEstado_(ss, e) {
   for (iVista = 0; iVista < 8; iVista++) lcd.push(simGlifo(e.ram[0xF8 + iVista]));
   simPegar_(hoja, 76, 1, [lcd]);
   simEscribirRecientes_(hoja, e);
+  e.__previo = ahora;
+  if (typeof simV3PintarVivo === "function") {
+    try { simV3PintarVivo(ss, e); }
+    catch (errVista) { if (typeof console !== "undefined") console.log("Vista v3: " + errVista); }
+  }
 }
 
 function simEscribirRecientes_(hoja, e) {
@@ -137,30 +190,71 @@ function simEscribirRecientes_(hoja, e) {
   simPegar_(hoja, SIM_FILA_LOG, 1, filas);
 }
 
+// Una sola lectura de _ESTADO (filas 1-349, columnas A-AF) en lugar de seis.
+// Se guarda la imagen exportada para que simEscribirEstado_ solo reescriba
+// los bloques que cambiaron (#91: Step más rápido).
+var SIM_LECTURA_FILAS = SIM_FILA_TRAZA + SIM_TRAZA_MAX - 1;
+var SIM_LECTURA_COLS = 32;
+
+function simTrozo_(vals, fila, col, nFilas, nCols) {
+  var out = [];
+  var r;
+  for (r = 0; r < nFilas; r++) {
+    var src = vals[fila - 1 + r] || [];
+    var f = [];
+    var c;
+    for (c = 0; c < nCols; c++) {
+      var v = src[col - 1 + c];
+      f.push(typeof v === "undefined" ? "" : v);
+    }
+    out.push(f);
+  }
+  return out;
+}
+
 function simLeerEstado_(ss) {
   var hoja = ss.getSheetByName("_ESTADO");
-  if (!hoja || String(hoja.getRange(1, 1).getValue()) !== SIM_MAGIA) {
+  if (!hoja) throw new Error("Falta preparar la copia. Use el menú Simulador > Preparar esta copia.");
+  var cols = SIM_LECTURA_COLS;
+  if (hoja.getMaxColumns && hoja.getMaxColumns() < cols) cols = hoja.getMaxColumns();
+  var vals = hoja.getRange(1, 1, SIM_LECTURA_FILAS, cols).getValues();
+  if (String(vals[0][0]) !== SIM_MAGIA) {
     throw new Error("Falta preparar la copia. Use el menú Simulador > Preparar esta copia.");
   }
   var e = simEstadoInicial();
-  var escVals = hoja.getRange(SIM_FILA_ESC, 1, SIM_ESCALARES.length, 2).getValues();
+  var escVals = simTrozo_(vals, SIM_FILA_ESC, 1, SIM_ESCALARES.length, 2);
   var escalares = [];
   var i;
   for (i = 0; i < escVals.length; i++) escalares.push([String(escVals[i][0] || SIM_ESCALARES[i]), escVals[i][1]]);
   simImportar(e, {
     escalares: escalares,
-    ram: hoja.getRange(SIM_FILA_RAM, 1, 16, 16).getValues(),
-    swap: hoja.getRange(SIM_FILA_SWAP, 1, 16, 32).getValues(),
-    paginas: hoja.getRange(SIM_FILA_PAG, 1, 16, 7).getValues(),
-    cache: hoja.getRange(SIM_FILA_CACHE, 1, 6, 12).getValues(),
-    traza: hoja.getRange(SIM_FILA_TRAZA, 1, SIM_TRAZA_MAX, 19).getValues()
+    ram: simTrozo_(vals, SIM_FILA_RAM, 1, 16, 16),
+    swap: simTrozo_(vals, SIM_FILA_SWAP, 1, 16, 32),
+    paginas: simTrozo_(vals, SIM_FILA_PAG, 1, 16, 7),
+    cache: simTrozo_(vals, SIM_FILA_CACHE, 1, 6, 12),
+    traza: simTrozo_(vals, SIM_FILA_TRAZA, 1, SIM_TRAZA_MAX, 19)
   });
+  e.__previo = simHuellaBloques_(e);
   return e;
 }
 
-function simConCandado_(fn) {
+function simHuellaBloques_(e) {
+  var b = simExportar(e);
+  var traza = [];
+  var i;
+  for (i = 0; i < e.trace.length && i < SIM_TRAZA_MAX; i++) traza.push(JSON.stringify(b.traza[i]));
+  return {
+    ram: JSON.stringify(b.ram),
+    swap: JSON.stringify(b.swap),
+    paginas: JSON.stringify(b.paginas),
+    cache: JSON.stringify(b.cache),
+    traza: traza
+  };
+}
+
+function simConCandado_(fn, esperaMs) {
   var lock = LockService.getDocumentLock();
-  if (!lock.tryLock(1500)) throw new Error("Candado ocupado. Reintente Step o Run.");
+  if (!lock.tryLock(esperaMs || 1500)) throw new Error("Candado ocupado. Reintente Step o Run.");
   try { return fn(); }
   finally { lock.releaseLock(); }
 }
@@ -206,17 +300,16 @@ function simPrepararEstaCopia() {
   var estado = simHoja_(ss, "_ESTADO");
   var ya = String(estado.getRange(1, 1).getValue()) === SIM_MAGIA;
   simPintarEstado_(estado, ya);
-  simPintarPanel_(ss);
-  simPintarProgramas_(ss);
-  simBotonesPrograma_(ss.getSheetByName("PROGRAMAS"));
+  simEdPreparar_(ss);
   simPintarPerifericos_(ss);
   simPintarTraza_(ss);
+  simPintarPanel_(ss);
   var ocultar = ["CPU", "BUSES", "CACHE", "MEMORIA", "ES"];
   var i;
   for (i = 0; i < ocultar.length; i++) simOcultarSiExiste_(ss, ocultar[i]);
-  var orden = ["PANEL", "PROGRAMAS", "PERIFERICOS", "TRACE"];
+  var orden = ["PANEL", "PROGRAMAS", "PERIFERICOS", "TRACE", "CATALOGO"];
   for (i = 0; i < orden.length; i++) {
-    var h = ss.getSheetByName(orden[i]);
+    var h = simHoja_(ss, orden[i]);
     if (h) {
       ss.setActiveSheet(h);
       ss.moveActiveSheet(i + 1);
@@ -224,6 +317,11 @@ function simPrepararEstaCopia() {
   }
   estado.hideSheet();
   simRepararBinarios_(ss);
+  if (String(estado.getRange(1, 1).getValue()) === SIM_MAGIA) {
+    var estadoActual = simLeerEstado_(ss);
+    simV3EscribirMnemos_(ss, estadoActual);
+    simV3PintarVivo(ss, estadoActual);
+  }
   ss.setActiveSheet(ss.getSheetByName("PANEL"));
   return ya ? "Presentación recuperada. El estado existente se conservó." : "Copia preparada con el estado inicial.";
 }
@@ -254,10 +352,11 @@ function simCheck_(hoja, fila, texto) {
   return celda;
 }
 
+// ID de programa del catálogo (P1-P3 o uno creado en el editor).
 function simIdPrograma_(valor) {
-  var id = String(valor || "").trim().toUpperCase();
-  if (id === "P1" || id === "P2" || id === "P3") return id;
-  return "";
+  var id = String(valor === null || typeof valor === "undefined" ? "" : valor).trim().toUpperCase();
+  if (id === "TRUE" || id === "FALSE") return "";
+  return /^[A-Z][A-Z0-9_]{0,11}$/.test(id) ? id : "";
 }
 
 function simRefUnidos_(fila, desdeCol, n, conEspacio) {
@@ -304,50 +403,40 @@ function simUnir_(hoja, fila, col, nFilas, nCols) {
 }
 
 function simMapaPanel_() {
-  var vmNota = 35;
-  var vmDatos = 38;
-  var vmAlta = 55;
-  var pagFila = 72;
-  var logFila = 90;
+  // PANEL v3b (Interfaz.gs). Fila 3 = casillas de control.
   return {
     ctrlFila: 3,
     step: [3, 2],
     run: [3, 3],
-    load: [3, 4],
-    prog: [3, 5],
-    delay: [3, 7],
-    pause: [3, 9],
-    reset: [3, 11],
-    regFila: 5,
-    pcFila: 6,
-    pcCol: 3,
-    palabraFila: 14,
-    palabraCol: 3,
-    aluFila: 16,
-    falloFila: 21,
-    falloCol: 4,
-    busFila: 24,
-    busValorFila: 26,
-    busValorCol: 4,
-    ramEncabezadoFila: 5,
-    ramEncabezadoCol: 7,
-    ramFila: 6,
-    ramCol: 8,
-    cacheFila: 24,
-    cacheBytesFila: 26,
-    cacheBytesCol: 11,
-    vmNotaFila: vmNota,
-    vmNotaCol: 7,
-    vmActivaFila: 36,
-    vmDatosFila: vmDatos,
-    vmAltaFila: vmAlta,
-    pagFila: pagFila,
-    logFila: logFila,
-    logCol: 7,
-    texto: [104, 8],
-    va: [104, 10],
-    valor: [104, 12],
-    pruebas: [105, 2]
+    pause: [3, 7],
+    reset: [3, 9],
+    load: [3, 11],
+    prog: [3, 14],
+    delay: [3, 17],
+    selReg: [6, 3],
+    selRam: [5, 28],
+    selCache: [38, 23],
+    politica: [47, 10],
+    regFila: 7,
+    pcFila: 8,
+    aluFila: 5,
+    ramEncabezadoFila: 6,
+    ramEncabezadoCol: 12,
+    ramFila: 7,
+    ramCol: 13,
+    cacheFila: 30,
+    cacheBytesFila: 32,
+    cacheBytesCol: 16,
+    busFila: 23,
+    vmNotaFila: 39,
+    vmNotaCol: 12,
+    pagFila: 40,
+    logFila: 58,
+    logCol: 2,
+    texto: [42, 3],
+    va: [43, 3],
+    valor: [43, 7],
+    pruebas: [45, 3]
   };
 }
 
@@ -357,8 +446,10 @@ function simLeerSelector_(ss) {
   var prog = "P1";
   var delay = 1000;
   if (previa) {
-    prog = simIdPrograma_(previa.getRange(mapa.prog[0], mapa.prog[1]).getValue()) || simIdPrograma_(previa.getRange(3, 4).getValue()) || "P1";
+    prog = simIdPrograma_(previa.getRange(mapa.prog[0], mapa.prog[1]).getValue()) || simIdPrograma_(previa.getRange(3, 12).getValue()) || simIdPrograma_(previa.getRange(3, 5).getValue()) || simIdPrograma_(previa.getRange(3, 4).getValue()) || "P1";
     var d = Number(previa.getRange(mapa.delay[0], mapa.delay[1]).getValue());
+    if (!(d >= 50 && d <= 5000)) d = Number(previa.getRange(3, 15).getValue());
+    if (!(d >= 50 && d <= 5000)) d = Number(previa.getRange(3, 7).getValue());
     if (!(d >= 50 && d <= 5000)) d = Number(previa.getRange(3, 5).getValue());
     if (d >= 50 && d <= 5000) delay = d;
   }
@@ -403,283 +494,8 @@ function simBorde_(rango, color) {
 
 function simPintarPanel_(ss) {
   var elegido = simLeerSelector_(ss);
-  var mapa = elegido.mapa;
-  var prog = elegido.prog;
-  var delay = elegido.delay;
-  var hoja = simHoja_(ss, "PANEL");
-  simLimpiarLienzo_(hoja);
-  if (hoja.setHiddenGridlines) hoja.setHiddenGridlines(true);
-  var anchoCol = { 1: 12, 2: 104, 3: 68, 4: 74, 5: 150, 6: 10, 7: 48 };
-  var col;
-  for (col = 8; col <= 23; col++) anchoCol[col] = 40;
-  for (col = 1; col <= 23; col++) hoja.setColumnWidth(col, anchoCol[col]);
-  if (hoja.hideColumns) {
-    try { hoja.hideColumns(24, 20); } catch (errOcultar) {}
-  }
-  if (hoja.setRowHeight) {
-    hoja.setRowHeight(1, 34);
-    hoja.setRowHeight(2, 20);
-    hoja.setRowHeight(3, 28);
-    hoja.setRowHeight(4, 8);
-    for (col = 5; col <= 105; col++) hoja.setRowHeight(col, 22);
-    hoja.setRowHeight(mapa.vmNotaFila, 40);
-  }
-  simFondo_(hoja.getRange(1, 1, 105, 23), "#0B1016", "#E7EEF6", 11);
-  hoja.getRange(1, 1).setValue("UNIDAD CENTRAL DE PROCESO - CPU");
-  simUnir_(hoja, 1, 1, 1, 23);
-  simFondo_(hoja.getRange(1, 1), "#1565C0", "#FFFFFF", 16);
-  hoja.getRange(1, 1).setFontWeight("bold");
-
-  var controles = [
-    [mapa.step[1], "STEP", "#1565C0", "#FFFFFF", 1],
-    [mapa.run[1], "RUN", "#2E7D32", "#FFFFFF", 1],
-    [mapa.load[1], "LOAD", "#6A1B9A", "#FFFFFF", 1],
-    [mapa.pause[1], "PAUSE", "#F9A825", "#1A1A1A", 2],
-    [mapa.reset[1], "RESET", "#C62828", "#FFFFFF", 2]
-  ];
-  var i;
-  for (i = 0; i < controles.length; i++) {
-    var celdaCtrl = hoja.getRange(2, controles[i][0]);
-    celdaCtrl.setValue(controles[i][1]);
-    if (controles[i][4] > 1) simUnir_(hoja, 2, controles[i][0], 1, controles[i][4]);
-    simFondo_(celdaCtrl, controles[i][2], controles[i][3], 11);
-    celdaCtrl.setFontWeight("bold");
-    var casilla = hoja.getRange(3, controles[i][0]);
-    casilla.insertCheckboxes();
-    simFondo_(casilla, controles[i][2], controles[i][3], 11);
-  }
-  hoja.getRange(2, 5).setValue("Cargar");
-  hoja.getRange(3, 5).setValue(prog);
-  var lista = SpreadsheetApp.newDataValidation().requireValueInList(["P1", "P2", "P3"], true).setAllowInvalid(false).build();
-  hoja.getRange(3, 5).setDataValidation(lista);
-  simFondo_(hoja.getRange(2, 5, 2, 1), "#FFF9C4", "#1A1A1A", 12);
-  hoja.getRange(2, 7).setValue("DELAY");
-  simUnir_(hoja, 2, 7, 1, 2);
-  hoja.getRange(3, 7).setValue(delay);
-  simUnir_(hoja, 3, 7, 1, 2);
-  simFondo_(hoja.getRange(2, 7, 2, 2), "#FFF9C4", "#1A1A1A", 12);
-  hoja.getRange(2, 13).setValue("Fase");
-  simUnir_(hoja, 2, 13, 1, 2);
-  hoja.getRange(3, 13).setValue(simRefEsc_("fase"));
-  simUnir_(hoja, 3, 13, 1, 2);
-  hoja.getRange(2, 15).setValue("Evento");
-  simUnir_(hoja, 2, 15, 1, 5);
-  hoja.getRange(3, 15).setValue(simRefEsc_("evento"));
-  simUnir_(hoja, 3, 15, 1, 5);
-  hoja.getRange(2, 20).setValue("En CPU");
-  hoja.getRange(3, 20).setValue(simRefEsc_("programa"));
-  simUnir_(hoja, 2, 20, 1, 4);
-  simUnir_(hoja, 3, 20, 1, 4);
-  simFondo_(hoja.getRange(2, 13, 2, 11), "#10243F", "#E3F2FD", 11);
-
-  var regs = [
-    ["Registro", "Decimal", "Hex", "Binario"],
-    ["PC", simRefEsc_("pc"), simRefVista_("pcHex"), simRefVista_("pcBin")],
-    ["AX", simRefEsc_("ax"), simRefVista_("axHex"), simRefVista_("axBin")],
-    ["BX", simRefEsc_("bx"), simRefVista_("bxHex"), simRefVista_("bxBin")],
-    ["CX", simRefEsc_("cx"), simRefVista_("cxHex"), simRefVista_("cxBin")],
-    ["DX", simRefEsc_("dx"), simRefVista_("dxHex"), simRefVista_("dxBin")],
-    ["MAR", simRefEsc_("mar"), simRefVista_("marHex"), simRefVista_("marBin")],
-    ["MDR", simRefEsc_("mdr"), simRefVista_("mdrHex"), simRefVista_("mdrBin")],
-    ["IR", simRefEsc_("ir"), simRefVista_("irHex"), simRefVista_("irBin")]
-  ];
-  simPegar_(hoja, mapa.regFila, 2, regs);
-  hoja.getRange(mapa.palabraFila, 2).setValue("Control 28 bits");
-  hoja.getRange(mapa.palabraFila, mapa.palabraCol).setNumberFormat("@");
-  hoja.getRange(mapa.palabraFila, mapa.palabraCol).setValue(simRefUnidos_(SIM_FILA_BITS, 1, SIM_SENALES.length, false));
-  simUnir_(hoja, mapa.palabraFila, mapa.palabraCol, 1, 3);
-  hoja.getRange(mapa.pcFila, 5, 8, 1).setNumberFormat("@");
-  if (hoja.getRange(mapa.pcFila, 5).setFontFamily) hoja.getRange(mapa.pcFila, 5, 8, 1).setFontFamily("Roboto Mono");
-  simFondo_(hoja.getRange(mapa.regFila, 2, 1, 4), "#1565C0", "#FFFFFF", 11);
-  simFondo_(hoja.getRange(mapa.pcFila, 2, 8, 4), "#1A2332", "#E3F2FD", 12);
-  simFondo_(hoja.getRange(mapa.palabraFila, 2, 1, 4), "#0D2137", "#B3E5FC", 10);
-  simBorde_(hoja.getRange(mapa.regFila, 2, 10, 4), "#1565C0");
-
-  simPegar_(hoja, mapa.aluFila, 2, [
-    ["UNIDAD ARITMETICO-LOGICA", "", "", ""],
-    ["Operando #1", simRefEsc_("aluA"), "Operando #2", simRefEsc_("aluB")],
-    ["", "Op", simRefEsc_("aluOp"), ""],
-    ["", "Resultado", simRefEsc_("aluR"), ""],
-    ["ZF", simRefEsc_("zf"), "CF", simRefEsc_("cf")],
-    ["SF", simRefEsc_("sf"), "Último fallo", simRefEsc_("banner")]
-  ]);
-  simUnir_(hoja, mapa.aluFila, 2, 1, 4);
-  simFondo_(hoja.getRange(mapa.aluFila, 2, 6, 4), "#1A2332", "#E7EEF6", 11);
-  simFondo_(hoja.getRange(mapa.aluFila, 2), "#37474F", "#FFFFFF", 11);
-  simFondo_(hoja.getRange(mapa.aluFila + 1, 3), "#A5D6A7", "#1B5E20", 12);
-  simFondo_(hoja.getRange(mapa.aluFila + 1, 5), "#90CAF9", "#0D47A1", 12);
-  simFondo_(hoja.getRange(mapa.aluFila + 2, 2), "#1A2332", "#90A4AE", 11);
-  simFondo_(hoja.getRange(mapa.aluFila + 2, 5), "#1A2332", "#90A4AE", 11);
-  simFondo_(hoja.getRange(mapa.aluFila + 2, 3, 1, 2), "#78909C", "#FFFFFF", 12);
-  simFondo_(hoja.getRange(mapa.aluFila + 3, 2), "#1A2332", "#E7EEF6", 11);
-  simFondo_(hoja.getRange(mapa.aluFila + 3, 5), "#1A2332", "#E7EEF6", 11);
-  simFondo_(hoja.getRange(mapa.aluFila + 3, 3, 1, 2), "#6A1B9A", "#F3E5F5", 12);
-  simFondo_(hoja.getRange(mapa.falloFila - 1, 2, 2, 4), "#10243F", "#E3F2FD", 11);
-  hoja.getRange(mapa.falloFila, mapa.falloCol + 1).setBackground("#FFF8E1").setFontColor("#1A1A1A");
-  simBorde_(hoja.getRange(mapa.aluFila, 2, 6, 4), "#CE93D8");
-
-  var buses = [
-    ["Buses", "", "", ""],
-    ["Nombre", "Emisor", "Valor", "Estado"],
-    ["Dir. interna → MAR", simRefEsc_("emDirI"), simRefVista_("dirI"), simEstadoBus_("emDirI")],
-    ["Datos internos → ALU", simRefEsc_("emDatI"), simRefVista_("datI"), simEstadoBus_("emDatI")],
-    ["Dir. memoria → RAM", simRefEsc_("emDirE"), simRefVista_("dirE"), simEstadoBus_("emDirE")],
-    ["Datos → MDR", simRefEsc_("emDatE"), simRefVista_("datE"), simEstadoBus_("emDatE")],
-    ["Read", simRefEsc_("rd"), simRefEsc_("rd"), simEstadoSenal_("rd")],
-    ["Write", simRefEsc_("wr"), simRefEsc_("wr"), simEstadoSenal_("wr")],
-    ["Clock", simRefEsc_("ck"), simRefEsc_("ck"), simEstadoSenal_("ck")],
-    ["IO", simRefEsc_("io"), simRefEsc_("io"), simEstadoSenal_("io")]
-  ];
-  simPegar_(hoja, mapa.busFila, 2, buses);
-  simUnir_(hoja, mapa.busFila, 2, 1, 4);
-  simFondo_(hoja.getRange(mapa.busFila, 2, 1, 4), "#263238", "#FFFFFF", 11);
-  simFondo_(hoja.getRange(mapa.busFila + 1, 2, 1, 4), "#37474F", "#FFFFFF", 10);
-  simFondo_(hoja.getRange(mapa.busValorFila, 2, 8, 4), "#1A2332", "#E3F2FD", 11);
-  simBorde_(hoja.getRange(mapa.busFila, 2, 10, 4), "#90A4AE");
-  if (SpreadsheetApp.newConditionalFormatRule) {
-    var zonaBus = hoja.getRange(mapa.busValorFila, 5, 8, 1);
-    hoja.setConditionalFormatRules([
-      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo("EN").setBackground("#1B5E20").setFontColor("#E8F5E9").setRanges([zonaBus]).build(),
-      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo("High-Z").setBackground("#263238").setFontColor("#90A4AE").setRanges([zonaBus]).build(),
-      SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo("inactivo").setBackground("#263238").setFontColor("#90A4AE").setRanges([zonaBus]).build()
-    ]);
-  }
-
-  var ramHead = ["Memoria RAM"];
-  var h;
-  var f;
-  var c;
-  for (h = 0; h < 16; h++) ramHead.push(h.toString(16).toUpperCase());
-  hoja.getRange(mapa.ramEncabezadoFila, mapa.ramEncabezadoCol, 1, 17).setNumberFormat("@");
-  hoja.getRange(mapa.ramFila, mapa.ramEncabezadoCol, 16, 1).setNumberFormat("@");
-  simPegar_(hoja, mapa.ramEncabezadoFila, mapa.ramEncabezadoCol, [ramHead]);
-  var ram = [];
-  for (f = 0; f < 16; f++) {
-    var fila = [simHex(f * 16, 2) + "h"];
-    for (c = 0; c < 16; c++) fila.push("=_ESTADO!" + simColumna_(c + 1) + (SIM_FILA_RAM + f));
-    ram.push(fila);
-  }
-  simPegar_(hoja, mapa.ramFila, mapa.ramEncabezadoCol, ram);
-  simFondo_(hoja.getRange(mapa.ramEncabezadoFila, mapa.ramEncabezadoCol, 1, 17), "#0D47A1", "#FFFFFF", 11);
-  simFondo_(hoja.getRange(mapa.ramFila, mapa.ramCol, 16, 16), "#1565C0", "#FFFFFF", 11);
-  simFondo_(hoja.getRange(mapa.ramFila, mapa.ramEncabezadoCol, 16, 1), "#0D2137", "#90CAF9", 10);
-  simBorde_(hoja.getRange(mapa.ramEncabezadoFila, mapa.ramEncabezadoCol, 17, 17), "#1565C0");
-
-  hoja.getRange(mapa.cacheFila, mapa.ramEncabezadoCol).setValue("Caché  L1I 8 B   L1D 8 B   L2 4 x 8 B");
-  simUnir_(hoja, mapa.cacheFila, mapa.ramEncabezadoCol, 1, 15);
-  simFondo_(hoja.getRange(mapa.cacheFila, mapa.ramEncabezadoCol), "#4A148C", "#FFFFFF", 11);
-  var cacheCab = ["Línea", "V", "Tag", "Base", "Bytes", "", "", "", "", "", "", "", "HIT", "MISS", "RATE"];
-  simPegar_(hoja, mapa.cacheFila + 1, mapa.ramEncabezadoCol, [cacheCab]);
-  var cache = [];
-  var tasas = [
-    [simRefEsc_("l1iH"), simRefEsc_("l1iM"), simTasaCelda_("l1iTasa")],
-    [simRefVista_("l1dHits"), simRefVista_("l1dMiss"), simTasaCelda_("l1dTasa")],
-    [simRefEsc_("l2H"), simRefEsc_("l2M"), simTasaCelda_("l2Tasa")],
-    ["", "", ""],
-    ["", "", ""],
-    ["", "", ""]
-  ];
-  for (f = 0; f < 6; f++) {
-    var baseCache = SIM_FILA_CACHE + f;
-    var lineaCache = [
-      "=_ESTADO!A" + baseCache,
-      "=_ESTADO!B" + baseCache,
-      "=_ESTADO!C" + baseCache,
-      "=_ESTADO!D" + baseCache,
-      simRefUnidos_(baseCache, 5, 8, true),
-      "", "", "", "", "", "", ""
-    ];
-    lineaCache.push(tasas[f][0], tasas[f][1], tasas[f][2]);
-    cache.push(lineaCache);
-  }
-  simPegar_(hoja, mapa.cacheBytesFila, mapa.ramEncabezadoCol, cache);
-  for (f = 0; f < 7; f++) simUnir_(hoja, mapa.cacheFila + 1 + f, mapa.cacheBytesCol, 1, 8);
-  simFondo_(hoja.getRange(mapa.cacheFila + 1, mapa.ramEncabezadoCol, 1, 15), "#6A1B9A", "#FFFFFF", 10);
-  simFondo_(hoja.getRange(mapa.cacheBytesFila, mapa.ramEncabezadoCol, 6, 15), "#2A1B3D", "#F3E5F5", 11);
-  simBorde_(hoja.getRange(mapa.cacheFila, mapa.ramEncabezadoCol, 8, 15), "#CE93D8");
-
-  var notaVm = "Memoria virtual 512 B. Dos mitades de 16 x 16. Marcos 0-6 paginables. El marco 7 es E/S fija.";
-  var notaFila = [];
-  for (c = 0; c < 17; c++) notaFila.push(c === 0 ? notaVm : "");
-  simPegar_(hoja, mapa.vmNotaFila, mapa.vmNotaCol, [notaFila]);
-  simUnir_(hoja, mapa.vmNotaFila, mapa.vmNotaCol, 1, 17);
-  hoja.getRange(mapa.vmNotaFila, mapa.vmNotaCol).setWrap(true);
-  simFondo_(hoja.getRange(mapa.vmNotaFila, mapa.vmNotaCol), "#E65100", "#FFFFFF", 11);
-  simPegar_(hoja, mapa.vmActivaFila, mapa.vmNotaCol, [[
-    "VM activa, VPN 15",
-    "=_ESTADO!" + simColumna_(1) + (SIM_FILA_PAG + 15),
-    "marco",
-    "=_ESTADO!" + simColumna_(2) + (SIM_FILA_PAG + 15)
-  ]]);
-  simFondo_(hoja.getRange(mapa.vmActivaFila, mapa.vmNotaCol, 1, 4), "#EF6C00", "#FFFFFF", 11);
-
-  function simMitadVm_(fila, desplazamiento, titulo) {
-    var cab = [titulo];
-    var n;
-    for (n = 0; n < 16; n++) cab.push((desplazamiento + n).toString(16).toUpperCase());
-    hoja.getRange(fila, mapa.vmNotaCol, 1, 17).setNumberFormat("@");
-    hoja.getRange(fila + 1, mapa.vmNotaCol, 16, 1).setNumberFormat("@");
-    simPegar_(hoja, fila, mapa.vmNotaCol, [cab]);
-    var cuerpo = [];
-    var r;
-    for (r = 0; r < 16; r++) {
-      var vr = [simHex(r * 32 + desplazamiento, 2)];
-      for (n = 0; n < 16; n++) vr.push("=_ESTADO!" + simColumna_(desplazamiento + n + 1) + (SIM_FILA_SWAP + r));
-      cuerpo.push(vr);
-    }
-    simPegar_(hoja, fila + 1, mapa.vmNotaCol, cuerpo);
-    simFondo_(hoja.getRange(fila, mapa.vmNotaCol, 1, 17), "#0D47A1", "#FFFFFF", 10);
-    simFondo_(hoja.getRange(fila + 1, mapa.ramCol, 16, 16), "#0D2137", "#D6E8FF", 10);
-    simFondo_(hoja.getRange(fila + 1, mapa.vmNotaCol, 16, 1), "#102A43", "#90CAF9", 10);
-    simBorde_(hoja.getRange(fila, mapa.vmNotaCol, 17, 17), "#1565C0");
-  }
-  simMitadVm_(mapa.vmDatosFila - 1, 0, "+00");
-  simMitadVm_(mapa.vmAltaFila - 1, 16, "+10");
-
-  var pag = [["VPN", "P", "PFN", "Dirty", "Ref", "Orden", "Uso", "Fija"]];
-  for (f = 0; f < 16; f++) {
-    var fp = [String(f)];
-    for (c = 0; c < 7; c++) fp.push("=_ESTADO!" + simColumna_(c + 1) + (SIM_FILA_PAG + f));
-    pag.push(fp);
-  }
-  simPegar_(hoja, mapa.pagFila, mapa.vmNotaCol, pag);
-  simFondo_(hoja.getRange(mapa.pagFila, mapa.vmNotaCol, 1, 8), "#EF6C00", "#FFFFFF", 11);
-  simFondo_(hoja.getRange(mapa.pagFila + 1, mapa.vmNotaCol, 16, 8), "#3E2723", "#FFE0B2", 11);
-  simBorde_(hoja.getRange(mapa.pagFila, mapa.vmNotaCol, 17, 8), "#EF6C00");
-
-  var log = [["Paso", "Fase", "Bus", "Emisor", "Receptor"]];
-  for (f = 0; f < 12; f++) {
-    var fl = [];
-    for (c = 0; c < 5; c++) fl.push("=_ESTADO!" + simColumna_(c + 1) + (SIM_FILA_LOG + f));
-    log.push(fl);
-  }
-  simPegar_(hoja, mapa.logFila, mapa.logCol, log);
-  for (f = 0; f < 13; f++) simUnir_(hoja, mapa.logFila + f, mapa.logCol + 4, 1, 5);
-  simFondo_(hoja.getRange(mapa.logFila, mapa.logCol, 1, 9), "#263238", "#FFFFFF", 11);
-  simFondo_(hoja.getRange(mapa.logFila + 1, mapa.logCol, 12, 9), "#10243F", "#E3F2FD", 10);
-  simBorde_(hoja.getRange(mapa.logFila, mapa.logCol, 13, 9), "#90A4AE");
-
-  hoja.getRange(mapa.texto[0], mapa.texto[1] - 1).setValue("Tecla");
-  hoja.getRange(mapa.va[0], mapa.va[1] - 1).setValue("VA");
-  hoja.getRange(mapa.valor[0], mapa.valor[1] - 1).setValue("Valor");
-  simFondo_(hoja.getRange(mapa.texto[0], mapa.texto[1]), "#FFF9C4", "#1A1A1A", 12);
-  simFondo_(hoja.getRange(mapa.va[0], mapa.va[1]), "#FFF9C4", "#1A1A1A", 12);
-  simFondo_(hoja.getRange(mapa.valor[0], mapa.valor[1]), "#FFF9C4", "#1A1A1A", 12);
-  hoja.getRange(mapa.pruebas[0], mapa.pruebas[1]).setValue("");
-
-  if (hoja.setFrozenRows) hoja.setFrozenRows(3);
-  simProteger_(hoja, [
-    hoja.getRange(mapa.step[0], mapa.step[1]),
-    hoja.getRange(mapa.run[0], mapa.run[1]),
-    hoja.getRange(mapa.load[0], mapa.load[1]),
-    hoja.getRange(mapa.pause[0], mapa.pause[1]),
-    hoja.getRange(mapa.reset[0], mapa.reset[1]),
-    hoja.getRange(mapa.prog[0], mapa.prog[1]),
-    hoja.getRange(mapa.delay[0], mapa.delay[1]),
-    hoja.getRange(mapa.texto[0], mapa.texto[1]),
-    hoja.getRange(mapa.va[0], mapa.va[1]),
-    hoja.getRange(mapa.valor[0], mapa.valor[1])
-  ]);
+  var previa = ss.getSheetByName("PANEL");
+  return simV3PintarPanel(ss, elegido.prog, elegido.delay, previa);
 }
 
 function simPintarPerifericos_(ss) {
@@ -927,44 +743,6 @@ function simPintarEs_(ss) {
   simProteger_(hoja, [hoja.getRange(1, 2)]);
 }
 
-function simPintarProgramas_(ss) {
-  var hoja = simHoja_(ss, "PROGRAMAS");
-  hoja.getRange(2, 1).setValue("Fuente editable. El listado es su ensamblado. La CPU viva está en PANEL, celda En CPU.");
-  if (String(hoja.getRange(4, 1).getValue()) === "Línea") {
-    simBotonesPrograma_(hoja);
-    return hoja;
-  }
-  simDescombinar_(hoja);
-  simPegar_(hoja, 1, 1, [
-    ["Programa", "P1"],
-    ["Fuente editable. El listado es su ensamblado. La CPU viva está en PANEL, celda En CPU.", ""]
-  ]);
-  var regla = SpreadsheetApp.newDataValidation().requireValueInList(["P1", "P2", "P3"], true).setAllowInvalid(false).build();
-  hoja.getRange(1, 2).setDataValidation(regla);
-  simPegar_(hoja, 4, 1, [["Línea", "Etiqueta", "Instrucción", "Comentario"]]);
-  simEstiloTitulo_(hoja.getRange(4, 1, 1, 4));
-  var nums = [];
-  var i;
-  for (i = 0; i < 40; i++) nums.push([i + 1]);
-  if (!String(hoja.getRange(5, 1).getValue() || "")) simPegar_(hoja, 5, 1, nums);
-  simPegar_(hoja, 4, 6, [["VA", "Bytes", "Texto"]]);
-  simEstiloTitulo_(hoja.getRange(4, 6, 1, 3));
-  hoja.getRange(4, 10).setValue("Errores").setFontWeight("bold");
-  hoja.setColumnWidth(3, 280);
-  hoja.setColumnWidth(8, 320);
-  simBotonesPrograma_(hoja);
-  simProteger_(hoja, [hoja.getRange(1, 2), hoja.getRange(3, 2, 1, 5), hoja.getRange(5, 2, 40, 3)]);
-}
-
-function simBotonesPrograma_(hoja) {
-  if (!hoja) return;
-  if (String(hoja.getRange(3, 1).getValue()) === "P1") return;
-  simPegar_(hoja, 3, 1, [["P1", "", "P2", "", "P3"]]);
-  hoja.getRange(3, 2).insertCheckboxes();
-  hoja.getRange(3, 4).insertCheckboxes();
-  hoja.getRange(3, 6).insertCheckboxes();
-}
-
 function simPintarTraza_(ss) {
   var hoja = simHoja_(ss, "TRACE");
   simLimpiarLienzo_(hoja);
@@ -992,195 +770,338 @@ function simPintarTraza_(ss) {
   simProteger_(hoja, []);
 }
 
-function simEditorTexto_(ss) {
-  var hoja = ss.getSheetByName("PROGRAMAS");
-  var vals = hoja.getRange(5, 2, 40, 3).getValues();
-  var lineas = [];
-  var i;
-  for (i = 0; i < vals.length; i++) {
-    var et = String(vals[i][0] || "").trim();
-    var ins = String(vals[i][1] || "").trim();
-    var com = String(vals[i][2] || "").trim();
-    if (!et && !ins && !com) continue;
-    var texto = "";
-    if (et) texto += et.replace(/:$/, "") + ":";
-    if (ins) texto += (texto ? " " : "") + ins;
-    if (com) texto += (texto ? " " : "") + "; " + com;
-    lineas.push(texto);
-  }
-  return lineas.join("\n");
+// Retardo del PANEL (Q3) con una sola lectura de la fila 3.
+function simLeerDelay_(ss) {
+  var panel = ss.getSheetByName("PANEL");
+  if (!panel) return 1000;
+  var mapa = simMapaPanel_();
+  var d = Number(panel.getRange(mapa.delay[0], mapa.delay[1]).getValue());
+  return d >= 50 && d <= 5000 ? d : 1000;
 }
 
-function simFilasDePrograma_(prog) {
-  var filas = [];
-  var i;
-  for (i = 0; i < 40; i++) {
-    if (i < prog.lineas.length) {
-      var p = simParseLinea(prog.lineas[i]);
-      var com = "";
-      var semi = prog.lineas[i].indexOf(";");
-      if (semi >= 0) com = prog.lineas[i].slice(semi + 1).trim();
-      filas.push([p.etiqueta, p.mnemonico ? (p.mnemonico + (p.resto ? " " + p.resto : "")) : "", com]);
-    } else filas.push(["", "", ""]);
-  }
-  return filas;
-}
-
-function simEscribirDemoEnEditor_(ss, id) {
-  var prog = simBuscarPrograma(id);
-  if (!prog) throw new Error("Elija P1, P2 o P3.");
-  var hoja = simHoja_(ss, "PROGRAMAS");
-  hoja.getRange(1, 2).setNumberFormat("@");
-  hoja.getRange(1, 2).setValue(prog.id);
-  var destino = hoja.getRange(5, 2, 40, 3);
-  destino.clearContent();
-  destino.setNumberFormat("@");
-  simPegar_(hoja, 5, 2, simFilasDePrograma_(prog));
-  simVolcarListado_(ss, simEnsamblar(prog.lineas.join("\n")));
-}
-
-function simVolcarListado_(ss, resultado) {
-  var hoja = ss.getSheetByName("PROGRAMAS");
-  var listado = hoja.getRange(5, 6, 40, 3);
-  listado.clearContent();
-  listado.setNumberFormat("@");
-  hoja.getRange(5, 10, 40, 1).clearContent();
-  var filas = [];
-  var i;
-  var lista = resultado.listado || [];
-  for (i = 0; i < Math.min(lista.length, 40); i++) {
-    var bytes = lista[i].bytes.map(function (b) { return simHex(b, 2); }).join(" ");
-    filas.push([simHex(lista[i].va, 3) + "H", bytes, lista[i].texto]);
-  }
-  if (filas.length) simPegar_(hoja, 5, 6, filas);
-  var errs = resultado.errores || [];
-  if (errs.length) {
-    var col = [];
-    for (i = 0; i < errs.length; i++) col.push([errs[i]]);
-    simPegar_(hoja, 5, 10, col);
-  }
-}
-
-function simTraerPrograma() {
-  var ss = simLibro_();
-  var id = simIdPrograma_(ss.getSheetByName("PROGRAMAS").getRange(1, 2).getValue());
-  if (!id) throw new Error("Elija P1, P2 o P3.");
-  simEscribirDemoEnEditor_(ss, id);
-  return "Editor y listado en " + id + ". La CPU no se modificó.";
-}
-
-function simAlinearEditorAlEstado() {
-  var ss = simLibro_();
-  var estado = ss.getSheetByName("_ESTADO");
-  if (!estado || String(estado.getRange(1, 1).getValue()) !== SIM_MAGIA) {
-    return "No hay estado. El editor no se tocó.";
-  }
-  var id = simIdPrograma_(estado.getRange(simFilaEscalar("programa"), 2).getValue());
-  if (!id) return "La CPU no tiene un demo P1, P2 o P3. El editor no se tocó.";
-  simEscribirDemoEnEditor_(ss, id);
-  return "Editor y listado quedaron en " + id + ". La CPU no se modificó.";
-}
-
-function simEnsamblarHoja() {
-  var ss = simLibro_();
-  var texto = simEditorTexto_(ss);
-  var asm = simEnsamblar(texto);
-  simVolcarListado_(ss, asm);
-  return asm.ok ? "Ensamblado correcto." : asm.errores.join("\n");
-}
-
-function simCargarHoja() {
-  var ss = simLibro_();
-  return simConCandado_(function () {
-    var texto = simEditorTexto_(ss);
-    if (!texto.trim()) return "El editor está vacío. Traiga un programa o use Cargar de cero en PANEL.";
-    var e = simLeerEstado_(ss);
-    var nombre = String(ss.getSheetByName("PROGRAMAS").getRange(1, 2).getValue() || "");
-    var r = simCargarTexto(e, texto, nombre);
-    simVolcarListado_(ss, r);
-    if (!r.ok) return r.errores.join("\n");
-    simEscribirEstado_(ss, e);
-    return "Programa cargado en el swap. Las páginas de código siguen ausentes.";
-  });
+// Cuadros de animación según el retardo: con 50 ms no se anima (Step
+// inmediato); con 1000 ms, 2 cuadros de 333 ms. Así el retardo se nota.
+function simCuadrosStep_(delay) {
+  if (delay < 150) return { n: 0, ms: 0 };
+  if (delay < 300) return { n: 1, ms: Math.floor(delay / 2) };
+  return { n: 2, ms: Math.min(800, Math.floor(delay / 3)) };
 }
 
 function simStep() {
   var ss = simLibro_();
+  var delay = simLeerDelay_(ss);
+  var cu = simCuadrosStep_(delay);
   simConCandado_(function () {
     var e = simLeerEstado_(ss);
     if (e.fase === "HALT" || e.fase === "ERROR") return;
     e.stop = 0;
+    e.runInfo = "";
     simMicroPaso(e);
+    if (cu.n) simV3Animar(ss, e, cu.n, cu.ms);
     simEscribirEstado_(ss, e);
   });
 }
 
+// ---------------------------------------------------------------- Run continuo (#91)
+// Apps Script corta una ejecución a 30 s (casilla, activador simple) o
+// 6 min (menú, barra lateral). Run se parte en tramos de SIM_RUN_MS que
+// reanudan desde _ESTADO. La «Consola de ejecución» (barra lateral HTML,
+// sin ámbitos nuevos ni disparadores) encadena los tramos sola hasta HLT,
+// ERROR o PAUSE. La casilla RUN deja el pedido en la propiedad simRunPedido;
+// si la consola está abierta, ella lo toma en menos de 1 s.
+var SIM_CONSOLA_VIVA_MS = 4000;
+var SIM_ESPERA_SONDEO_MS = 400;
+// En el mock Utilities.sleep no avanza el reloj: se corta también por sondeos.
+var SIM_ESPERA_MAX_SONDEOS = 60;
+
+function simProps_() {
+  if (typeof PropertiesService === "undefined") return null;
+  try { return PropertiesService.getDocumentProperties(); } catch (err) { return null; }
+}
+
+function simConsolaViva_() {
+  var props = simProps_();
+  if (!props) return false;
+  var t = Number(props.getProperty("simConsolaViva") || 0);
+  return t > 0 && Date.now() - t < SIM_CONSOLA_VIVA_MS;
+}
+
+function simPedirRun_(valor) {
+  var props = simProps_();
+  if (!props) return;
+  try {
+    if (valor) props.setProperty("simRunPedido", String(Date.now()));
+    else props.deleteProperty("simRunPedido");
+  } catch (err) {}
+}
+
+function simRunPedido_() {
+  var props = simProps_();
+  return props && props.getProperty("simRunPedido") ? true : false;
+}
+
 function simRun() {
   var ss = simLibro_();
+  simPedirPausa_(false);
+  simPedirRun_(true);
+  if (simConsolaViva_()) {
+    return "Run continuo: la Consola de ejecución encadena los tramos hasta HLT o PAUSE.";
+  }
+  var r = simRunTramo_(ss, SIM_RUN_MS);
+  if (r.ocupado) return "Run ya está en marcha.";
+  return "Run: " + r.n + " micro-pasos en " + r.ms + " ms" + (r.motivo ? " (" + r.motivo + ")" : "");
+}
+
+// Llamada por la Consola de ejecución: un tramo y el resumen para seguir.
+function simRunTramo() {
+  var ss = simLibro_();
+  if (!simRunPedido_()) return { fin: true, motivo: "sin pedido", n: 0, ms: 0 };
+  return simRunTramo_(ss, SIM_RUN_MS);
+}
+
+function simRunTramo_(ss, presupuesto) {
   var t0 = Date.now();
   var n = 0;
   var seguir = true;
-  var lote = 20;
+  var delay = simLeerDelay_(ss);
+  // Con 300 ms o más se anima cada micro-paso (2 cuadros); con menos,
+  // lotes de 20 y solo el cuadro final.
+  var animar = delay >= 300;
+  var lote = animar ? 1 : 20;
+  var msCuadro = animar ? Math.max(200, Math.min(800, Math.floor(delay / 3))) : 0;
+  var props = simProps_();
+  // Un solo Run a la vez: un segundo clic mientras corre no lanza otro bucle.
+  if (props) {
+    var marca = Number(props.getProperty("simCorriendo") || 0);
+    if (marca && Date.now() - marca < presupuesto + 8000) return { fin: false, motivo: "ya en marcha", n: 0, ms: 0, ocupado: true };
+    props.setProperty("simCorriendo", String(Date.now()));
+  }
   if (simLeerStop_(ss)) {
     ss.getSheetByName("_ESTADO").getRange(simFilaEscalar("stop"), 2).setValue(0);
   }
-  while (seguir && n < SIM_RUN_PASOS && (Date.now() - t0) < SIM_RUN_MS) {
-    simConCandado_(function () {
-      if (simLeerStop_(ss)) {
-        seguir = false;
-        return;
+  // Presupuesto adaptable: se mide el micro-paso más lento y no se empieza
+  // otro si no cabe antes del presupuesto (25 s; el disparador corta a 30 s).
+  var durMax = 0;
+  var motivo = "";
+  var fin = false;
+  var esperando = false;
+  var esperas = 0;
+  var fase = "";
+  try {
+    while (seguir && n < SIM_RUN_PASOS) {
+      var transcurrido = Date.now() - t0;
+      var previsto = Math.max(1500, Math.ceil(durMax * 1.3)) + (animar ? delay : 0);
+      if (transcurrido + previsto >= presupuesto) { motivo = "tope de tiempo"; break; }
+      var tPaso = Date.now();
+      simConCandado_(function () {
+        if (simPausaPedida_(ss)) {
+          seguir = false;
+          fin = true;
+          motivo = "pausa";
+          return;
+        }
+        var e = simLeerEstado_(ss);
+        fase = e.fase;
+        if (e.fase === "HALT" || e.fase === "ERROR") {
+          seguir = false;
+          fin = true;
+          motivo = e.fase;
+          return;
+        }
+        e.stop = 0;
+        // #94: IN pendiente con la cola vacía. No se gastan micro-pasos: se
+        // espera la tecla (PERIFERICOS o Teclear) y se vuelve a mirar.
+        if (simEsperandoTecla(e)) {
+          esperando = true;
+          var info = "RUN esperando tecla (IN): teclee en PERIFERICOS · PC " + simHex(e.pc, 3) + "H";
+          if (e.runInfo !== info) { e.runInfo = info; simEscribirEstado_(ss, e); }
+          return;
+        }
+        esperando = false;
+        var k = 0;
+        while (k < lote && n < SIM_RUN_PASOS) {
+          simMicroPaso(e);
+          n++;
+          k++;
+          if (e.fase === "HALT" || e.fase === "ERROR" || e.fase === "STOP") break;
+          if (simEsperandoTecla(e)) break;
+        }
+        if (e.fase === "HALT" || e.fase === "ERROR" || e.fase === "STOP") { seguir = false; fin = true; motivo = e.fase; }
+        if (animar) simV3Animar(ss, e, 2, msCuadro);
+        // Pause pulsado mientras corría este paso: se respeta y no se pisa.
+        if (simPausaPedida_(ss)) {
+          e.stop = 1;
+          e.evento = "PAUSA · Run detenido por el usuario; próxima fase " + e.fase;
+          seguir = false;
+          fin = true;
+          motivo = "pausa";
+        }
+        e.runInfo = fin ? "" : "RUN continuo · " + (e.pasos || 0) + " micro-pasos · PC " + simHex(e.pc, 3) + "H · fase " + e.fase;
+        fase = e.fase;
+        simEscribirEstado_(ss, e);
+      });
+      if (SpreadsheetApp.flush) SpreadsheetApp.flush();
+      if (esperando && seguir) {
+        if (typeof Utilities !== "undefined") Utilities.sleep(SIM_ESPERA_SONDEO_MS);
+        esperas++;
+        if (esperas >= SIM_ESPERA_MAX_SONDEOS) { motivo = "esperando tecla"; break; }
+        continue;
       }
-      var e = simLeerEstado_(ss);
-      if (e.fase === "HALT" || e.fase === "ERROR") {
-        seguir = false;
-        return;
+      var dur = Date.now() - tPaso;
+      if (dur > durMax) durMax = dur;
+      if (animar && seguir) {
+        var resto = delay - dur;
+        var margen = presupuesto - (Date.now() - t0) - Math.ceil(durMax * 1.3);
+        if (resto > margen) resto = margen;
+        if (resto > 0 && typeof Utilities !== "undefined") Utilities.sleep(Math.min(resto, 5000));
       }
-      e.stop = 0;
-      var k = 0;
-      while (k < lote && n < SIM_RUN_PASOS) {
-        simMicroPaso(e);
-        n++;
-        k++;
-        if (e.fase === "HALT" || e.fase === "ERROR" || e.fase === "STOP") break;
-      }
-      if (e.fase === "HALT" || e.fase === "ERROR" || e.fase === "STOP") seguir = false;
-      simEscribirEstado_(ss, e);
-    });
-    if (SpreadsheetApp.flush) SpreadsheetApp.flush();
+    }
+    if (!motivo && n >= SIM_RUN_PASOS) motivo = "tope de pasos";
+    if (fin) {
+      simPedirRun_(false);
+    } else if (!simConsolaViva_()) {
+      // Sin consola abierta no hay quien encadene: se avisa en el banner.
+      simConCandado_(function () {
+        var e2 = simLeerEstado_(ss);
+        if (e2.fase === "HALT" || e2.fase === "ERROR") return;
+        e2.runInfo = "RUN en pausa entre tramos (límite de 30 s de Apps Script). Abra Simulador ▸ Consola de ejecución para seguir sin clics, o pulse RUN.";
+        simEscribirEstado_(ss, e2);
+      });
+    }
+  } finally {
+    if (props) {
+      try { props.deleteProperty("simCorriendo"); } catch (errFin) {}
+    }
   }
+  return { fin: fin, motivo: motivo, n: n, ms: Date.now() - t0, fase: fase };
+}
+
+// Latido de la Consola: marca que está abierta y devuelve un resumen corto.
+function simConsolaLatido() {
+  var ss = simLibro_();
+  var props = simProps_();
+  if (props) props.setProperty("simConsolaViva", String(Date.now()));
+  var hoja = ss.getSheetByName("_ESTADO");
+  var r = { pedido: simRunPedido_(), fase: "", pc: "", evento: "", aviso: "" };
+  if (!hoja) return r;
+  var vals = hoja.getRange(SIM_FILA_ESC, 1, SIM_ESCALARES.length, 2).getValues();
+  var i;
+  for (i = 0; i < vals.length; i++) {
+    var k = String(vals[i][0] || SIM_ESCALARES[i]);
+    if (k === "fase") r.fase = String(vals[i][1]);
+    else if (k === "pc") r.pc = simHex(Number(vals[i][1]) || 0, 3) + "H";
+    else if (k === "evento") r.evento = String(vals[i][1]).slice(0, 120);
+    else if (k === "error") r.error = String(vals[i][1]).slice(0, 160);
+    else if (k === "continuacion") {
+      try {
+        var c = JSON.parse(String(vals[i][1] || "{}"));
+        r.aviso = String(c.runInfo || "");
+        r.espera = c.espera ? 1 : 0;
+      } catch (errC) {}
+    }
+  }
+  return r;
+}
+
+function simConsolaCerrada() {
+  var props = simProps_();
+  if (props) { try { props.deleteProperty("simConsolaViva"); } catch (err) {} }
+}
+
+function simAbrirConsola() {
+  var salida = HtmlService.createHtmlOutputFromFile("Consola").setTitle("Consola de ejecución");
+  SpreadsheetApp.getUi().showSidebar(salida);
+}
+
+function simRunContinuo() {
+  simPedirPausa_(false);
+  simPedirRun_(true);
+  simAbrirConsola();
+}
+
+// Pause: dos canales. La propiedad del documento no la pisa la escritura
+// del estado que hace Run, así que Run la ve entre micro-pasos aunque
+// Pause llegue en mitad de una escritura. La celda stop sigue igual.
+function simPedirPausa_(valor) {
+  if (typeof PropertiesService === "undefined") return;
+  try {
+    var props = PropertiesService.getDocumentProperties();
+    if (valor) props.setProperty("simPausa", String(new Date().getTime()));
+    else props.deleteProperty("simPausa");
+  } catch (err) {}
+}
+
+function simPausaPedida_(ss) {
+  if (typeof PropertiesService !== "undefined") {
+    try {
+      if (PropertiesService.getDocumentProperties().getProperty("simPausa")) return true;
+    } catch (err) {}
+  }
+  return simLeerStop_(ss) ? true : false;
 }
 
 function simStop() {
   var ss = simLibro_();
   var hoja = ss.getSheetByName("_ESTADO");
   if (!hoja) throw new Error("Falta preparar la copia.");
+  simPedirPausa_(true);
+  simPedirRun_(false);
   hoja.getRange(simFilaEscalar("stop"), 2).setValue(1);
 }
 
+function simTraerPrograma() { return simEdAbrir(); }
+function simEnsamblarHoja() { var a = simEdEnsamblar(false); return a.ok ? "Ensamblado correcto." : a.errores.join("\n"); }
+function simCargarHoja() { var r = simEdCargar(false); return r.ok ? "Cargado " + r.programa : (r.errores || [r.mensaje]).join("\n"); }
+
+function simAlinearEditorAlEstado() {
+  var ss = simLibro_();
+  var id = simEdProgramaEnCpu_(ss);
+  if (!id) return "La CPU no tiene programa. El editor no se tocó.";
+  if (!simEdBuscar_(ss, id)) return "El programa en CPU (" + id + ") no está en el catálogo. El editor no se tocó.";
+  simEdAbrir(id);
+  return "Editor y listado en " + id + " (versión del catálogo). La CPU no se modificó.";
+}
+
+// Reset limpio: primero pide pausa (un Run en marcha se detiene en el
+// siguiente micro-paso y no sigue con el estado nuevo), espera el candado
+// hasta 12 s y reinicia. La pausa queda pedida; el próximo Run la limpia.
 function simResetHoja() {
   var ss = simLibro_();
+  simPedirPausa_(true);
+  simPedirRun_(false);
   simConCandado_(function () {
     var e = simLeerEstado_(ss);
     simReset(e);
+    e.stop = 0;
+    e.evento = "RESET · CPU reiniciada; el programa sigue en el swap";
     simEscribirEstado_(ss, e);
+  }, 12000);
+}
+
+// LOAD del PANEL: ensambla y carga EXACTAMENTE el texto del editor
+// (PROGRAMAS). El selector N3 solo abre programas en el editor.
+function simCargarDesdePanel() {
+  var r = simEdCargar(false);
+  return r.ok ? "Cargado " + r.programa + " desde el editor." : (r.errores || [r.mensaje]).join("\n");
+}
+
+// #94: selector de política (PANEL J47). Cambia e.politica sin tocar la CPU.
+function simCambiarPoliticaHoja(valor) {
+  var ss = simLibro_();
+  var pol = simNormalizarPolitica(valor);
+  return simConCandado_(function () {
+    var e = simLeerEstado_(ss);
+    e.politica = pol;
+    if (pol === "RELOJ" && !(Number(e.manecilla) >= 0)) e.manecilla = 0;
+    e.evento = "Política de reemplazo: " + pol + (pol === "RELOJ" ? " (segunda oportunidad, manecilla en marco " + (Number(e.manecilla) || 0) + ")" : "");
+    simEscribirEstado_(ss, e);
+    return e.evento;
   });
 }
 
-function simCargarDesdePanel() {
-  var ss = simLibro_();
-  var panel = ss.getSheetByName("PANEL");
-  var mapaCarga = simMapaPanel_();
-  var id = simIdPrograma_(panel ? panel.getRange(mapaCarga.prog[0], mapaCarga.prog[1]).getValue() : "");
-  if (!id) throw new Error("Elija P1, P2 o P3 en el selector.");
-  return simConCandado_(function () {
-    var e = simLeerEstado_(ss);
-    var r = simCargarCatalogo(e, id);
-    if (!r.ok) return r.errores.join("\n");
-    simEscribirEstado_(ss, e);
-    simEscribirDemoEnEditor_(ss, id);
-    return "Cargado " + id + ". Editor y listado quedaron con ese demo.";
-  });
-}
+function simPoliticaFifo() { return simCambiarPoliticaHoja("FIFO"); }
+function simPoliticaLru() { return simCambiarPoliticaHoja("LRU"); }
+function simPoliticaReloj() { return simCambiarPoliticaHoja("RELOJ"); }
 
 function simTeclearHoja() {
   var ss = simLibro_();
@@ -1212,8 +1133,22 @@ function simEditarHoja() {
   var mapaEd = simMapaPanel_();
   var va = Number(panel.getRange(mapaEd.va[0], mapaEd.va[1]).getValue());
   var valor = Number(panel.getRange(mapaEd.valor[0], mapaEd.valor[1]).getValue());
-  if (!(va >= 0 && va <= 511) || !(valor >= 0 && valor <= 255)) {
-    throw new Error("VA 0..511 y valor 0..255.");
+  if (!(va >= 0 && va <= 511)) {
+    // Alerta de límites: VA fuera del espacio virtual. Banner rojo y alto.
+    var texto = "VA fuera de rango: " + simHex(va > 0 ? va : 0, 3) + "H > 1FFH (espacio virtual de 512 B). Edición rechazada, CPU detenida.";
+    simConCandado_(function () {
+      var e0 = simLeerEstado_(ss);
+      e0.error = texto;
+      e0.evento = texto;
+      e0.fase = "ERROR";
+      simEscribirEstado_(ss, e0);
+    });
+    if (typeof simEdAviso_ === "function") simEdAviso_("Alerta de límites", texto);
+    return texto;
+  }
+  if (!(valor >= 0 && valor <= 255)) {
+    if (typeof simEdAviso_ === "function") simEdAviso_("Valor fuera de rango", "El valor debe estar entre 0 y 255 (00H-FFH).");
+    return "Valor fuera de 0..255";
   }
   simConCandado_(function () {
     var e = simLeerEstado_(ss);
@@ -1229,8 +1164,14 @@ function simProbarEnCopia() {
   var panel = ss.getSheetByName("PANEL");
   if (panel) {
     var mapaPr = simMapaPanel_();
-    panel.getRange(mapaPr.pruebas[0], mapaPr.pruebas[1]).setValue(r.ok ? "Pruebas en memoria: OK" : "Pruebas con fallos");
-    panel.getRange(mapaPr.pruebas[0], mapaPr.pruebas[1] + 1).setValue(r.fallos.join(" | ").slice(0, 500));
+    var rUi = typeof simProbarInterfaz === "function" ? simProbarInterfaz() : { ok: true, total: 0, fallos: [] };
+    var rEd = typeof simProbarEditor === "function" ? simProbarEditor() : { ok: true, total: 0, fallos: [] };
+    var todoOk = r.ok && rUi.ok && rEd.ok;
+    var resumen = (todoOk ? "✔ Pruebas OK" : "✖ Pruebas con fallos") + " · motor " + (r.total - r.fallos.length) + "/" + r.total + " · interfaz " + (rUi.total - rUi.fallos.length) + "/" + rUi.total + " · editor y alertas " + (rEd.total - rEd.fallos.length) + "/" + rEd.total;
+    var celda = panel.getRange(mapaPr.pruebas[0], mapaPr.pruebas[1]);
+    celda.setValue(resumen);
+    var detalle = [].concat(r.fallos, rUi.fallos, rEd.fallos).join("\n").slice(0, 2000);
+    if (celda.setNote) celda.setNote(detalle || "Sin fallos.");
   }
   return r.ok ? "OK " + r.total : r.fallos.join("\n");
 }
@@ -1238,14 +1179,27 @@ function simProbarEnCopia() {
 function onOpen() {
   SpreadsheetApp.getUi().createMenu("Simulador")
     .addItem("Preparar esta copia", "simPrepararEstaCopia")
-    .addItem("Traer programa al editor", "simTraerPrograma")
-    .addItem("Ensamblar", "simEnsamblarHoja")
-    .addItem("Cargar selector (P1-P3)", "simCargarDesdePanel")
-    .addItem("Alinear editor al programa en CPU", "simAlinearEditorAlEstado")
-    .addItem("Cargar editor", "simCargarHoja")
+    .addSubMenu(SpreadsheetApp.getUi().createMenu("Programas (editor)")
+      .addItem("Abrir programa del ID (B2)", "simEdAbrir")
+      .addItem("Nuevo programa", "simEdNuevo")
+      .addItem("Guardar en el catálogo", "simEdGuardar")
+      .addItem("Borrar programa…", "simEdBorrar")
+      .addItem("Ensamblar (revisar errores)", "simEdEnsamblar")
+      .addItem("Ensamblar y cargar (LOAD)", "simEdCargarYPanel")
+      .addItem("Restaurar ejemplos P1-P3", "simEdRestaurar")
+      .addItem("Alinear editor al programa en CPU", "simAlinearEditorAlEstado"))
+    .addSubMenu(SpreadsheetApp.getUi().createMenu("Alertas (demostración)")
+      .addItem("Opcode desconocido (programa con F8H)", "simEdDemoOpcode")
+      .addItem("VA fuera de rango (MAR = 200H)", "simEdDemoVA")
+      .addItem("PA fuera de rango (marco 8)", "simEdDemoPA"))
     .addSeparator()
     .addItem("Step", "simStep")
     .addItem("Run", "simRun")
+    .addItem("Run continuo (Consola de ejecución)", "simRunContinuo")
+    .addSubMenu(SpreadsheetApp.getUi().createMenu("Política de reemplazo")
+      .addItem("FIFO", "simPoliticaFifo")
+      .addItem("LRU", "simPoliticaLru")
+      .addItem("RELOJ (segunda oportunidad)", "simPoliticaReloj"))
     .addItem("Stop", "simStop")
     .addItem("Reset", "simResetHoja")
     .addSeparator()
@@ -1253,7 +1207,10 @@ function onOpen() {
     .addItem("Limpiar cola", "simLimpiarColaHoja")
     .addItem("Editar memoria", "simEditarHoja")
     .addItem("Correr pruebas en memoria", "simProbarEnCopia")
+    .addItem("Probar interfaz v3 (memoria)", "simProbarInterfaz")
+    .addItem("Probar editor y alertas (memoria)", "simProbarEditor")
     .addSeparator()
+    .addItem("Repintar buses del PANEL", "simRepintarBuses")
     .addItem("Laboratorio visual", "simAbrirLab")
     .addToUi();
 }
@@ -1353,18 +1310,16 @@ function simLabReset() {
   });
 }
 
+// Abre un programa del catálogo en el editor y lo carga desde ahí
+// (mismo camino que LOAD: fuente visible → ensamblador → CPU).
 function simCargarFuente(id) {
   var ss = simLibro_();
-  var prog = simBuscarPrograma(id);
-  if (!prog) throw new Error("Elija P1, P2 o P3.");
-  return simConCandado_(function () {
-    var e = simLeerEstado_(ss);
-    var r = simCargarCatalogo(e, prog.id);
-    if (!r.ok) return r.errores.join("\n");
-    simEscribirEstado_(ss, e);
-    simEscribirDemoEnEditor_(ss, prog.id);
-    return prog.id;
-  });
+  var clave = simIdPrograma_(id);
+  if (!clave || !simEdBuscar_(ss, clave)) throw new Error("El programa " + id + " no está en el catálogo.");
+  simEdAbrir(clave);
+  var r = simEdCargar(true);
+  if (!r.ok) return (r.errores || [r.mensaje]).join("\n");
+  return clave;
 }
 
 function simPaqueteVisual() {
@@ -1399,27 +1354,39 @@ function simPulsarDesdeLab(texto) {
 }
 
 function onEdit(e) {
-  if (!e || !e.range || String(e.value) !== "TRUE") return;
-  var hoja = e.range.getSheet().getName();
-  var fila = e.range.getRow();
-  var col = e.range.getColumn();
-  if (hoja === "PROGRAMAS" && fila === 3) {
-    e.range.setValue(false);
-    if (col === 2) simCargarFuente("P1");
-    else if (col === 4) simCargarFuente("P2");
-    else if (col === 6) simCargarFuente("P3");
+  if (!e || !e.range) return;
+  var nombre = e.range.getSheet().getName();
+  var mapaVista = simMapaPanel_();
+  // Comparación insensible a mayúsculas: la pestaña puede llamarse "Programas".
+  if (simNombreIgual_(nombre, "PANEL") && e.range.getRow() === mapaVista.selRam[0] && e.range.getColumn() === mapaVista.selRam[1]) {
+    if (typeof simV3AlCambiarVista === "function") simV3AlCambiarVista(e.value);
     return;
   }
-  if (hoja === "PERIFERICOS") {
+  if (simNombreIgual_(nombre, "PROGRAMAS")) {
+    if (typeof simEdAlEditar === "function") simEdAlEditar(e);
+    return;
+  }
+  if (simNombreIgual_(nombre, "PANEL") && e.range.getRow() === mapaVista.politica[0] && e.range.getColumn() === mapaVista.politica[1]) {
+    simCambiarPoliticaHoja(e.value);
+    return;
+  }
+  if (simNombreIgual_(nombre, "PANEL") && e.range.getRow() === mapaVista.prog[0] && e.range.getColumn() === mapaVista.prog[1]) {
+    if (typeof simEdAlCambiarSelector === "function") simEdAlCambiarSelector(e.value);
+    return;
+  }
+  if (!simCasillaMarcada_(e.value, e.range)) return;
+  var fila = e.range.getRow();
+  var col = e.range.getColumn();
+  if (simNombreIgual_(nombre, "PERIFERICOS")) {
     if (fila < 2) return;
-    var nombre = String(e.range.getSheet().getRange(fila - 1, col).getValue() || "");
-    if (!simEsTecla_(nombre)) return;
+    var tecla = String(e.range.getSheet().getRange(fila - 1, col).getValue() || "");
+    if (!simEsTecla_(tecla)) return;
     e.range.setValue(false);
-    simPulsarDesdeLab(nombre);
+    simPulsarDesdeLab(tecla);
     return;
   }
   var mapaEdicion = simMapaPanel_();
-  if (hoja !== "PANEL" || fila !== mapaEdicion.ctrlFila) return;
+  if (!simNombreIgual_(nombre, "PANEL") || fila !== mapaEdicion.ctrlFila) return;
   e.range.setValue(false);
   if (col === mapaEdicion.step[1]) simStep();
   else if (col === mapaEdicion.run[1]) simRun();
