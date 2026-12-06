@@ -1,0 +1,196 @@
+1
+00:00:00.500 --> 00:00:01.700
+Hi, I'm Christian.
+
+2
+00:00:01.700 --> 00:00:06.900
+In this practice we go through the whole
+cycle of the program editor:
+
+3
+00:00:06.900 --> 00:00:11.300
+create, read, update and delete, and also
+assemble, load and run.
+
+4
+00:00:11.300 --> 00:00:14.900
+We do it with a new program called SUMA.
+
+5
+00:00:18.500 --> 00:00:19.500
+First, read.
+
+6
+00:00:19.500 --> 00:00:23.100
+I type P2 in cell B2 and tick ABRIR.
+
+7
+00:00:23.100 --> 00:00:28.700
+The editor brings the code from the
+catalog, and the status cell confirms it
+
+8
+00:00:28.700 --> 00:00:29.900
+is an EJEMPLO.
+
+9
+00:00:45.500 --> 00:00:46.500
+Now, create.
+
+10
+00:00:46.500 --> 00:00:52.100
+I type SUMA in B2, and the sheet says it
+is a new ID.
+
+11
+00:00:52.100 --> 00:00:54.900
+I tick NUEVO and a template appears.
+
+12
+00:00:54.900 --> 00:00:58.500
+I give it a name and type the program:
+
+13
+00:00:58.500 --> 00:01:05.700
+load 5 into AX, load 3 into BX, add them
+with ADD AX, BX and finish with HLT.
+
+14
+00:01:05.700 --> 00:01:09.700
+One instruction per row, and the semicolon
+opens a comment.
+
+15
+00:01:40.500 --> 00:01:41.700
+I tick ENSAMBLAR.
+
+16
+00:01:41.700 --> 00:01:44.500
+The sheet says SUMA assembles without
+errors:
+
+17
+00:01:44.500 --> 00:01:46.100
+four lines, eight bytes.
+
+18
+00:01:46.100 --> 00:01:49.300
+Columns E to G show the machine code:
+
+19
+00:01:49.300 --> 00:01:52.900
+10 05, 12 03, 38 01 and 08 00.
+
+20
+00:01:52.900 --> 00:01:57.700
+Each instruction takes two bytes, at
+addresses 000, 002, 004 and 006.
+
+21
+00:02:20.500 --> 00:02:21.700
+I tick GUARDAR.
+
+22
+00:02:21.700 --> 00:02:28.900
+SUMA is created in the catalog, in row 5,
+of type USUARIO, and it is already in the
+
+23
+00:02:28.900 --> 00:02:30.100
+PANEL program list.
+
+24
+00:02:30.100 --> 00:02:31.700
+Now ENSAMBLAR Y CARGAR:
+
+25
+00:02:31.700 --> 00:02:38.500
+the sheet assembles the editor text, loads
+it into the CPU and takes me to the PANEL.
+
+26
+00:02:38.500 --> 00:02:45.700
+I tick RUN, and the CPU reaches HLT with
+AX equal to 08 and BX equal to 03:
+
+27
+00:02:45.700 --> 00:02:46.900
+5 plus 3.
+
+28
+00:03:10.500 --> 00:03:11.500
+Now, update.
+
+29
+00:03:11.500 --> 00:03:15.900
+I change the 3 to a 7 on the BX row.
+
+30
+00:03:15.900 --> 00:03:19.100
+The sheet warns that there are unsaved
+changes.
+
+31
+00:03:19.100 --> 00:03:24.700
+I tick GUARDAR, and this time it says
+Guardado, not Creado, because the ID
+
+32
+00:03:24.700 --> 00:03:25.700
+already existed.
+
+33
+00:03:25.700 --> 00:03:27.700
+I load and run again:
+
+34
+00:03:27.700 --> 00:03:31.700
+AX is 0C, which is 12, and BX is 07.
+
+35
+00:03:50.500 --> 00:03:52.100
+Let's see an error.
+
+36
+00:03:52.100 --> 00:03:55.700
+I type MOVE instead of MOV and tick
+ENSAMBLAR:
+
+37
+00:03:55.700 --> 00:03:58.500
+column C marks line 3, unknown mnemonic.
+
+38
+00:03:58.500 --> 00:04:02.100
+With an error, LOAD does not touch the
+CPU.
+
+39
+00:04:02.100 --> 00:04:04.100
+I fix it and save.
+
+40
+00:04:18.500 --> 00:04:19.500
+Finally, delete.
+
+41
+00:04:19.500 --> 00:04:23.100
+I tick BORRAR and the sheet asks for
+confirmation:
+
+42
+00:04:23.100 --> 00:04:26.300
+I must tick it again within 15 seconds.
+
+43
+00:04:26.300 --> 00:04:29.100
+I do, and SUMA leaves the catalog;
+
+44
+00:04:29.100 --> 00:04:35.100
+P1, P2 and P3 remain, and the CPU keeps
+its copy until the next LOAD.
+
+45
+00:04:35.100 --> 00:04:36.300
+Thanks for watching.
