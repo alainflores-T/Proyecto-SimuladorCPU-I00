@@ -15,7 +15,7 @@ This folder holds, for each of the 16 capsules (8 theory + practice pairs), the 
 | No. | Type | Title (ES) | Title (EN) | Owner | Folder | Status |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 01 | Theory | Von Neumann, registros y ciclo canónico: teoría | Von Neumann, registers and the canonical cycle: theory | alainflores-T | `videos/01-von-neumann-registros-ciclo/` | to record |
-| 02 | Practice | Ejecución paso a paso de una instrucción aritmética | Step-by-step execution of an arithmetic instruction | ChryzzMT | `videos/02-instruccion-aritmetica-practica/` | to record |
+| 02 | Practice | Ejecución paso a paso de una instrucción aritmética | Step-by-step execution of an arithmetic instruction | Gunter310 | `videos/02-instruccion-aritmetica-practica/` | to record |
 | 03 | Theory | Buses, buffers tri-estado y micro-palabra: teoría | Buses, tri-state buffers and the micro-word: theory | alainflores-T | `videos/03-buses-tristate-micropalabra-teoria/` | to record |
 | 04 | Practice | Transferencias, High-Z y micro-palabra en acción | Transfers, High-Z and the micro-word in action | alainflores-T | `videos/04-buses-tristate-micropalabra-practica/` | to record |
 | 05 | Theory | Caché multinivel L1I, L1D y L2: teoría | Multilevel cache L1I, L1D and L2: theory | Gunter310 | `videos/05-cache-multinivel-teoria/` | to record |
@@ -28,10 +28,10 @@ This folder holds, for each of the 16 capsules (8 theory + practice pairs), the 
 | 12 | Practice | Crear, editar, guardar, borrar y ejecutar un programa | Create, edit, save, delete and run a program | ChryzzMT | `videos/12-editor-crud-practica/` | to record |
 | 13 | Theory | Kanban y Gitflow: teoría | Kanban and Gitflow: theory | alainflores-T | `videos/13-kanban-gitflow-teoria/` | to record |
 | 14 | Practice | Tablero en GitHub Projects, ramas feature, PR y merge | GitHub Projects board, feature branches, PR and merge | alainflores-T | `videos/14-kanban-gitflow-practica/` | to record |
-| 15 | Theory | Computación cuántica: teoría y hardware | Quantum computing: theory and hardware | Gunter310 | `videos/15-computacion-cuantica-teoria/` | to record |
+| 15 | Theory | Computación cuántica: teoría y hardware | Quantum computing: theory and hardware | ChryzzMT | `videos/15-computacion-cuantica-teoria/` | to record |
 | 16 | Practice | Qiskit: circuito, AerSimulator e histograma | Qiskit: circuit, AerSimulator and histogram | alainflores-T | `videos/16-quantum-qiskit-bell-practica/` | to record |
 
-ChryzzMT's scripts and subtitles (`02`, `09`, `10`, `11`, `12`) are already in this folder as a **draft**. Gunter310 and alainflores-T add theirs in their own branches. «To record» becomes «recorded» once the video exists, and «published» once it is linked in the portal (`site/js/videos.js`).
+ChryzzMT's scripts and subtitles (`09`, `10`, `11`, `12`, `15`) are already in this folder as a **draft**. Gunter310 and alainflores-T add theirs in their own branches. «To record» becomes «recorded» once the video exists, and «published» once it is linked in the portal (`site/js/videos.js`).
 
 ## Requirements for every video
 
