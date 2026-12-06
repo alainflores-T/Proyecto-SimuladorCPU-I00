@@ -1,0 +1,208 @@
+1
+00:00:00.500 --> 00:00:01.700
+Hola, soy Christian.
+
+2
+00:00:01.700 --> 00:00:08.100
+En esta cápsula vemos cómo el simulador
+conecta la CPU con un teclado y con una
+
+3
+00:00:08.100 --> 00:00:10.100
+pantalla LCD de ocho caracteres.
+
+4
+00:00:10.100 --> 00:00:12.500
+Es la entrada y salida mapeada:
+
+5
+00:00:12.500 --> 00:00:16.100
+los dispositivos tienen direcciones
+propias, igual que la memoria.
+
+6
+00:00:25.500 --> 00:00:31.500
+El espacio virtual tiene 512 bytes, de
+000H a 1FFH, repartidos en 16 páginas de
+
+7
+00:00:31.500 --> 00:00:32.500
+32 bytes.
+
+8
+00:00:32.500 --> 00:00:38.500
+La última, la página 15, de 1E0H a 1FFH,
+está reservada para entrada y salida.
+
+9
+00:00:38.500 --> 00:00:40.900
+No ocupa ningún marco de RAM:
+
+10
+00:00:40.900 --> 00:00:48.100
+en la tabla de páginas aparece como E/S,
+sin marco, así que el teclado y la LCD no
+
+11
+00:00:48.100 --> 00:00:50.500
+le quitan memoria a los programas.
+
+12
+00:00:50.500 --> 00:00:53.300
+Los dispositivos tienen sus propios 16
+bytes.
+
+13
+00:00:53.300 --> 00:01:00.100
+El teclado usa los puertos F0 a F7, en las
+direcciones virtuales 1F0H a 1F7H, y la
+
+14
+00:01:00.100 --> 00:01:03.700
+LCD usa F8 a FF, en 1F8H a 1FFH.
+
+15
+00:01:20.500 --> 00:01:25.300
+El teclado es una cola circular de ocho
+entradas, con tres datos:
+
+16
+00:01:25.300 --> 00:01:26.900
+cabeza, cola y cuenta.
+
+17
+00:01:26.900 --> 00:01:30.900
+Cada tecla de la pestaña PERIFERICOS entra
+por la cola.
+
+18
+00:01:30.900 --> 00:01:32.500
+La novena no entra:
+
+19
+00:01:32.500 --> 00:01:34.500
+el simulador responde Cola llena.
+
+20
+00:01:34.500 --> 00:01:38.500
+Borrar saca la última tecla que todavía no
+se leyó.
+
+21
+00:01:38.500 --> 00:01:45.300
+Cuando la CPU ejecuta IN, lee la tecla de
+la cabeza, la cabeza avanza y la cuenta
+
+22
+00:01:45.300 --> 00:01:46.500
+baja en uno.
+
+23
+00:01:46.500 --> 00:01:54.500
+Por ejemplo, si tecleas H, O, L y A, la
+cola guarda 48, 4F, 4C y 41, con la cabeza
+
+24
+00:01:54.500 --> 00:01:58.900
+en 0, la cola en 4 y la cuenta en 4.
+
+25
+00:01:58.900 --> 00:02:04.500
+Después de leer la H, la cabeza vale 1 y
+la cuenta vale 3.
+
+26
+00:02:20.500 --> 00:02:24.100
+La LCD es una sola línea de ocho
+caracteres.
+
+27
+00:02:24.100 --> 00:02:29.300
+Cada OUT escribe un carácter en la
+posición siguiente y un cursor avanza.
+
+28
+00:02:29.300 --> 00:02:34.900
+Si ya hay ocho, el simulador muestra LCD
+llena y no escribe el noveno.
+
+29
+00:02:34.900 --> 00:02:38.100
+Lo que se guarda es el código ASCII:
+
+30
+00:02:38.100 --> 00:02:40.900
+la letra H es 48 en hexadecimal.
+
+31
+00:02:40.900 --> 00:02:46.100
+El cursor empieza en 0, y después de
+escribir HOLA queda en 4;
+
+32
+00:02:46.100 --> 00:02:49.300
+al llegar a 8 la pantalla está llena.
+
+33
+00:03:10.500 --> 00:03:16.900
+Las instrucciones son IN AX, [KBD], con
+opcode 16 hexadecimal y bytes B0 00, y OUT
+
+34
+00:03:16.900 --> 00:03:20.500
+[LCD], AX, con opcode 17 y bytes B8 00.
+
+35
+00:03:20.500 --> 00:03:26.900
+Cada una tiene dos micro-pasos de EX y
+enciende la línea IO, que avisa que el
+
+36
+00:03:26.900 --> 00:03:30.900
+acceso es a un puerto y no a la RAM;
+
+37
+00:03:30.900 --> 00:03:36.100
+en el PANEL se ve como EN I/O en el bus de
+control.
+
+38
+00:03:36.100 --> 00:03:38.900
+Por eso no pasan por la caché.
+
+39
+00:03:38.900 --> 00:03:44.500
+Las palabras de control son 4000020H y
+28200B0H para IN, y 0810000H y 54000A8H
+
+40
+00:03:44.500 --> 00:03:45.500
+para OUT.
+
+41
+00:04:00.500 --> 00:04:01.700
+Dos reglas más.
+
+42
+00:04:01.700 --> 00:04:08.500
+Si IN encuentra la cola vacía, la CPU
+espera en EX, sin cambiar el PC ni el
+
+43
+00:04:08.500 --> 00:04:12.900
+registro, y el banner dice ESPERANDO TECLA
+hasta que alguien teclee.
+
+44
+00:04:12.900 --> 00:04:18.100
+Y LD, ST y los saltos no pueden apuntar a
+la ventana 1E0H–1FFH:
+
+45
+00:04:18.100 --> 00:04:23.300
+el ensamblador lo rechaza, y un acceso por
+[BX] la deja en ERROR.
+
+46
+00:04:23.300 --> 00:04:26.900
+En el siguiente video lo vemos en la hoja.
