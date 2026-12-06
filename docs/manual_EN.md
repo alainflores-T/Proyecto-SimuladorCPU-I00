@@ -48,7 +48,7 @@ The PANEL sheet is the main interface. This real screenshot shows the panel with
 
 ![Full panel with P3 stopped at HLT and the test line OK](img/panel-pruebas-ok.png)
 
-*Real screenshot of the working sheet (v4). The "Pruebas" line in row 45 comes from the Simulador ▸ Correr pruebas en memoria menu item.*
+*Real screenshot of the working sheet (v4). The "Pruebas" line in row 45 comes from the Simulador ▸ Correr pruebas en memoria menu item. The cache table in this screenshot (L1I 19/3, L2 0/12) comes from an earlier P3 run; the current figures of the `develop` engine are L1I 18/4 and L2 0/13 ([program-traces_EN.md](program-traces_EN.md)). The page-table screenshot, taken later, already shows L2 0/13.*
 
 | Zone (top to bottom) | What it shows | Where it is explained |
 | --- | --- | --- |

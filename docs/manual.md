@@ -48,7 +48,7 @@ La hoja PANEL es la interfaz principal. Esta captura real muestra el panel con P
 
 ![Panel completo con P3 detenido en HLT y la línea de pruebas en OK](img/panel-pruebas-ok.png)
 
-*Captura real de la hoja de trabajo (v4). La línea «Pruebas» de la fila 45 sale del menú Simulador ▸ Correr pruebas en memoria.*
+*Captura real de la hoja de trabajo (v4). La línea «Pruebas» de la fila 45 sale del menú Simulador ▸ Correr pruebas en memoria. La tabla de caché de esta captura (L1I 19/3, L2 0/12) viene de una corrida anterior de P3; las cifras vigentes del motor de `develop` son L1I 18/4 y L2 0/13 ([program-traces.md](program-traces.md)). La captura de la tabla de páginas, tomada después, ya muestra L2 0/13.*
 
 | Zona (de arriba abajo) | Qué muestra | Dónde se explica |
 | --- | --- | --- |
