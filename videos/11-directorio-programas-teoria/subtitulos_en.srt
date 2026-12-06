@@ -1,0 +1,216 @@
+1
+00:00:00.500 --> 00:00:01.700
+Hi, I'm Christian.
+
+2
+00:00:01.700 --> 00:00:08.100
+In this capsule we see what a program is
+in the simulator, how it is translated
+
+3
+00:00:08.100 --> 00:00:13.700
+into machine code and how it is stored and
+managed in the program directory.
+
+4
+00:00:13.700 --> 00:00:17.700
+In the next video we do it in the sheet.
+
+5
+00:00:25.500 --> 00:00:27.100
+The ISA is 8-bit:
+
+6
+00:00:27.100 --> 00:00:32.700
+the registers AX, BX, CX and DX, and the
+data, are 8 bits wide.
+
+7
+00:00:32.700 --> 00:00:39.100
+It has 26 instructions, with opcodes from
+00 to 19 hexadecimal, and all of them take
+
+8
+00:00:39.100 --> 00:00:40.100
+2 bytes.
+
+9
+00:00:40.100 --> 00:00:47.300
+The address of LD, ST and the jumps has 9
+bits, which is why the virtual space is
+
+10
+00:00:47.300 --> 00:00:48.300
+512 bytes.
+
+11
+00:00:48.300 --> 00:00:55.500
+Byte 0 holds the opcode in five bits, the
+register in two and bit 8 of the address.
+
+12
+00:00:55.500 --> 00:01:01.500
+Byte 1 holds the immediate, the low part
+of the address or the source register.
+
+13
+00:01:01.500 --> 00:01:04.300
+There is control, with NOP and HLT;
+
+14
+00:01:04.300 --> 00:01:06.700
+transfer, with MOV, LD and ST;
+
+15
+00:01:06.700 --> 00:01:09.900
+ADD, SUB, AND, OR, CMP, INC and DEC;
+
+16
+00:01:09.900 --> 00:01:10.900
+jumps;
+
+17
+00:01:10.900 --> 00:01:12.100
+IN and OUT;
+
+18
+00:01:12.100 --> 00:01:14.100
+and indirect addressing through BX.
+
+19
+00:01:35.500 --> 00:01:39.100
+A program is assembly text, one
+instruction per row:
+
+20
+00:01:39.100 --> 00:01:43.900
+an optional label, a mnemonic, operands
+and a comment after a semicolon.
+
+21
+00:01:43.900 --> 00:01:50.300
+Numbers can be in hexadecimal with H, in
+binary with B, with 0x, or in decimal.
+
+22
+00:01:50.300 --> 00:01:52.700
+The assembler turns it into bytes:
+
+23
+00:01:52.700 --> 00:01:59.900
+ADD AX, DX gives 38 03, and JNZ loop gives
+A0 08, because the label loop is address
+
+24
+00:01:59.900 --> 00:02:00.900
+008.
+
+25
+00:02:00.900 --> 00:02:05.300
+To place data, as P3 does, there are ORG
+and DB.
+
+26
+00:02:05.300 --> 00:02:10.100
+If something is wrong, column C marks the
+error on that line:
+
+27
+00:02:10.100 --> 00:02:14.500
+unknown mnemonic, invalid register, value
+out of range or missing label.
+
+28
+00:02:30.500 --> 00:02:35.700
+The directory is the CATALOGO sheet, which
+plays the role of the disk:
+
+29
+00:02:35.700 --> 00:02:41.300
+one row per program, with ID, name,
+assembly source, type, saved date and size
+
+30
+00:02:41.300 --> 00:02:42.300
+in bytes.
+
+31
+00:02:42.300 --> 00:02:45.900
+What is stored is the text, not the bytes.
+
+32
+00:02:45.900 --> 00:02:48.300
+P1, P2 and P3 are examples;
+
+33
+00:02:48.300 --> 00:02:53.100
+if you edit them they become EJEMPLO
+EDITADO, and yours are USUARIO.
+
+34
+00:02:53.100 --> 00:02:57.900
+The ID starts with a letter and has up to
+12 characters.
+
+35
+00:02:57.900 --> 00:03:03.500
+The PANEL selector list comes from this
+sheet, and preparing the copy again does
+
+36
+00:03:03.500 --> 00:03:05.100
+not erase the catalog.
+
+37
+00:03:35.500 --> 00:03:37.500
+The CRUD operations are checkboxes.
+
+38
+00:03:37.500 --> 00:03:39.500
+Create is NUEVO and GUARDAR.
+
+39
+00:03:39.500 --> 00:03:40.700
+Read is ABRIR.
+
+40
+00:03:40.700 --> 00:03:44.300
+Update is GUARDAR on an ID that already
+exists.
+
+41
+00:03:44.300 --> 00:03:49.100
+Delete asks you to confirm by ticking
+BORRAR again within 15 seconds.
+
+42
+00:03:49.100 --> 00:03:53.900
+RESTAURAR brings back P1 to P3 and does
+not touch your programs.
+
+43
+00:03:53.900 --> 00:04:00.700
+If you delete a program that is loaded,
+the CPU keeps its copy in memory until the
+
+44
+00:04:00.700 --> 00:04:01.700
+next LOAD.
+
+45
+00:04:01.700 --> 00:04:03.300
+And one key rule:
+
+46
+00:04:03.300 --> 00:04:10.100
+LOAD assembles exactly the text you see in
+the editor, even if it is not saved, and
+
+47
+00:04:10.100 --> 00:04:14.100
+if there are errors it does not touch the
+CPU.
+
+48
+00:04:14.100 --> 00:04:15.300
+Thanks for watching.
