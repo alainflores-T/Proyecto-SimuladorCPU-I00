@@ -489,4 +489,5 @@ Alain (CPU, buses, control word and documentation integration), Juan (virtual me
 - [P1, P2 and P3 results](docs/program-traces_EN.md) · Spanish: [program-traces.md](docs/program-traces.md)
 - [Evidence and limits](docs/matriz_EN.md) · Spanish: [matriz.md](docs/matriz.md)
 - [Defense guide](docs/GUIA_DEFENSA_EN.md) · Spanish: [GUIA_DEFENSA.md](docs/GUIA_DEFENSA.md)
+- [Commit convention and history](CONTRIBUTING_EN.md) · Spanish: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Loose diagrams: [docs/diagramas](docs/diagramas) (English labels in `*_EN.mmd`: [arquitectura](docs/diagramas/arquitectura_EN.mmd), [ciclo](docs/diagramas/ciclo_EN.mmd), [paginacion](docs/diagramas/paginacion_EN.mmd), [cache-buses](docs/diagramas/cache-buses_EN.mmd), [es](docs/diagramas/es_EN.mmd))

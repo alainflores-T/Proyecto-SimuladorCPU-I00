@@ -489,4 +489,5 @@ Alain (CPU, buses, palabra de control e integración de la documentación), Juan
 - [Resultados de P1, P2 y P3](docs/program-traces.md)
 - [Matriz de evidencia y límites](docs/matriz.md)
 - [Guía de defensa](docs/GUIA_DEFENSA.md)
+- [Convención de commits e historial](CONTRIBUTING.md) · English: [CONTRIBUTING_EN.md](CONTRIBUTING_EN.md)
 - Diagramas sueltos: [docs/diagramas](docs/diagramas)
