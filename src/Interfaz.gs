@@ -890,11 +890,18 @@ function simV3Alerta_(e) {
   return { tipo: tipo, texto: "⚠ ALERTA · " + tipo + " · " + (err || "fase ERROR") + " · Use RESET o LOAD para seguir." };
 }
 
+// Aviso informativo (no es alerta): Run continuo entre tramos (#91).
+function simV3Aviso_(e) {
+  if (e.runInfo) return { texto: "▶ " + e.runInfo, bg: "#0D47A1" };
+  return null;
+}
+
 function simV3PintarAlerta_(hoja, e) {
   var a = simV3Alerta_(e);
   var celda = hoja.getRange(SIMV3_ALERTA_FILA, 2);
-  celda.setValue(a ? a.texto : "");
-  celda.setBackground(a ? "#D50000" : SIMV3_COLOR.fondo);
+  var info = a ? null : simV3Aviso_(e);
+  celda.setValue(a ? a.texto : (info ? info.texto : ""));
+  celda.setBackground(a ? "#D50000" : (info ? info.bg : SIMV3_COLOR.fondo));
   return a;
 }
 

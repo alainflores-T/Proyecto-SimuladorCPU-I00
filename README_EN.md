@@ -283,7 +283,7 @@ No web app is required. The manifest has only these two scopes:
 
 ### Files in the copy's project
 
-Paste these twelve files into the copy's Apps Script project, using the same names:
+Paste these thirteen files into the copy's Apps Script project, using the same names:
 
 | File | Role |
 | --- | --- |
@@ -298,12 +298,13 @@ Paste these twelve files into the copy's Apps Script project, using the same nam
 | `Main.gs` | Menu, controls, keyboard and dialog. |
 | `Pruebas.gs` | Twenty test cases. |
 | `Laboratorio.html` | Auxiliary dialog. |
+| `Consola.html` | «Consola de ejecución» sidebar: chains the Run sections. |
 | `appsscript.json` | Time zone `America/La_Paz` and the two scopes above. |
 
 ### First-time setup
 
 1. Open Extensions, Apps Script, on the copy. Do not use an original spreadsheet's project.
-2. Replace or create the twelve files. Save.
+2. Replace or create the thirteen files. Save.
 3. In the editor choose `simPrepararEstaCopia` and click Run. Accept the spreadsheet consent and, if it appears, the container-UI consent.
 4. If the Programas editor does not match the program already in the CPU, run `simAlinearEditorAlEstado`. Do not use Load for that.
 5. Reload the spreadsheet. The Simulador menu appears when it opens.
@@ -318,15 +319,21 @@ The interface is the [linked spreadsheet](https://docs.google.com/spreadsheets/d
 | Control | Effect |
 | --- | --- |
 | STEP | One micro-step. Not a full instruction. |
-| RUN | Several micro-steps, in batches, until `HLT`, `ERROR`, pause or the time cap. |
+| RUN | Runs until `HLT`, `ERROR` or PAUSE. Each Apps Script execution lasts at most 30 s, so Run advances in 25 s sections that resume from `_ESTADO`. With the **Execution console** open, sections are chained automatically and RUN does not need to be clicked again. |
 | LOAD | Assembles and loads **exactly the text in the editor** (PROGRAMAS sheet, B7:B66), even if it is not saved. If there are errors, they are marked in column C and the CPU is not touched. |
-| PAUSE | Sets the pause flag on the sheet. Sheet Stop during a long Run was not validated. |
+| PAUSE | Stops Run after the current micro-step and breaks the chain of sections. Registers, PC, phase and memory are kept; STEP or RUN continue from there. |
 | RESET | Returns to F1 with PC 0 and keeps the program and swap. |
 | Programa (N3) | Lists the catalog IDs (P1, P2, P3 and saved ones). Opens the chosen program **in the editor**; the CPU is not loaded until LOAD. |
 | En CPU | Shows the program stored in `_ESTADO`. |
-| DELAY | HTML dialog pause, in milliseconds. |
+| DELAY (Q3) | Delay in ms (50–5000). At 50 ms, STEP does not animate and RUN goes in batches of 20; at 1000 ms, each micro-step is animated in 2 frames of 333 ms. |
 
 The menu repeats Step, Run, Stop, Reset, Type, Clear queue, Edit memory, Run in-memory tests and Visual lab. The **Programas (editor)** submenu has Open, New, Save, Delete…, Assemble, Assemble and load (LOAD), Restore examples P1-P3 and Align editor. The **Alertas (demostración)** submenu fires the unknown-opcode, VA-out-of-range and PA-out-of-range alerts.
+
+### Execution console (continuous Run)
+
+Menu Simulador ▸ **Run continuo (Consola de ejecución)** opens a sidebar with STEP, RUN, PAUSE and RESET. While it is open, RUN (in the sidebar or the PANEL checkbox) chains 25 s sections until `HLT`, `ERROR` or PAUSE; banner B4 shows progress (`RUN continuo · N micro-pasos · PC · fase`). It uses no installable triggers and no new scopes: the sidebar calls the server section by section. Without the console, the RUN checkbox runs one section and, if the program has not finished, the banner says to open the console or click RUN again.
+
+STEP reads `_ESTADO` with a single read and only rewrites the blocks that changed (RAM, swap, page table, cache and the new trace rows).
 
 P1, P2 and P3 are **source code opened in the editor**: they are not injected behind the scenes. LOAD always assembles what is visible in the editor. On the PROGRAMAS sheet, checkboxes I7:I14 (ABRIR, NUEVO, GUARDAR, BORRAR, ENSAMBLAR, ENSAMBLAR Y CARGAR, RESTAURAR, PANEL) do the same as the submenu; BORRAR and RESTAURAR need a second click within 15 s.
 

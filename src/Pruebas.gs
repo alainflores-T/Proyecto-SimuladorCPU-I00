@@ -435,7 +435,17 @@ function simProbarTodo() {
     simAfirmar(fallos, e.writebacks === 1, "P3 escribe la víctima sucia una vez");
   });
 
-  if (total !== 20) fallos.push("se esperaban 20 casos y se ejecutaron " + total);
+  caso("21 #91 retardo y cuadros de Step", function () {
+    if (typeof simCuadrosStep_ !== "function") return;
+    var r50 = simCuadrosStep_(50);
+    var r1000 = simCuadrosStep_(1000);
+    simAfirmar(fallos, r50.n === 0 && r50.ms === 0, "con 50 ms el Step no anima ni espera");
+    simAfirmar(fallos, r1000.n === 2 && r1000.ms === 333, "con 1000 ms, 2 cuadros de 333 ms");
+    simAfirmar(fallos, simCuadrosStep_(5000).ms <= 800, "un cuadro nunca pasa de 800 ms");
+  });
+
+  // Casos de mejoras posteriores: se suman arriba de esta línea.
+  if (total < 21) fallos.push("se esperaban al menos 21 casos y se ejecutaron " + total);
   var lineas = simInformePruebas_(total, fallos);
   if (fallos.length) throw new Error(lineas.join("\n"));
   return { ok: true, total: total, fallos: fallos };

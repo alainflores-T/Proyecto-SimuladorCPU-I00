@@ -20,7 +20,7 @@ const C = nuevo.ctx;
 
 // 1. Las 20 pruebas del motor siguen pasando con el proyecto v3 completo.
 const r20 = C.simProbarTodo();
-ok(r20.ok && r20.total === 20, "simProbarTodo v3: " + r20.total + " casos, fallos " + r20.fallos.length);
+ok(r20.ok && r20.total >= 21, "simProbarTodo v3: " + r20.total + " casos, fallos " + r20.fallos.length);
 
 const ri = C.simProbarInterfaz();
 ok(ri.ok, "simProbarInterfaz: " + ri.total + " comprobaciones, fallos " + ri.fallos.slice(0, 3).join(" | "));
@@ -172,7 +172,63 @@ ok(estN.get(400, 1) !== "", "onEdit del selector AB5 = MNEMÓNICO regenera _ESTA
 panel.set(5, 28, "HEX");
 // 11. Coste de un Step: cuadros, pausas y flush.
 nuevo.ctx.simCargarFuente("P1");
-const f0 = C.__flushes, s0 = C.__sleep; nuevo.ctx.simStep();
-ok(C.__flushes - f0 === 3 && C.__sleep - s0 === 1050, "Step: 3 cuadros con flush y 3×350 ms (" + (C.__flushes - f0) + " flush, " + (C.__sleep - s0) + " ms)");
+panel.set(3, 17, 1000);
+let f0 = C.__flushes, s0 = C.__sleep; nuevo.ctx.simStep();
+ok(C.__flushes - f0 === 2 && C.__sleep - s0 === 666, "#91 Step con retardo 1000 ms: 2 cuadros de 333 ms (" + (C.__flushes - f0) + " flush, " + (C.__sleep - s0) + " ms)");
+panel.set(3, 17, 50);
+f0 = C.__flushes; s0 = C.__sleep; nuevo.ctx.simStep();
+ok(C.__flushes - f0 === 0 && C.__sleep - s0 === 0, "#91 Step con retardo 50 ms: sin cuadros ni pausas (" + (C.__flushes - f0) + " flush, " + (C.__sleep - s0) + " ms)");
+
+// 12. #91: Step lee _ESTADO una vez y solo reescribe los bloques que cambian.
+const estW = nuevo.ss.getSheetByName("_ESTADO");
+let lecturas = 0; const getR = estW.getRange.bind(estW);
+estW.getRange = function (r, c, nr, nc) { const rg = getR(r, c, nr, nc); const gv = rg.getValues; return new Proxy(rg, { get: (t, k) => k === "getValues" ? (() => { lecturas++; return gv.call(t); }) : t[k] }); };
+const w0 = estW.writes; nuevo.ctx.simStep(); const wStep = estW.writes - w0;
+estW.getRange = getR;
+ok(lecturas === 1, "#91 Step: 1 lectura de _ESTADO (antes 6): " + lecturas);
+nuevo.ctx.__escrituraCompleta = true;
+const e91 = nuevo.ctx.simLeerEstado_(nuevo.ss); delete e91.__previo;
+const w1 = estW.writes; nuevo.ctx.simEscribirEstado_(nuevo.ss, e91); const wFull = estW.writes - w1;
+ok(wStep < wFull, "#91 Step: " + wStep + " escrituras en _ESTADO frente a " + wFull + " de una escritura completa");
+
+// 13. #91: Run continuo con la Consola de ejecución (tramos encadenados).
+function runConConsola(maxTramos, alTramo) {
+  nuevo.ctx.__props.simConsolaViva = String(Date.now());
+  const msg = nuevo.ctx.simRun();
+  let t = 0, r = null;
+  while (t < maxTramos) {
+    nuevo.ctx.__props.simConsolaViva = String(Date.now());
+    r = nuevo.ctx.simRunTramo(); t++;
+    if (alTramo) alTramo(t, r);
+    if (r.fin) break;
+  }
+  return { msg, tramos: t, r };
+}
+panel.set(3, 17, 50);
+nuevo.ctx.simCargarFuente("P3");
+const rc = runConConsola(50);
+const e3 = nuevo.ctx.simLeerEstado_(nuevo.ss);
+ok(rc.msg.indexOf("Consola") >= 0, "#91 con la consola abierta, RUN delega: " + rc.msg);
+ok(e3.fase === "HALT" && rc.tramos > 1, "#91 P3 llega a HLT en " + rc.tramos + " tramos encadenados sin volver a pulsar RUN (" + e3.pasos + " micro-pasos)");
+ok(!nuevo.ctx.__props.simRunPedido && !nuevo.ctx.__props.simCorriendo, "#91 al llegar a HLT se borra el pedido de Run");
+ok(e3.runInfo === "", "#91 el aviso de Run se limpia en HLT");
+// Pausa entre tramos: conserva estado y se reanuda desde ahí.
+nuevo.ctx.simCargarFuente("P3");
+let pcPausa = null, pasosPausa = null;
+const rp = runConConsola(50, (t) => { if (t === 1) { nuevo.ctx.simStop(); const ep = nuevo.ctx.simLeerEstado_(nuevo.ss); pcPausa = ep.pc; pasosPausa = ep.pasos; } });
+const ep2 = nuevo.ctx.simLeerEstado_(nuevo.ss);
+ok(rp.tramos === 2 && rp.r.fin && ep2.fase !== "HALT" && ep2.pc === pcPausa && ep2.pasos === pasosPausa, "#91 PAUSE entre tramos: la cadena se corta y PC/pasos se conservan (PC " + pcPausa + ", " + pasosPausa + " pasos)");
+nuevo.ctx.simStep();
+ok(nuevo.ctx.simLeerEstado_(nuevo.ss).pasos === pasosPausa + 1, "#91 tras PAUSE, Step reanuda desde el mismo estado");
+const rr = runConConsola(50);
+ok(nuevo.ctx.simLeerEstado_(nuevo.ss).fase === "HALT", "#91 tras PAUSE, RUN reanuda y llega a HLT (" + rr.tramos + " tramos)");
+// Sin consola: un tramo y aviso visible, sin timeout silencioso.
+nuevo.ctx.simCargarFuente("P3");
+delete nuevo.ctx.__props.simConsolaViva;
+nuevo.ctx.simRun();
+const eSin = nuevo.ctx.simLeerEstado_(nuevo.ss);
+ok(eSin.fase !== "HALT" && eSin.runInfo.indexOf("Consola de ejecución") >= 0 && String(panel.get(4, 2)).indexOf("Consola") >= 0, "#91 sin consola: el tramo termina con aviso en el banner B4: " + panel.get(4, 2));
+nuevo.ctx.onOpen();
+ok(nuevo.ctx.__menu.indexOf("simRunContinuo") >= 0, "#91 menú Run continuo (Consola de ejecución)");
 console.log("\nTOTAL fallos locales:", fallos);
 process.exit(fallos ? 1 : 0);

@@ -121,21 +121,31 @@ function simLeerStop_(ss) {
 function simEscribirEstado_(ss, e) {
   var hoja = simHoja_(ss, "_ESTADO");
   var bloques = simExportar(e);
+  var previo = e.__previo || null;
   var esc = [];
   var i;
   for (i = 0; i < bloques.escalares.length; i++) esc.push([bloques.escalares[i][1]]);
-  hoja.getRange(1, 1).setValue(SIM_MAGIA);
-  hoja.getRange(simFilaEscalar("bits"), 2).setNumberFormat("@");
+  if (!previo) {
+    hoja.getRange(1, 1).setValue(SIM_MAGIA);
+    hoja.getRange(simFilaEscalar("bits"), 2).setNumberFormat("@");
+  }
   simPegar_(hoja, SIM_FILA_ESC, 2, esc);
-  simPegar_(hoja, SIM_FILA_RAM, 1, bloques.ram);
-  simPegar_(hoja, SIM_FILA_SWAP, 1, bloques.swap);
-  simPegar_(hoja, SIM_FILA_PAG, 1, bloques.paginas);
-  simPegar_(hoja, SIM_FILA_CACHE, 1, bloques.cache);
+  var ahora = simHuellaBloques_(e);
+  if (!previo || previo.ram !== ahora.ram) simPegar_(hoja, SIM_FILA_RAM, 1, bloques.ram);
+  if (!previo || previo.swap !== ahora.swap) simPegar_(hoja, SIM_FILA_SWAP, 1, bloques.swap);
+  if (!previo || previo.paginas !== ahora.paginas) simPegar_(hoja, SIM_FILA_PAG, 1, bloques.paginas);
+  if (!previo || previo.cache !== ahora.cache) simPegar_(hoja, SIM_FILA_CACHE, 1, bloques.cache);
   var nTraza = e.trace.length;
   if (nTraza > SIM_TRAZA_MAX) nTraza = SIM_TRAZA_MAX;
-  if (nTraza) simPegar_(hoja, SIM_FILA_TRAZA, 1, bloques.traza.slice(0, nTraza));
-  if (nTraza < SIM_TRAZA_MAX) {
-    hoja.getRange(SIM_FILA_TRAZA + nTraza, 1, SIM_TRAZA_MAX - nTraza, 19).clearContent();
+  // Traza: solo desde la primera fila distinta (al correr suele ser la última).
+  var desde = 0;
+  if (previo) {
+    while (desde < nTraza && desde < previo.traza.length && previo.traza[desde] === ahora.traza[desde]) desde++;
+  }
+  if (nTraza > desde) simPegar_(hoja, SIM_FILA_TRAZA + desde, 1, bloques.traza.slice(desde, nTraza));
+  var nPrevio = previo ? previo.traza.length : SIM_TRAZA_MAX;
+  if (nTraza < nPrevio) {
+    hoja.getRange(SIM_FILA_TRAZA + nTraza, 1, nPrevio - nTraza, 19).clearContent();
   }
   var vista = simVistaFilas(e);
   var izq = [];
@@ -145,9 +155,11 @@ function simEscribirEstado_(ss, e) {
     if (iVista < 16) izq.push(vista[iVista]);
     else der.push(vista[iVista]);
   }
-  hoja.getRange(SIM_FILA_VISTA, 6, 16, 1).setNumberFormat("@");
-  if (der.length) hoja.getRange(SIM_FILA_VISTA, 8, der.length, 1).setNumberFormat("@");
-  hoja.getRange(SIM_FILA_BITS, 1, 1, SIM_SENALES.length).setNumberFormat("@");
+  if (!previo) {
+    hoja.getRange(SIM_FILA_VISTA, 6, 16, 1).setNumberFormat("@");
+    if (der.length) hoja.getRange(SIM_FILA_VISTA, 8, der.length, 1).setNumberFormat("@");
+    hoja.getRange(SIM_FILA_BITS, 1, 1, SIM_SENALES.length).setNumberFormat("@");
+  }
   simPegar_(hoja, SIM_FILA_VISTA, 5, izq);
   if (der.length) simPegar_(hoja, SIM_FILA_VISTA, 7, der);
   var bits = String(e.bits || "");
@@ -158,6 +170,7 @@ function simEscribirEstado_(ss, e) {
   for (iVista = 0; iVista < 8; iVista++) lcd.push(simGlifo(e.ram[0xF8 + iVista]));
   simPegar_(hoja, 76, 1, [lcd]);
   simEscribirRecientes_(hoja, e);
+  e.__previo = ahora;
   if (typeof simV3PintarVivo === "function") {
     try { simV3PintarVivo(ss, e); }
     catch (errVista) { if (typeof console !== "undefined") console.log("Vista v3: " + errVista); }
@@ -177,25 +190,66 @@ function simEscribirRecientes_(hoja, e) {
   simPegar_(hoja, SIM_FILA_LOG, 1, filas);
 }
 
+// Una sola lectura de _ESTADO (filas 1-349, columnas A-AF) en lugar de seis.
+// Se guarda la imagen exportada para que simEscribirEstado_ solo reescriba
+// los bloques que cambiaron (#91: Step más rápido).
+var SIM_LECTURA_FILAS = SIM_FILA_TRAZA + SIM_TRAZA_MAX - 1;
+var SIM_LECTURA_COLS = 32;
+
+function simTrozo_(vals, fila, col, nFilas, nCols) {
+  var out = [];
+  var r;
+  for (r = 0; r < nFilas; r++) {
+    var src = vals[fila - 1 + r] || [];
+    var f = [];
+    var c;
+    for (c = 0; c < nCols; c++) {
+      var v = src[col - 1 + c];
+      f.push(typeof v === "undefined" ? "" : v);
+    }
+    out.push(f);
+  }
+  return out;
+}
+
 function simLeerEstado_(ss) {
   var hoja = ss.getSheetByName("_ESTADO");
-  if (!hoja || String(hoja.getRange(1, 1).getValue()) !== SIM_MAGIA) {
+  if (!hoja) throw new Error("Falta preparar la copia. Use el menú Simulador > Preparar esta copia.");
+  var cols = SIM_LECTURA_COLS;
+  if (hoja.getMaxColumns && hoja.getMaxColumns() < cols) cols = hoja.getMaxColumns();
+  var vals = hoja.getRange(1, 1, SIM_LECTURA_FILAS, cols).getValues();
+  if (String(vals[0][0]) !== SIM_MAGIA) {
     throw new Error("Falta preparar la copia. Use el menú Simulador > Preparar esta copia.");
   }
   var e = simEstadoInicial();
-  var escVals = hoja.getRange(SIM_FILA_ESC, 1, SIM_ESCALARES.length, 2).getValues();
+  var escVals = simTrozo_(vals, SIM_FILA_ESC, 1, SIM_ESCALARES.length, 2);
   var escalares = [];
   var i;
   for (i = 0; i < escVals.length; i++) escalares.push([String(escVals[i][0] || SIM_ESCALARES[i]), escVals[i][1]]);
   simImportar(e, {
     escalares: escalares,
-    ram: hoja.getRange(SIM_FILA_RAM, 1, 16, 16).getValues(),
-    swap: hoja.getRange(SIM_FILA_SWAP, 1, 16, 32).getValues(),
-    paginas: hoja.getRange(SIM_FILA_PAG, 1, 16, 7).getValues(),
-    cache: hoja.getRange(SIM_FILA_CACHE, 1, 6, 12).getValues(),
-    traza: hoja.getRange(SIM_FILA_TRAZA, 1, SIM_TRAZA_MAX, 19).getValues()
+    ram: simTrozo_(vals, SIM_FILA_RAM, 1, 16, 16),
+    swap: simTrozo_(vals, SIM_FILA_SWAP, 1, 16, 32),
+    paginas: simTrozo_(vals, SIM_FILA_PAG, 1, 16, 7),
+    cache: simTrozo_(vals, SIM_FILA_CACHE, 1, 6, 12),
+    traza: simTrozo_(vals, SIM_FILA_TRAZA, 1, SIM_TRAZA_MAX, 19)
   });
+  e.__previo = simHuellaBloques_(e);
   return e;
+}
+
+function simHuellaBloques_(e) {
+  var b = simExportar(e);
+  var traza = [];
+  var i;
+  for (i = 0; i < e.trace.length && i < SIM_TRAZA_MAX; i++) traza.push(JSON.stringify(b.traza[i]));
+  return {
+    ram: JSON.stringify(b.ram),
+    swap: JSON.stringify(b.swap),
+    paginas: JSON.stringify(b.paginas),
+    cache: JSON.stringify(b.cache),
+    traza: traza
+  };
 }
 
 function simConCandado_(fn, esperaMs) {
@@ -715,64 +769,136 @@ function simPintarTraza_(ss) {
   simProteger_(hoja, []);
 }
 
+// Retardo del PANEL (Q3) con una sola lectura de la fila 3.
+function simLeerDelay_(ss) {
+  var panel = ss.getSheetByName("PANEL");
+  if (!panel) return 1000;
+  var mapa = simMapaPanel_();
+  var d = Number(panel.getRange(mapa.delay[0], mapa.delay[1]).getValue());
+  return d >= 50 && d <= 5000 ? d : 1000;
+}
+
+// Cuadros de animación según el retardo: con 50 ms no se anima (Step
+// inmediato); con 1000 ms, 2 cuadros de 333 ms. Así el retardo se nota.
+function simCuadrosStep_(delay) {
+  if (delay < 150) return { n: 0, ms: 0 };
+  if (delay < 300) return { n: 1, ms: Math.floor(delay / 2) };
+  return { n: 2, ms: Math.min(800, Math.floor(delay / 3)) };
+}
+
 function simStep() {
   var ss = simLibro_();
+  var delay = simLeerDelay_(ss);
+  var cu = simCuadrosStep_(delay);
   simConCandado_(function () {
     var e = simLeerEstado_(ss);
     if (e.fase === "HALT" || e.fase === "ERROR") return;
     e.stop = 0;
+    e.runInfo = "";
     simMicroPaso(e);
-    // 3 cuadros de ~350 ms: más que la latencia de refresco de Sheets,
-    // así cada cuadro llega a verse. El último queda hasta el próximo paso.
-    simV3Animar(ss, e, 3, 350);
+    if (cu.n) simV3Animar(ss, e, cu.n, cu.ms);
     simEscribirEstado_(ss, e);
   });
 }
 
+// ---------------------------------------------------------------- Run continuo (#91)
+// Apps Script corta una ejecución a 30 s (casilla, activador simple) o
+// 6 min (menú, barra lateral). Run se parte en tramos de SIM_RUN_MS que
+// reanudan desde _ESTADO. La «Consola de ejecución» (barra lateral HTML,
+// sin ámbitos nuevos ni disparadores) encadena los tramos sola hasta HLT,
+// ERROR o PAUSE. La casilla RUN deja el pedido en la propiedad simRunPedido;
+// si la consola está abierta, ella lo toma en menos de 1 s.
+var SIM_CONSOLA_VIVA_MS = 4000;
+
+function simProps_() {
+  if (typeof PropertiesService === "undefined") return null;
+  try { return PropertiesService.getDocumentProperties(); } catch (err) { return null; }
+}
+
+function simConsolaViva_() {
+  var props = simProps_();
+  if (!props) return false;
+  var t = Number(props.getProperty("simConsolaViva") || 0);
+  return t > 0 && Date.now() - t < SIM_CONSOLA_VIVA_MS;
+}
+
+function simPedirRun_(valor) {
+  var props = simProps_();
+  if (!props) return;
+  try {
+    if (valor) props.setProperty("simRunPedido", String(Date.now()));
+    else props.deleteProperty("simRunPedido");
+  } catch (err) {}
+}
+
+function simRunPedido_() {
+  var props = simProps_();
+  return props && props.getProperty("simRunPedido") ? true : false;
+}
+
 function simRun() {
   var ss = simLibro_();
+  simPedirPausa_(false);
+  simPedirRun_(true);
+  if (simConsolaViva_()) {
+    return "Run continuo: la Consola de ejecución encadena los tramos hasta HLT o PAUSE.";
+  }
+  var r = simRunTramo_(ss, SIM_RUN_MS);
+  if (r.ocupado) return "Run ya está en marcha.";
+  return "Run: " + r.n + " micro-pasos en " + r.ms + " ms" + (r.motivo ? " (" + r.motivo + ")" : "");
+}
+
+// Llamada por la Consola de ejecución: un tramo y el resumen para seguir.
+function simRunTramo() {
+  var ss = simLibro_();
+  if (!simRunPedido_()) return { fin: true, motivo: "sin pedido", n: 0, ms: 0 };
+  return simRunTramo_(ss, SIM_RUN_MS);
+}
+
+function simRunTramo_(ss, presupuesto) {
   var t0 = Date.now();
   var n = 0;
   var seguir = true;
-  var delay = simLeerSelector_(ss).delay;
+  var delay = simLeerDelay_(ss);
   // Con 300 ms o más se anima cada micro-paso (2 cuadros); con menos,
   // lotes de 20 y solo el cuadro final.
   var animar = delay >= 300;
   var lote = animar ? 1 : 20;
   var msCuadro = animar ? Math.max(200, Math.min(800, Math.floor(delay / 3))) : 0;
-  var props = null;
-  if (typeof PropertiesService !== "undefined") {
-    try { props = PropertiesService.getDocumentProperties(); } catch (errProps) { props = null; }
-  }
+  var props = simProps_();
   // Un solo Run a la vez: un segundo clic mientras corre no lanza otro bucle.
   if (props) {
     var marca = Number(props.getProperty("simCorriendo") || 0);
-    if (marca && Date.now() - marca < SIM_RUN_MS + 8000) return "Run ya está en marcha.";
+    if (marca && Date.now() - marca < presupuesto + 8000) return { fin: false, motivo: "ya en marcha", n: 0, ms: 0, ocupado: true };
     props.setProperty("simCorriendo", String(Date.now()));
   }
-  simPedirPausa_(false);
   if (simLeerStop_(ss)) {
     ss.getSheetByName("_ESTADO").getRange(simFilaEscalar("stop"), 2).setValue(0);
   }
   // Presupuesto adaptable: se mide el micro-paso más lento y no se empieza
-  // otro si no cabe antes de SIM_RUN_MS (25 s; el disparador corta a 30 s).
+  // otro si no cabe antes del presupuesto (25 s; el disparador corta a 30 s).
   var durMax = 0;
   var motivo = "";
+  var fin = false;
+  var fase = "";
   try {
     while (seguir && n < SIM_RUN_PASOS) {
       var transcurrido = Date.now() - t0;
       var previsto = Math.max(1500, Math.ceil(durMax * 1.3)) + (animar ? delay : 0);
-      if (transcurrido + previsto >= SIM_RUN_MS) { motivo = "tope de tiempo"; break; }
+      if (transcurrido + previsto >= presupuesto) { motivo = "tope de tiempo"; break; }
       var tPaso = Date.now();
       simConCandado_(function () {
         if (simPausaPedida_(ss)) {
           seguir = false;
+          fin = true;
           motivo = "pausa";
           return;
         }
         var e = simLeerEstado_(ss);
+        fase = e.fase;
         if (e.fase === "HALT" || e.fase === "ERROR") {
           seguir = false;
+          fin = true;
           motivo = e.fase;
           return;
         }
@@ -784,15 +910,18 @@ function simRun() {
           k++;
           if (e.fase === "HALT" || e.fase === "ERROR" || e.fase === "STOP") break;
         }
-        if (e.fase === "HALT" || e.fase === "ERROR" || e.fase === "STOP") { seguir = false; motivo = e.fase; }
+        if (e.fase === "HALT" || e.fase === "ERROR" || e.fase === "STOP") { seguir = false; fin = true; motivo = e.fase; }
         if (animar) simV3Animar(ss, e, 2, msCuadro);
         // Pause pulsado mientras corría este paso: se respeta y no se pisa.
         if (simPausaPedida_(ss)) {
           e.stop = 1;
           e.evento = "PAUSA · Run detenido por el usuario; próxima fase " + e.fase;
           seguir = false;
+          fin = true;
           motivo = "pausa";
         }
+        e.runInfo = fin ? "" : "RUN continuo · " + (e.pasos || 0) + " micro-pasos · PC " + simHex(e.pc, 3) + "H · fase " + e.fase;
+        fase = e.fase;
         simEscribirEstado_(ss, e);
       });
       if (SpreadsheetApp.flush) SpreadsheetApp.flush();
@@ -800,17 +929,72 @@ function simRun() {
       if (dur > durMax) durMax = dur;
       if (animar && seguir) {
         var resto = delay - dur;
-        var margen = SIM_RUN_MS - (Date.now() - t0) - Math.ceil(durMax * 1.3);
+        var margen = presupuesto - (Date.now() - t0) - Math.ceil(durMax * 1.3);
         if (resto > margen) resto = margen;
         if (resto > 0 && typeof Utilities !== "undefined") Utilities.sleep(Math.min(resto, 5000));
       }
+    }
+    if (!motivo && n >= SIM_RUN_PASOS) motivo = "tope de pasos";
+    if (fin) {
+      simPedirRun_(false);
+    } else if (!simConsolaViva_()) {
+      // Sin consola abierta no hay quien encadene: se avisa en el banner.
+      simConCandado_(function () {
+        var e2 = simLeerEstado_(ss);
+        if (e2.fase === "HALT" || e2.fase === "ERROR") return;
+        e2.runInfo = "RUN en pausa entre tramos (límite de 30 s de Apps Script). Abra Simulador ▸ Consola de ejecución para seguir sin clics, o pulse RUN.";
+        simEscribirEstado_(ss, e2);
+      });
     }
   } finally {
     if (props) {
       try { props.deleteProperty("simCorriendo"); } catch (errFin) {}
     }
   }
-  return "Run: " + n + " micro-pasos en " + (Date.now() - t0) + " ms" + (motivo ? " (" + motivo + ")" : "");
+  return { fin: fin, motivo: motivo, n: n, ms: Date.now() - t0, fase: fase };
+}
+
+// Latido de la Consola: marca que está abierta y devuelve un resumen corto.
+function simConsolaLatido() {
+  var ss = simLibro_();
+  var props = simProps_();
+  if (props) props.setProperty("simConsolaViva", String(Date.now()));
+  var hoja = ss.getSheetByName("_ESTADO");
+  var r = { pedido: simRunPedido_(), fase: "", pc: "", evento: "", aviso: "" };
+  if (!hoja) return r;
+  var vals = hoja.getRange(SIM_FILA_ESC, 1, SIM_ESCALARES.length, 2).getValues();
+  var i;
+  for (i = 0; i < vals.length; i++) {
+    var k = String(vals[i][0] || SIM_ESCALARES[i]);
+    if (k === "fase") r.fase = String(vals[i][1]);
+    else if (k === "pc") r.pc = simHex(Number(vals[i][1]) || 0, 3) + "H";
+    else if (k === "evento") r.evento = String(vals[i][1]).slice(0, 120);
+    else if (k === "error") r.error = String(vals[i][1]).slice(0, 160);
+    else if (k === "continuacion") {
+      try {
+        var c = JSON.parse(String(vals[i][1] || "{}"));
+        r.aviso = String(c.runInfo || "");
+        r.espera = c.espera ? 1 : 0;
+      } catch (errC) {}
+    }
+  }
+  return r;
+}
+
+function simConsolaCerrada() {
+  var props = simProps_();
+  if (props) { try { props.deleteProperty("simConsolaViva"); } catch (err) {} }
+}
+
+function simAbrirConsola() {
+  var salida = HtmlService.createHtmlOutputFromFile("Consola").setTitle("Consola de ejecución");
+  SpreadsheetApp.getUi().showSidebar(salida);
+}
+
+function simRunContinuo() {
+  simPedirPausa_(false);
+  simPedirRun_(true);
+  simAbrirConsola();
 }
 
 // Pause: dos canales. La propiedad del documento no la pisa la escritura
@@ -839,6 +1023,7 @@ function simStop() {
   var hoja = ss.getSheetByName("_ESTADO");
   if (!hoja) throw new Error("Falta preparar la copia.");
   simPedirPausa_(true);
+  simPedirRun_(false);
   hoja.getRange(simFilaEscalar("stop"), 2).setValue(1);
 }
 
@@ -861,6 +1046,7 @@ function simAlinearEditorAlEstado() {
 function simResetHoja() {
   var ss = simLibro_();
   simPedirPausa_(true);
+  simPedirRun_(false);
   simConCandado_(function () {
     var e = simLeerEstado_(ss);
     simReset(e);
@@ -969,6 +1155,7 @@ function onOpen() {
     .addSeparator()
     .addItem("Step", "simStep")
     .addItem("Run", "simRun")
+    .addItem("Run continuo (Consola de ejecución)", "simRunContinuo")
     .addItem("Stop", "simStop")
     .addItem("Reset", "simResetHoja")
     .addSeparator()
