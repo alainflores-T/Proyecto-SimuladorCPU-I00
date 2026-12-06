@@ -480,8 +480,13 @@ Alain (CPU, buses, control word and documentation integration), Juan (virtual me
 - People using the copy removed protections by hand. `simPrepararEstaCopia` can put them back. Sharing the file is not that protection: everyone sees the same CPU.
 - All 8 physical frames are pageable (#92); I/O does not reserve a frame.
 
+## 13. Quantum module
+
+Outside the Sheets simulator. The script in [quantum/](quantum/) builds the Bell state $|\Phi^+\rangle$ with Qiskit (H and CNOT), measures it 1024 times on `AerSimulator` and saves the histogram. Instructions and the versioned-run result: [quantum/README_EN.md](quantum/README_EN.md). The theory is in [docs/cuantica/teoria.md](docs/cuantica/teoria.md).
+
 ## More
 
+- [Quantum module (Bell state |Φ⁺⟩)](quantum/README_EN.md) · Spanish: [quantum/README.md](quantum/README.md)
 - [Install and use](docs/manual_EN.md) · Spanish: [manual.md](docs/manual.md)
 - [Architecture](docs/arquitectura_EN.md) · Spanish: [arquitectura.md](docs/arquitectura.md)
 - [ISA](docs/ISA_EN.md) · Spanish: [ISA.md](docs/ISA.md)
