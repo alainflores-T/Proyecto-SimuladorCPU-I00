@@ -16,7 +16,7 @@ Copia validada en Google Sheets (interfaz principal). El motor documentado aquí
 
 **Proyecto de Apps Script de esa copia:** `1yTRwU6iB3LEfVmbfgtJ4zxun26nDwDUNQB5t3nJ_WPCnoJQD6WwEQvzD`.
 
-Esta documentación describe esa copia y el código de `src/` en `develop`. El detalle ampliado sigue en [docs/arquitectura.md](docs/arquitectura.md), [docs/ISA.md](docs/ISA.md), [docs/control-word.md](docs/control-word.md), [docs/manual.md](docs/manual.md), [docs/program-traces.md](docs/program-traces.md), [docs/matriz.md](docs/matriz.md) y [docs/GUIA_DEFENSA.md](docs/GUIA_DEFENSA.md).
+Esta documentación describe esa copia y el código de `src/` en `develop`. El detalle ampliado sigue en [docs/arquitectura.md](docs/arquitectura.md), [docs/ISA.md](docs/ISA.md), [docs/control-word.md](docs/control-word.md), [docs/manual.md](docs/manual.md), [docs/program-traces.md](docs/program-traces.md), [docs/matriz.md](docs/matriz.md), [docs/GUIA_DEFENSA.md](docs/GUIA_DEFENSA.md) y [docs/cuantica/teoria.md](docs/cuantica/teoria.md).
 
 ## 1. Qué ejecuta
 
@@ -460,7 +460,7 @@ Detalle y límites: [docs/program-traces.md](docs/program-traces.md) y [docs/mat
 
 ## 11. Metodología Gitflow y Kanban
 
-El trabajo se reparte en issues del repositorio y se sigue en el tablero [GitHub Projects](https://github.com/users/alainflores-T/projects/4) (Backlog, To Do, In Progress, In Review, Done).
+El trabajo se reparte en issues del repositorio y se sigue en el tablero [GitHub Projects](https://github.com/users/alainflores-T/projects/5) (Backlog, To Do, In Progress, In Review, Done).
 
 - `main` guarda la versión estable.
 - `develop` es la rama de integración.
@@ -480,8 +480,13 @@ Alain (CPU, buses, palabra de control e integración de la documentación), Juan
 - Quienes usan la copia quitaron protecciones a mano. `simPrepararEstaCopia` puede volver a ponerlas. Compartir el archivo no es lo mismo que esa protección: todas las personas ven la misma CPU.
 - Los 8 marcos físicos son paginables (#92); la E/S no reserva marco.
 
+## 13. Módulo cuántico
+
+Fuera del simulador de Sheets. El script en [quantum/](quantum/) construye el estado de Bell $|\Phi^+\rangle$ con Qiskit (H y CNOT), lo mide 1024 veces en `AerSimulator` y guarda el histograma. Instrucciones y el resultado de la corrida versionada: [quantum/README.md](quantum/README.md). La teoría está en [docs/cuantica/teoria.md](docs/cuantica/teoria.md).
+
 ## Más
 
+- [Módulo cuántico (estado de Bell |Φ⁺⟩)](quantum/README.md)
 - [Manual de instalación y uso](docs/manual.md)
 - [Arquitectura](docs/arquitectura.md)
 - [ISA](docs/ISA.md)
@@ -489,5 +494,6 @@ Alain (CPU, buses, palabra de control e integración de la documentación), Juan
 - [Resultados de P1, P2 y P3](docs/program-traces.md)
 - [Matriz de evidencia y límites](docs/matriz.md)
 - [Guía de defensa](docs/GUIA_DEFENSA.md)
+- [Teoría de computación cuántica (G5)](docs/cuantica/teoria.md)
 - [Convención de commits e historial](CONTRIBUTING.md) · English: [CONTRIBUTING_EN.md](CONTRIBUTING_EN.md)
 - Diagramas sueltos: [docs/diagramas](docs/diagramas)

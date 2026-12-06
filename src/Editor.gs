@@ -6,6 +6,13 @@
 // en el editor en ese momento. Ningún camino de la hoja inyecta bytes,
 // imágenes de memoria ni el catálogo interno (simCatalogo) en la CPU;
 // simCatalogo solo siembra CATALOGO y sirve a "Restaurar ejemplos".
+// EN: Editor.gs — CRUD program editor (rubric 2.6, G4).
+//    PROGRAMAS sheet = visible editor. CATALOGO sheet = persistent catalog (one row per
+//    program, assembly source). P1, P2 and P3 are catalog rows like any other program:
+//    source text only.
+//    Rule: LOAD and "Ensamblar y cargar" ALWAYS assemble the text visible in the editor
+//    at that moment. No sheet path injects bytes, memory images or the internal catalog
+//    (simCatalogo) into the CPU; simCatalogo only seeds CATALOGO and serves "Restaurar ejemplos".
 
 var SIMED_MARCA = "SIM-EDITOR-v2";
 var SIMED = {
@@ -39,13 +46,18 @@ var SIMED = {
 var SIMED_CAB = ["ID", "Nombre", "Fuente (ensamblador)", "Tipo", "Guardado", "Bytes"];
 
 // ---------------------------------------------------------------- utilidades
+// EN: utilities
 
+// ES: Normaliza el ID de programa: mayúsculas, letra inicial, máx. 12 caracteres [A-Z0-9_]; vacío si es inválido.
+// EN: Normalizes a program ID: upper-case, leading letter, max 12 chars [A-Z0-9_]; empty if invalid.
 function simEdNormId_(valor) {
   var id = String(valor === null || typeof valor === "undefined" ? "" : valor).trim().toUpperCase();
   if (id === "TRUE" || id === "FALSE") return "";
   return /^[A-Z][A-Z0-9_]{0,11}$/.test(id) ? id : "";
 }
 
+// ES: Fecha y hora actuales como texto, en la zona horaria de la hoja.
+// EN: Current date and time as text, in the spreadsheet's time zone.
 function simEdAhora_(ss) {
   var d = new Date();
   try {
@@ -58,6 +70,8 @@ function simEdAhora_(ss) {
   return d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate()) + " " + dos(d.getHours()) + ":" + dos(d.getMinutes()) + ":" + dos(d.getSeconds());
 }
 
+// ES: Devuelve la interfaz de la hoja o null si no hay (activador simple, pruebas).
+// EN: Returns the spreadsheet UI, or null when there is none (simple trigger, tests).
 function simEdUi_() {
   try {
     if (typeof SpreadsheetApp === "undefined" || !SpreadsheetApp.getUi) return null;
@@ -69,6 +83,7 @@ function simEdUi_() {
 }
 
 // true = Sí, false = No, null = no hay diálogo disponible.
+// EN: true = Yes, false = No, null = no dialog available.
 function simEdConfirmar_(titulo, mensaje) {
   var ui = simEdUi_();
   if (!ui || !ui.ButtonSet || !ui.Button) return null;
@@ -79,6 +94,8 @@ function simEdConfirmar_(titulo, mensaje) {
   }
 }
 
+// ES: Muestra un aviso con OK; false si no hay diálogo.
+// EN: Shows an OK alert; false if no dialog is available.
 function simEdAviso_(titulo, mensaje) {
   var ui = simEdUi_();
   if (!ui) return false;
@@ -93,9 +110,13 @@ function simEdAviso_(titulo, mensaje) {
 
 // Confirmación en la hoja (casillas / activador simple, sin getUi).
 // Primer pulso arma; el segundo, en menos de 15 s y sobre el mismo ID, confirma.
+// EN: On-sheet confirmation (checkboxes / simple trigger, no getUi).
+//    First press arms it; the second, within 15 s and on the same ID, confirms.
 var SIMED_PENDIENTE = "simEdPendiente";
 var SIMED_CONF_MS = 15000;
 
+// ES: Lee la confirmación pendiente (propiedades del documento o nota de la celda J2).
+// EN: Reads the pending confirmation (document properties or the note on cell J2).
 function simEdLeerPendiente_(ss) {
   var raw = "";
   try {
@@ -115,6 +136,8 @@ function simEdLeerPendiente_(ss) {
   return { clave: p[0], id: p[1], t: Number(p[2]) };
 }
 
+// ES: Guarda o borra la confirmación pendiente (clave|id|tiempo).
+// EN: Stores or clears the pending confirmation (key|id|time).
 function simEdEscribirPendiente_(ss, rec) {
   var raw = rec ? (rec.clave + "|" + rec.id + "|" + rec.t) : "";
   try {
@@ -130,6 +153,8 @@ function simEdEscribirPendiente_(ss, rec) {
   } catch (err2) {}
 }
 
+// ES: Doble pulso de confirmación: el primero arma y avisa; el segundo, a tiempo y con el mismo ID, confirma.
+// EN: Double-press confirmation: the first arms and warns; the second, in time and on the same ID, confirms.
 function simEdConfirmarEnHoja_(ss, clave, id, mensaje) {
   var ahora = new Date().getTime();
   var prev = simEdLeerPendiente_(ss);
@@ -143,6 +168,8 @@ function simEdConfirmarEnHoja_(ss, clave, id, mensaje) {
   return false;
 }
 
+// ES: Normaliza saltos de línea y quita espacios y líneas vacías sobrantes al final.
+// EN: Normalizes line breaks and trims trailing spaces and trailing blank lines.
 function simEdLimpiarTexto_(texto) {
   var lineas = String(texto || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
   var i;
@@ -152,7 +179,10 @@ function simEdLimpiarTexto_(texto) {
 }
 
 // ---------------------------------------------------------------- catálogo persistente
+// EN: persistent catalog
 
+// ES: Devuelve la hoja CATALOGO, creándola con su cabecera si falta.
+// EN: Returns the CATALOGO sheet, creating it with its header if missing.
 function simEdHojaCat_(ss) {
   var hoja = ss.getSheetByName(SIMED.cat);
   if (!hoja) {
@@ -172,6 +202,8 @@ function simEdHojaCat_(ss) {
   return hoja;
 }
 
+// ES: Lee el catálogo completo como lista de programas {id, nombre, fuente, tipo, guardado, bytes}.
+// EN: Reads the whole catalog as a list of programs {id, nombre, fuente, tipo, guardado, bytes}.
 function simEdLeerCat_(ss) {
   var hoja = simEdHojaCat_(ss);
   var ultima = hoja.getLastRow();
@@ -187,6 +219,8 @@ function simEdLeerCat_(ss) {
   return lista;
 }
 
+// ES: Reescribe el catálogo completo en la hoja CATALOGO.
+// EN: Rewrites the whole catalog onto the CATALOGO sheet.
 function simEdEscribirCat_(ss, lista) {
   var hoja = simEdHojaCat_(ss);
   var ultima = hoja.getLastRow();
@@ -205,6 +239,8 @@ function simEdEscribirCat_(ss, lista) {
   hoja.getRange(2, 1, filas.length, SIMED_CAB.length).setVerticalAlignment("top");
 }
 
+// ES: Programas de ejemplo (P1-P3) tomados del catálogo interno del ensamblador.
+// EN: Sample programs (P1-P3) taken from the assembler's built-in catalog.
 function simEdEjemplos_() {
   var cat = simCatalogo();
   var out = [];
@@ -213,6 +249,8 @@ function simEdEjemplos_() {
   return out;
 }
 
+// ES: Cuenta los bytes que genera un programa, o «con errores» si no ensambla.
+// EN: Counts the bytes a program produces, or "con errores" if it does not assemble.
 function simEdBytesDe_(fuente) {
   var asm = simEnsamblar(fuente);
   if (!asm.ok) return "con errores";
@@ -223,6 +261,7 @@ function simEdBytesDe_(fuente) {
 }
 
 // Siembra P1-P3 si el catálogo está vacío. No pisa programas existentes.
+// EN: Seeds P1-P3 if the catalog is empty. Does not overwrite existing programs.
 function simEdSembrar_(ss) {
   var lista = simEdLeerCat_(ss);
   if (lista.length) return lista;
@@ -234,6 +273,8 @@ function simEdSembrar_(ss) {
   return lista;
 }
 
+// ES: Busca un programa por ID en el catálogo; null si no está.
+// EN: Finds a program by ID in the catalog; null if absent.
 function simEdBuscar_(ss, id) {
   var lista = simEdLeerCat_(ss);
   var clave = simEdNormId_(id);
@@ -242,6 +283,8 @@ function simEdBuscar_(ss, id) {
   return null;
 }
 
+// ES: Lista de IDs del catálogo (al menos P1).
+// EN: List of catalog IDs (at least P1).
 function simEdIds_(ss) {
   var lista = simEdLeerCat_(ss);
   var ids = [];
@@ -250,6 +293,8 @@ function simEdIds_(ss) {
   return ids.length ? ids : ["P1"];
 }
 
+// ES: Crea o actualiza un programa del catálogo y fija su tipo (USUARIO, EJEMPLO o EJEMPLO EDITADO).
+// EN: Creates or updates a catalog program and sets its type (USUARIO, EJEMPLO or EJEMPLO EDITADO).
 function simEdGuardarEnCat_(ss, id, nombre, fuente) {
   var lista = simEdLeerCat_(ss);
   var ej = simEdEjemplos_();
@@ -269,6 +314,7 @@ function simEdGuardarEnCat_(ss, id, nombre, fuente) {
 }
 
 // Listas desplegables: PROGRAMAS!B2 (acepta IDs nuevos) y PANEL!N3.
+// EN: Drop-down lists: PROGRAMAS!B2 (accepts new IDs) and PANEL!N3.
 function simEdActualizarListas_(ss) {
   var ids = simEdIds_(ss);
   var ed = ss.getSheetByName(SIMED.hoja);
@@ -286,7 +332,10 @@ function simEdActualizarListas_(ss) {
 }
 
 // ---------------------------------------------------------------- editor visible
+// EN: visible editor
 
+// ES: Devuelve la hoja PROGRAMAS; falla si la copia no se preparó.
+// EN: Returns the PROGRAMAS sheet; throws if the copy was not prepared.
 function simEdHoja_(ss) {
   var hoja = ss.getSheetByName(SIMED.hoja);
   if (!hoja || String(hoja.getRange(SIMED.fId, SIMED.colAcc).getValue()) !== SIMED_MARCA) {
@@ -297,6 +346,8 @@ function simEdHoja_(ss) {
 
 // Texto exacto del editor. Las filas vacías intermedias se conservan para
 // que "Línea N" del ensamblador sea la fila N del editor.
+// EN: Exact editor text. Blank rows in between are kept so that the assembler's
+//    "Línea N" is editor row N.
 function simEdTextoEditor_(ss) {
   var hoja = simEdHoja_(ss);
   var vals = hoja.getRange(SIMED.f0, SIMED.colCod, SIMED.n, 1).getValues();
@@ -306,6 +357,8 @@ function simEdTextoEditor_(ss) {
   return simEdLimpiarTexto_(lineas.join("\n"));
 }
 
+// ES: Escribe el código fuente en las filas del editor (máx. SIMED.n líneas).
+// EN: Writes the source code into the editor rows (max SIMED.n lines).
 function simEdPonerEditor_(ss, fuente) {
   var hoja = simEdHoja_(ss);
   var lineas = simEdLimpiarTexto_(fuente).split("\n");
@@ -318,6 +371,8 @@ function simEdPonerEditor_(ss, fuente) {
   return lineas.length <= SIMED.n;
 }
 
+// ES: Escribe el mensaje de estado y lo colorea según el tipo (ok, error, aviso, info).
+// EN: Writes the status message and colors it by type (ok, error, aviso, info).
 function simEdEstado_(ss, texto, tipo) {
   var hoja = ss.getSheetByName(SIMED.hoja);
   if (!hoja) return;
@@ -329,6 +384,8 @@ function simEdEstado_(ss, texto, tipo) {
   celda.setFontColor(c[1]);
 }
 
+// ES: Muestra el estado del ID en el catálogo y qué programa hay en la CPU.
+// EN: Shows the ID's catalog status and which program is in the CPU.
 function simEdInfo_(ss, id) {
   var hoja = ss.getSheetByName(SIMED.hoja);
   if (!hoja) return;
@@ -341,6 +398,7 @@ function simEdInfo_(ss, id) {
 }
 
 // Listado y errores alineados a la fila de cada línea fuente.
+// EN: Listing and errors aligned to the row of each source line.
 function simEdVolcar_(ss, asm) {
   var hoja = simEdHoja_(ss);
   var n = SIMED.n;
@@ -381,23 +439,31 @@ function simEdVolcar_(ss, asm) {
   return sinLinea;
 }
 
+// ES: Resume los errores de ensamblado (máx. N) para un cuadro de diálogo.
+// EN: Summarizes assembler errors (max N) for a dialog box.
 function simEdResumenErrores_(errores, max) {
   var out = errores.slice(0, max || 8);
   if (errores.length > out.length) out.push("… y " + (errores.length - out.length) + " más");
   return out.join("\n");
 }
 
+// ES: Lee el ID y el nombre del programa de la cabecera del editor.
+// EN: Reads the program ID and name from the editor header.
 function simEdLeerCabecera_(ss) {
   var hoja = simEdHoja_(ss);
   var v = hoja.getRange(SIMED.fId, SIMED.colCod, 2, 1).getValues();
   return { idCrudo: String(v[0][0] || "").trim(), id: simEdNormId_(v[0][0]), nombre: String(v[1][0] || "").trim() };
 }
 
+// ES: Escribe el ID y el nombre en la cabecera del editor.
+// EN: Writes the ID and name into the editor header.
 function simEdPonerCabecera_(ss, id, nombre) {
   var hoja = simEdHoja_(ss);
   hoja.getRange(SIMED.fId, SIMED.colCod, 2, 1).setValues([[id], [nombre]]);
 }
 
+// ES: true si el editor tiene cambios sin guardar respecto al catálogo.
+// EN: true if the editor has unsaved changes compared with the catalog.
 function simEdSucio_(ss) {
   var cab = simEdLeerCabecera_(ss);
   var p = cab.id ? simEdBuscar_(ss, cab.id) : null;
@@ -406,6 +472,8 @@ function simEdSucio_(ss) {
   return p.fuente !== texto;
 }
 
+// ES: Pone el ID en el selector de programa del PANEL si existe en el catálogo.
+// EN: Sets the ID in the PANEL program selector if it exists in the catalog.
 function simEdSincronizarPanel_(ss, id) {
   var panel = ss.getSheetByName("PANEL");
   if (!panel || typeof simMapaPanel_ !== "function") return;
@@ -414,7 +482,10 @@ function simEdSincronizarPanel_(ss, id) {
 }
 
 // ---------------------------------------------------------------- acciones CRUD
+// EN: CRUD actions
 
+// ES: ABRIR (Read): trae un programa del catálogo al editor y lo ensambla para mostrar el listado.
+// EN: ABRIR (Read): brings a catalog program into the editor and assembles it to show the listing.
 function simEdAbrir(idPedido) {
   var ss = simLibro_();
   var id = simEdNormId_(idPedido) || simEdLeerCabecera_(ss).id;
@@ -433,6 +504,8 @@ function simEdAbrir(idPedido) {
   return "Abierto " + p.id;
 }
 
+// ES: Primer ID libre de la forma NUEVO1, NUEVO2…
+// EN: First free ID of the form NUEVO1, NUEVO2…
 function simEdSiguienteId_(ss) {
   var k;
   for (k = 1; k < 1000; k++) {
@@ -441,6 +514,8 @@ function simEdSiguienteId_(ss) {
   return "NUEVO" + new Date().getTime() % 1000;
 }
 
+// ES: NUEVO (Create): editor en blanco con una plantilla mínima y un ID nuevo, sin guardar.
+// EN: NUEVO (Create): blank editor with a minimal template and a new ID, not yet saved.
 function simEdNuevo(idPedido) {
   var ss = simLibro_();
   var cab = simEdLeerCabecera_(ss);
@@ -460,6 +535,8 @@ function simEdNuevo(idPedido) {
   return id;
 }
 
+// ES: GUARDAR (Update): guarda el texto del editor en el catálogo, crea o actualiza, y revisa la sintaxis.
+// EN: GUARDAR (Update): saves the editor text to the catalog, creating or updating, and checks the syntax.
 function simEdGuardar() {
   var ss = simLibro_();
   var cab = simEdLeerCabecera_(ss);
@@ -483,6 +560,8 @@ function simEdGuardar() {
   return msg;
 }
 
+// ES: ID del programa que está cargado en la CPU, leído de _ESTADO.
+// EN: ID of the program currently loaded in the CPU, read from _ESTADO.
 function simEdProgramaEnCpu_(ss) {
   var est = ss.getSheetByName("_ESTADO");
   if (!est || String(est.getRange(1, 1).getValue()) !== SIM_MAGIA) return "";
@@ -490,6 +569,8 @@ function simEdProgramaEnCpu_(ss) {
 }
 
 // confirmaciones: para pruebas sin interfaz, { si: true, siCargado: true }.
+// EN: BORRAR (Delete): asks for confirmation (also if the program is loaded in the CPU) and removes it from the catalog.
+//    confirmaciones: for UI-less tests, { si: true, siCargado: true }.
 function simEdBorrar(confirmaciones) {
   var ss = simLibro_();
   var cab = simEdLeerCabecera_(ss);
@@ -527,6 +608,8 @@ function simEdBorrar(confirmaciones) {
   } else if (enCpu === p.id && !desdeCasilla && typeof conf.si !== "boolean") {
     // Menú con diálogo: si el primer diálogo ya avisó (textoConf) y contestó Sí, basta.
     // Si se pasó siCargado = false, se respeta.
+    // EN: Menu with dialog: if the first dialog already warned (textoConf) and the answer was Yes, that is enough.
+    //    If siCargado = false was passed, it is respected.
     if (typeof conf.siCargado === "boolean" && !conf.siCargado) {
       simEdEstado_(ss, "✖ No se borró " + p.id + ": está cargado en la CPU y no se confirmó.", "aviso");
       return "rechazado (cargado)";
@@ -552,6 +635,8 @@ function simEdBorrar(confirmaciones) {
   return "borrado " + p.id;
 }
 
+// ES: ENSAMBLAR: revisa la sintaxis del editor y vuelca el código máquina; la CPU no cambia.
+// EN: ENSAMBLAR: checks the editor's syntax and dumps the machine code; the CPU is not changed.
 function simEdEnsamblar(silencioso) {
   var ss = simLibro_();
   var cab = simEdLeerCabecera_(ss);
@@ -571,6 +656,7 @@ function simEdEnsamblar(silencioso) {
 }
 
 // LOAD: ensambla el texto exacto del editor y lo carga en la CPU.
+// EN: LOAD: assembles the exact editor text and loads it into the CPU.
 function simEdCargar(silencioso) {
   var ss = simLibro_();
   var cab = simEdLeerCabecera_(ss);
@@ -588,11 +674,13 @@ function simEdCargar(silencioso) {
   }
   var nombre = cab.id || "EDITOR";
   // Un Run en marcha se detiene antes de seguir con el programa nuevo.
+  // EN: A running Run is stopped before continuing with the new program.
   if (typeof simPedirPausa_ === "function") simPedirPausa_(true);
   var r = simConCandado_(function () {
     var e = simLeerEstado_(ss);
     var res = simCargarTexto(e, texto, nombre);
     // Sin tocar e.evento: el estado tras LOAD es idéntico al del motor 9ab18d4.
+    // EN: e.evento is left alone: the state after LOAD is identical to that of engine 9ab18d4.
     if (res.ok) simEscribirEstado_(ss, e);
     return res;
   }, 12000);
@@ -608,12 +696,16 @@ function simEdCargar(silencioso) {
   return { ok: true, programa: nombre, listado: asm.listado };
 }
 
+// ES: Carga en la CPU y, si salió bien, va al PANEL.
+// EN: Loads into the CPU and, on success, goes to the PANEL.
 function simEdCargarYPanel(silencioso) {
   var r = simEdCargar(!!silencioso);
   if (r.ok) simEdIrPanel();
   return r;
 }
 
+// ES: RESTAURAR: repone P1-P3 originales tras confirmar; los programas propios no se tocan.
+// EN: RESTAURAR: restores the original P1-P3 after confirmation; user programs are untouched.
 function simEdRestaurar(confirmado) {
   var ss = simLibro_();
   var desdeCasilla = confirmado && typeof confirmado === "object" && confirmado.desdeCasilla;
@@ -651,6 +743,8 @@ function simEdRestaurar(confirmado) {
   return "restaurado";
 }
 
+// ES: Activa la hoja PANEL para Step / Run.
+// EN: Activates the PANEL sheet for Step / Run.
 function simEdIrPanel() {
   var ss = simLibro_();
   var panel = ss.getSheetByName("PANEL");
@@ -659,7 +753,10 @@ function simEdIrPanel() {
 }
 
 // ---------------------------------------------------------------- disparadores
+// EN: triggers
 
+// ES: Disparador de edición: casillas de acciones, ID del programa y cambios del código fuente.
+// EN: Edit trigger: action checkboxes, program ID and source-code changes.
 function simEdAlEditar(ev) {
   var hoja, fila, col, ss;
   try {
@@ -670,10 +767,12 @@ function simEdAlEditar(ev) {
     if (col === SIMED.colChk && fila >= SIMED.f0 && fila < SIMED.f0 + SIMED.acciones.length) {
       if (typeof simCasillaMarcada_ === "function" ? !simCasillaMarcada_(ev.value, ev.range) : String(ev.value).toUpperCase() !== "TRUE" && ev.value !== true) return;
       // Desmarcar ya, aunque la acción falle: así no se queda la casilla prendida.
+      // EN: Uncheck right away, even if the action fails, so the box is not left ticked.
       try { ev.range.setValue(false); } catch (errChk) {}
       var accion = SIMED.acciones[fila - SIMED.f0][0];
       try {
         // Camino de casilla: nunca llama a getUi (el activador simple no puede).
+        // EN: Checkbox path: never calls getUi (a simple trigger cannot).
         if (accion === "ABRIR") simEdAbrir();
         else if (accion === "NUEVO") simEdNuevo();
         else if (accion === "GUARDAR") simEdGuardar();
@@ -711,6 +810,7 @@ function simEdAlEditar(ev) {
 }
 
 // PANEL!N3 cambió: abre ese programa en el editor (LOAD carga el editor).
+// EN: PANEL!N3 changed: opens that program in the editor (LOAD loads the editor).
 function simEdAlCambiarSelector(valor) {
   var ss = simLibro_();
   var id = simEdNormId_(valor);
@@ -730,7 +830,10 @@ function simEdAlCambiarSelector(valor) {
 }
 
 // ---------------------------------------------------------------- dibujo de PROGRAMAS
+// EN: drawing the PROGRAMAS sheet
 
+// ES: Lee lo que había en el editor antes de redibujar la hoja, para no perderlo.
+// EN: Reads what was in the editor before redrawing the sheet, so it is not lost.
 function simEdLeerPrevio_(hoja) {
   var prev = { id: "", nombre: "", texto: "" };
   if (!hoja) return prev;
@@ -765,6 +868,8 @@ function simEdLeerPrevio_(hoja) {
   return prev;
 }
 
+// ES: Dibuja la hoja PROGRAMAS (cabecera, editor, acciones, anchos) y siembra el catálogo.
+// EN: Draws the PROGRAMAS sheet (header, editor, actions, widths) and seeds the catalog.
 function simEdPreparar_(ss) {
   var previa = ss.getSheetByName(SIMED.hoja);
   var prev = simEdLeerPrevio_(previa);
@@ -873,10 +978,14 @@ function simEdPreparar_(ss) {
 }
 
 // ---------------------------------------------------------------- alertas de demostración (menú)
+// EN: demo alerts (menu)
 
+// ES: Alerta de demostración: carga en la CPU un programa con un opcode inexistente.
+// EN: Demo alert: loads into the CPU a program with a non-existent opcode.
 function simEdDemoOpcode() {
   var ss = simLibro_();
   // Carga la demo en la CPU sin tocar el editor ni el selector N3.
+  // EN: Loads the demo into the CPU without touching the editor or the N3 selector.
   var fuente = "; Alerta: opcode desconocido. F8H = opcode 31 (la ISA llega a 23).\nMOV AX, 01H\nDB F8H, 00H\nHLT";
   if (typeof simPedirPausa_ === "function") simPedirPausa_(true);
   var r = simConCandado_(function () {
@@ -889,6 +998,8 @@ function simEdDemoOpcode() {
   return r;
 }
 
+// ES: Aplica una inyección de fallo al estado de la CPU bajo candado.
+// EN: Applies a fault injection to the CPU state under lock.
 function simEdInyectar_(fn, texto) {
   var ss = simLibro_();
   return simConCandado_(function () {
@@ -902,11 +1013,13 @@ function simEdInyectar_(fn, texto) {
 }
 
 // Inyección de fallo: MAR = 200H y la próxima fase lee código en esa VA.
+// EN: Fault injection: MAR = 200H and the next phase reads code at that VA.
 function simEdDemoVA() {
   return simEdInyectar_(function (e) { e.mar = 0x200; e.fase = "F2"; }, "Inyección: MAR = 200H. Pulse STEP: la MMU rechaza VA > 1FFH.");
 }
 
 // Inyección de fallo: la VPN del PC apunta al marco 8, que no existe.
+// EN: Fault injection: the PC's VPN points to frame 8, which does not exist.
 function simEdDemoPA() {
   return simEdInyectar_(function (e) {
     var vpn = (e.pc >> 5) & 15;
@@ -917,7 +1030,10 @@ function simEdDemoPA() {
 }
 
 // ---------------------------------------------------------------- pruebas en memoria
+// EN: in-memory tests
 
+// ES: Pruebas en memoria del editor CRUD (sin hoja real); devuelve los fallos.
+// EN: In-memory tests of the CRUD editor (no real sheet); returns the failures.
 function simProbarEditor() {
   var fallos = [];
   var total = 0;

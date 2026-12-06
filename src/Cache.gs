@@ -3,13 +3,21 @@
 // Write-through y write-allocate. Sin dirty de línea.
 // L2 solo cuenta demanda (fallo de L1). El write-through con acierto
 // de L1D actualiza L2 en un contador de mantenimiento, fuera de la tasa.
+// EN: Cache.gs — L1I 1×8, L1D 1×8, direct-mapped L2 4×8.
+//    Physical tags, after the MMU. Write-through and write-allocate. No line dirty bit.
+//    L2 counts demand only (L1 misses). A write-through with an L1D hit updates L2
+//    in a maintenance counter, outside the hit rate.
 
 // #92: la E/S ya no vive en la RAM (marco 7 paginable). Ninguna PA es E/S;
 // IN y OUT no llaman a la caché.
+// EN: #92: I/O no longer lives in RAM (frame 7 is pageable). No PA is I/O;
+//    IN and OUT do not call the cache.
 function simCacheEsIO(pa) {
   return false;
 }
 
+// ES: Cuenta acierto/fallo de L1 (I o D, lectura o escritura) y deja la nota de caché.
+// EN: Counts an L1 hit/miss (I or D, read or write) and sets the cache note.
 function simContarL1(e, nivel, hit, escritura) {
   if (nivel === "I") {
     if (hit) e.cont.l1iH++;
@@ -25,12 +33,16 @@ function simContarL1(e, nivel, hit, escritura) {
   e.cacheNota = hit ? "L1D HIT" : "L1D MISS";
 }
 
+// ES: Cuenta acierto/fallo de L2 (solo demanda) y lo agrega a la nota.
+// EN: Counts an L2 hit/miss (demand only) and appends it to the note.
 function simContarL2(e, hit) {
   if (hit) e.cont.l2H++;
   else e.cont.l2M++;
   e.cacheNota = e.cacheNota + (hit ? " L2 HIT" : " L2 MISS");
 }
 
+// ES: Copia 8 bytes a una línea y la marca válida con su base y etiqueta.
+// EN: Copies 8 bytes into a line and marks it valid with its base and tag.
 function simCopiarLinea(dst, src, base, tag) {
   dst.v = 1;
   dst.tag = tag;
@@ -39,6 +51,8 @@ function simCopiarLinea(dst, src, base, tag) {
   for (i = 0; i < 8; i++) dst.b[i] = src[i];
 }
 
+// ES: Trae una línea de 8 bytes desde la RAM a la línea dada (relleno de L2).
+// EN: Fetches an 8-byte line from RAM into the given line (L2 fill).
 function simLlenarDesdeRam(e, linea, base, tag) {
   var bytes = [];
   var i;
@@ -47,6 +61,8 @@ function simLlenarDesdeRam(e, linea, base, tag) {
   return bytes;
 }
 
+// ES: Deja una línea inválida y a cero.
+// EN: Makes a line invalid and zeroed.
 function simInvalidarLinea(linea) {
   linea.v = 0;
   linea.tag = 0;
@@ -55,6 +71,8 @@ function simInvalidarLinea(linea) {
   for (i = 0; i < 8; i++) linea.b[i] = 0;
 }
 
+// ES: Invalida las líneas de L1I, L1D y L2 que caen en un marco (al reemplazar o editar la página).
+// EN: Invalidates the L1I, L1D and L2 lines that fall inside a frame (on page replacement or edit).
 function simInvalidarMarco(e, pfn) {
   var inicio = pfn * 32;
   var fin = inicio + 32;
@@ -67,6 +85,8 @@ function simInvalidarMarco(e, pfn) {
   for (i = 0; i < 4; i++) if (toca(e.l2[i])) simInvalidarLinea(e.l2[i]);
 }
 
+// ES: Invalida toda la jerarquía de caché.
+// EN: Invalidates the whole cache hierarchy.
 function simInvalidarTodo(e) {
   simInvalidarLinea(e.l1i);
   simInvalidarLinea(e.l1d);
@@ -74,10 +94,14 @@ function simInvalidarTodo(e) {
   for (i = 0; i < 4; i++) simInvalidarLinea(e.l2[i]);
 }
 
+// ES: Coherencia simple: tras escribir en L1D, invalida la misma línea en L1I.
+// EN: Simple coherence: after a write to L1D, invalidates the same line in L1I.
 function simInvalidarOtraL1(e, base) {
   if (e.l1i.v && e.l1i.base === base) simInvalidarLinea(e.l1i);
 }
 
+// ES: Lectura por la jerarquía: L1 (I o D) → L2 directa de 4 líneas → RAM. Una PA de E/S va directa (BYPASS).
+// EN: Read through the hierarchy: L1 (I or D) → 4-line direct-mapped L2 → RAM. An I/O PA goes straight through (BYPASS).
 function simCacheLeer(e, pa, tipo) {
   pa = pa & 255;
   if (simCacheEsIO(pa)) {
@@ -108,6 +132,8 @@ function simCacheLeer(e, pa, tipo) {
   return l1.b[off] & 255;
 }
 
+// ES: Escritura write-through y write-allocate: siempre actualiza la RAM; en fallo trae la línea a L2 y L1D.
+// EN: Write-through and write-allocate: always updates RAM; on a miss it brings the line into L2 and L1D.
 function simCacheEscribir(e, pa, valor) {
   pa = pa & 255;
   valor = valor & 255;

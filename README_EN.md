@@ -16,7 +16,7 @@ Validated Google Sheets copy (main interface). The engine documented here is the
 
 **Apps Script project of that copy:** `1yTRwU6iB3LEfVmbfgtJ4zxun26nDwDUNQB5t3nJ_WPCnoJQD6WwEQvzD`.
 
-This file describes that copy and the `src/` tree on `develop`. Longer notes are available in English: [docs/arquitectura_EN.md](docs/arquitectura_EN.md), [docs/ISA_EN.md](docs/ISA_EN.md), [docs/control-word_EN.md](docs/control-word_EN.md), [docs/manual_EN.md](docs/manual_EN.md), [docs/program-traces_EN.md](docs/program-traces_EN.md), [docs/matriz_EN.md](docs/matriz_EN.md) and [docs/GUIA_DEFENSA_EN.md](docs/GUIA_DEFENSA_EN.md). The Spanish originals keep the same names without `_EN`. Every section required by the rubric is covered below in English.
+This file describes that copy and the `src/` tree on `develop`. Longer notes are available in English: [docs/arquitectura_EN.md](docs/arquitectura_EN.md), [docs/ISA_EN.md](docs/ISA_EN.md), [docs/control-word_EN.md](docs/control-word_EN.md), [docs/manual_EN.md](docs/manual_EN.md), [docs/program-traces_EN.md](docs/program-traces_EN.md), [docs/matriz_EN.md](docs/matriz_EN.md), [docs/GUIA_DEFENSA_EN.md](docs/GUIA_DEFENSA_EN.md) and [docs/cuantica/teoria_EN.md](docs/cuantica/teoria_EN.md). The Spanish originals keep the same names without `_EN`. Every section required by the rubric is covered below in English.
 
 ## 1. What it runs
 
@@ -460,7 +460,7 @@ Details and limits: [docs/program-traces_EN.md](docs/program-traces_EN.md) and [
 
 ## 11. Gitflow and Kanban
 
-Work is split into repository issues and tracked on the [GitHub Project board](https://github.com/users/alainflores-T/projects/4) (Backlog, To Do, In Progress, In Review, Done).
+Work is split into repository issues and tracked on the [GitHub Project board](https://github.com/users/alainflores-T/projects/5) (Backlog, To Do, In Progress, In Review, Done).
 
 - `main` holds the stable version.
 - `develop` is the integration branch.
@@ -480,8 +480,13 @@ Alain (CPU, buses, control word and documentation integration), Juan (virtual me
 - People using the copy removed protections by hand. `simPrepararEstaCopia` can put them back. Sharing the file is not that protection: everyone sees the same CPU.
 - All 8 physical frames are pageable (#92); I/O does not reserve a frame.
 
+## 13. Quantum module
+
+Outside the Sheets simulator. The script in [quantum/](quantum/) builds the Bell state $|\Phi^+\rangle$ with Qiskit (H and CNOT), measures it 1024 times on `AerSimulator` and saves the histogram. Instructions and the versioned-run result: [quantum/README_EN.md](quantum/README_EN.md). The theory is in [docs/cuantica/teoria.md](docs/cuantica/teoria.md).
+
 ## More
 
+- [Quantum module (Bell state |Φ⁺⟩)](quantum/README_EN.md) · Spanish: [quantum/README.md](quantum/README.md)
 - [Install and use](docs/manual_EN.md) · Spanish: [manual.md](docs/manual.md)
 - [Architecture](docs/arquitectura_EN.md) · Spanish: [arquitectura.md](docs/arquitectura.md)
 - [ISA](docs/ISA_EN.md) · Spanish: [ISA.md](docs/ISA.md)
@@ -489,5 +494,6 @@ Alain (CPU, buses, control word and documentation integration), Juan (virtual me
 - [P1, P2 and P3 results](docs/program-traces_EN.md) · Spanish: [program-traces.md](docs/program-traces.md)
 - [Evidence and limits](docs/matriz_EN.md) · Spanish: [matriz.md](docs/matriz.md)
 - [Defense guide](docs/GUIA_DEFENSA_EN.md) · Spanish: [GUIA_DEFENSA.md](docs/GUIA_DEFENSA.md)
+- [Quantum computing theory (G5)](docs/cuantica/teoria_EN.md) · Spanish: [teoria.md](docs/cuantica/teoria.md)
 - [Commit convention and history](CONTRIBUTING_EN.md) · Spanish: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Loose diagrams: [docs/diagramas](docs/diagramas) (English labels in `*_EN.mmd`: [arquitectura](docs/diagramas/arquitectura_EN.mmd), [ciclo](docs/diagramas/ciclo_EN.mmd), [paginacion](docs/diagramas/paginacion_EN.mmd), [cache-buses](docs/diagramas/cache-buses_EN.mmd), [es](docs/diagramas/es_EN.mmd))
