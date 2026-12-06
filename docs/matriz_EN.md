@@ -19,3 +19,4 @@ Back to [README_EN.md](../README_EN.md). This is not a rubric or a grade. Spanis
 | Protections | The prepare code reinstalls them. In the copy they were removed by hand afterwards. | `simProteger_`. | Active protections are not promised. Sharing the file is not that protection. |
 | Several people | A single image in `_ESTADO`, with a document lock around the step. | `simConCandado_`. | There is no concurrency protocol beyond that lock. |
 | Scopes | Current sheet and container UI. | `appsscript.json`. | There is no web app. |
+| Indirect addressing (#93) | `MOV reg, [BX]` (24) and `MOV [BX], reg` (25); `[BX+100H]` reaches `100`–`1FF`. | `simExMovLX`, `simExMovSX`, case 25 of `simProbarTodo`, section 4b of `test/hoja/probar.js`. | No arbitrary displacements or other base registers. Not yet seen in the real sheet. |

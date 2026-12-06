@@ -82,6 +82,28 @@ for (const modo of ["DEC", "HEX", "BIN", "MNEMÓNICO"]) {
 panel.set(5, 28, "HEX"); panel.set(6, 3, "HEX"); panel.set(38, 23, "HEX");
 ok(errores === 0, "fórmulas del PANEL evaluadas en 4 vistas: " + formulas + " evaluaciones, errores " + errores);
 
+// 4b. #93: MOV reg, [BX] y MOV [BX], reg por la hoja (proyecto aparte para no tocar P3).
+{
+  const bx = crearEntorno(archivos(V3, true));
+  preparar(bx);
+  const e0 = bx.ctx.simLeerEstado_(bx.ss);
+  const carga = bx.ctx.simCargarTexto(e0, "MOV BX, 40H\nMOV AX, [BX]\nMOV BX, 41H\nMOV [BX], AX\nHLT\nORG 40H\nDB 5AH\n", "BX");
+  ok(carga.ok, "#93 programa [BX] ensamblado en la hoja " + (carga.errores || []).join("; "));
+  bx.ctx.simEscribirEstado_(bx.ss, e0);
+  let vioInstr = false, vioBus = false, k = 0;
+  while (k++ < 120) {
+    bx.ctx.simStep();
+    const e = bx.ctx.simLeerEstado_(bx.ss);
+    if (String(valorVisible(bx.ss, "PANEL", "C17")).indexOf("[BX]") >= 0) vioInstr = true;
+    if (e.buses.dirInt.emisor === "BX") vioBus = true;
+    if (e.fase === "HALT" || e.fase === "ERROR") break;
+  }
+  const fin = bx.ctx.simLeerEstado_(bx.ss);
+  ok(fin.fase === "HALT" && fin.ax === 0x5A && bx.ctx.simLeerVisible(fin, 0x41) === 0x5A, "#93 Step por la hoja: AX = 5AH leído por [BX] y escrito en 041H (" + fin.fase + " " + fin.error + ")");
+  ok(vioInstr, "#93 el PANEL muestra la instrucción con [BX]");
+  ok(vioBus, "#93 BX viaja por el bus interno de direcciones hacia MAR");
+}
+
 // 5. Carril: dibujo ASCII del cuadro final de algunos pasos.
 function carril() {
   const LIT = ["#29B6F6", "#FFD600", "#FF9100", "#E040FB"], AHEAD = ["#16477A", "#5C4A00", "#6B3A00", "#4A1460"];

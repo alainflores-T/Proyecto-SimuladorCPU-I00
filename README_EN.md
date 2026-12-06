@@ -251,6 +251,8 @@ Byte 1: an immediate, the low address byte, or the source register in the two lo
 | JC | 21 | `JC addr` | 2 | no | Jump if CF = 1. |
 | IN | 22 | `IN reg, [KBD]` | 2 | no | Read the keyboard queue. |
 | OUT | 23 | `OUT [LCD], reg` | 2 | no | Write one character to the LCD. |
+| Indirect MOV | 24 | `MOV reg, [BX]` | 2 | no | Read address `(A8 << 8) \| BX` (`[BX+100H]` sets A8 = 1). BX → MAR, then like `LD`. |
+| Indirect MOV | 25 | `MOV [BX], reg` | 2 | no | Write to the address in BX. BX → MAR, then like `ST`. Same VPN 15 rule. |
 
 There is no `JS`. CF after a subtraction is 1 if the result was negative before it was truncated to 8 bits. SF is bit 7 of the result. ZF is a zero result. MOV does not touch the flags.
 

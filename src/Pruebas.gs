@@ -510,6 +510,53 @@ function simProbarTodo() {
     simAfirmar(fallos, p3.fase === "HALT" && p3.ax === 0x0A && p3.fallos > 0, "P3 con RELOJ llega a HLT con AX 0AH (" + p3.fallos + " fallos)");
   });
 
+  caso("25 #93 direccionamiento indirecto [BX]", function () {
+    var a = simEnsamblar("MOV AX, [BX]\nMOV [BX], CX\nMOV DX, [BX+100H]\nLD AX, [BX]\nST [BX+100H], AX\nHLT\n");
+    simAfirmar(fallos, a.ok, "el ensamblador acepta MOV/LD/ST con [BX] y [BX+100H] " + (a.errores || []).join("; "));
+    if (a.ok) {
+      var b = a.listado;
+      simAfirmar(fallos, b[0].bytes.join(",") === "192,0" && b[1].bytes.join(",") === "204,0" && b[2].bytes.join(",") === "199,0", "codificación: opcode 24/25, reg en bits 2-1 y +100H en el bit 0 (" + b[0].bytes + " | " + b[1].bytes + " | " + b[2].bytes + ")");
+      simAfirmar(fallos, simV3Desensamblar ? simV3Desensamblar(192, 0).join(" ") === "MOV AX [BX]" : true, "el PANEL desensambla MOV AX, [BX]");
+    }
+    var malos = ["MOV AX, [CX]", "MOV AX, [BX+50H]", "MOV [BX], [BX]", "MOV EX, [BX]", "LD [BX], AX"];
+    var i;
+    for (i = 0; i < malos.length; i++) {
+      var m = simEnsamblar(malos[i] + "\nHLT\n");
+      simAfirmar(fallos, m.ok === false && m.errores.length >= 1, "rechaza '" + malos[i] + "': " + (m.errores || []).join("; "));
+    }
+    // Lectura y escritura reales a través de la MMU.
+    var e = simEstadoInicial();
+    var c = simCargarTexto(e, "MOV BX, 40H\nMOV AX, [BX]\nMOV CX, 7EH\nMOV BX, 41H\nMOV [BX], CX\nMOV BX, 20H\nMOV DX, [BX+100H]\nHLT\nORG 40H\nDB 5AH\nORG 120H\nDB 33H\n", "bx");
+    simAfirmar(fallos, c.ok, "programa [BX] ensambla " + (c.errores || []).join("; "));
+    simHastaFin(e);
+    simAfirmar(fallos, e.fase === "HALT", "llega a HLT " + e.error);
+    simAfirmar(fallos, e.ax === 0x5A, "MOV AX, [BX] lee 5AH de 040H, vino " + e.ax);
+    simAfirmar(fallos, simLeerVisible(e, 0x41) === 0x7E, "MOV [BX], CX escribe 7EH en 041H");
+    simAfirmar(fallos, e.dx === 0x33, "MOV DX, [BX+100H] lee 33H de 120H, vino " + e.dx);
+    var ld = 0;
+    var j;
+    for (j = 0; j < e.trace.length; j++) if (String(e.trace[j][18]).indexOf("[BX] direccion") >= 0) ld++;
+    simAfirmar(fallos, ld === 3, "3 micro-pasos BX a MAR en la traza, hubo " + ld);
+    var w = simEstadoInicial();
+    simCargarTexto(w, "MOV BX, 30H\nMOV AX, 0AH\nMOV [BX], AX\nHLT\n", "bx2");
+    simMicroPaso(w);
+    var vioBX = false;
+    while (w.fase !== "HALT" && w.fase !== "ERROR" && w.pasos < 200) {
+      simMicroPaso(w);
+      if (w.buses.dirInt.emisor === "BX" && w.senales.En_BX === 1 && w.senales.Ld_MAR === 1 && w.mar === 0x30) vioBX = true;
+    }
+    simAfirmar(fallos, vioBX, "micro-palabra: En_BX y Ld_MAR con BX en el bus de direcciones interno");
+    // Ventana de E/S: misma regla que LD/ST.
+    var io = simEstadoInicial();
+    simCargarTexto(io, "MOV BX, F0H\nMOV AX, [BX+100H]\nHLT\n", "bxio");
+    simHastaFin(io);
+    simAfirmar(fallos, io.fase === "ERROR" && String(io.error).indexOf("ventana de E/S") >= 0, "[BX+100H] = 1F0H cae en la VPN 15: ERROR, no entra por la puerta de atrás (" + io.error + ")");
+    var io2 = simEstadoInicial();
+    simCargarTexto(io2, "MOV BX, F8H\nMOV AX, 41H\nMOV [BX+100H], AX\nHLT\n", "bxio2");
+    simHastaFin(io2);
+    simAfirmar(fallos, io2.fase === "ERROR" && io2.lcdCursor === 0, "escribir en 1F8H por [BX] no toca el LCD");
+  });
+
   // Casos de mejoras posteriores: se suman arriba de esta línea.
   if (total < 23) fallos.push("se esperaban al menos 23 casos y se ejecutaron " + total);
   var lineas = simInformePruebas_(total, fallos);

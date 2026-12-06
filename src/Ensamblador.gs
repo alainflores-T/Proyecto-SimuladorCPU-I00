@@ -7,7 +7,9 @@ var SIM_OPCOD = {
   NOP: 0, HLT: 1, MOV_I: 2, MOV_R: 3, LD: 4, ST: 5,
   ADD_I: 6, ADD_R: 7, SUB_I: 8, SUB_R: 9, AND_I: 10, AND_R: 11,
   OR_I: 12, OR_R: 13, CMP_I: 14, CMP_R: 15, INC: 16, DEC: 17,
-  JMP: 18, JZ: 19, JNZ: 20, JC: 21, IN: 22, OUT: 23
+  JMP: 18, JZ: 19, JNZ: 20, JC: 21, IN: 22, OUT: 23,
+  // #93: direccionamiento indirecto por BX (opcodes libres 24 y 25).
+  MOV_LX: 24, MOV_SX: 25
 };
 
 function simEmpaquetar(op, reg, a8, b1) {
@@ -185,6 +187,51 @@ function simEmitirInstr(mn, ops, simbolos, linea, errores, pendiente) {
       return 0;
     }
     return d & 0x1FF;
+  }
+  // #93: operando [BX] o [BX+100H]. Devuelve null si no es un operando
+  // indirecto por BX; si lo es, { a8 } (bit alto de la dirección efectiva).
+  function indirectoBX(tok) {
+    var crudo = String(tok || "").trim();
+    if (crudo.charAt(0) !== "[") return null;
+    var dentro = simLimpiarToken(crudo).replace(/\s+/g, "");
+    if (dentro.indexOf("BX") !== 0) {
+      if (/^(AX|CX|DX)/.test(dentro)) {
+        errores.push("Linea " + linea + ": solo BX sirve de base: use [BX] o [BX+100H], no '" + crudo + "'");
+        return { a8: 0, malo: 1 };
+      }
+      return null;
+    }
+    if (dentro === "BX") return { a8: 0 };
+    if (/^BX\+(100H|256|0X100)$/.test(dentro)) return { a8: 1 };
+    errores.push("Linea " + linea + ": operando indirecto invalido '" + crudo + "' (use [BX] o [BX+100H])");
+    return { a8: 0, malo: 1 };
+  }
+  if ((mn === "MOV" || mn === "LD" || mn === "ST") && ops.length === 2 && (indirectoBX(ops[0]) || indirectoBX(ops[1]))) {
+    var fuenteInd = indirectoBX(ops[1]);
+    var destinoInd = indirectoBX(ops[0]);
+    // indirectoBX se llamó dos veces arriba: quitar los errores repetidos.
+    var vistos = {};
+    var k;
+    var unicos = [];
+    for (k = 0; k < errores.length; k++) if (!vistos[errores[k]]) { vistos[errores[k]] = 1; unicos.push(errores[k]); }
+    errores.length = 0;
+    for (k = 0; k < unicos.length; k++) errores.push(unicos[k]);
+    if (fuenteInd && destinoInd) {
+      errores.push("Linea " + linea + ": " + mn + " no admite memoria a memoria");
+      return null;
+    }
+    if (fuenteInd) {
+      if (mn === "ST") errores.push("Linea " + linea + ": la forma es ST [BX], reg");
+      reg = regDe(ops[0] || "");
+      a8 = fuenteInd.a8;
+      op = SIM_OPCOD.MOV_LX;
+    } else {
+      if (mn === "LD") errores.push("Linea " + linea + ": la forma es LD reg, [BX]");
+      reg = regDe(ops[1] || "");
+      a8 = destinoInd.a8;
+      op = SIM_OPCOD.MOV_SX;
+    }
+    return simEmpaquetar(op, reg, a8, 0);
   }
   if (mn === "NOP" || mn === "HLT") {
     op = SIM_OPCOD[mn];
