@@ -495,4 +495,5 @@ Fuera del simulador de Sheets. El script en [quantum/](quantum/) construye el es
 - [Matriz de evidencia y límites](docs/matriz.md)
 - [Guía de defensa](docs/GUIA_DEFENSA.md)
 - [Teoría de computación cuántica (G5)](docs/cuantica/teoria.md)
+- [Convención de commits e historial](CONTRIBUTING.md) · English: [CONTRIBUTING_EN.md](CONTRIBUTING_EN.md)
 - Diagramas sueltos: [docs/diagramas](docs/diagramas)

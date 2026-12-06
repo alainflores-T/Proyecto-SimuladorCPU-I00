@@ -1,0 +1,13 @@
+# <tipo>(<ambito>): <descripcion>
+#
+# <tipo>: feat | fix | docs | refactor | test | chore | style | perf | ci | revert
+# <ambito> opcional: cpu, isa, memoria, es, ejecucion, simulador, panel, docs, ...
+# Descripcion en imperativo o infinitivo, sin punto final.
+# Referencia al issue en el asunto (#N) o en el pie (Refs: #N).
+#
+# Cuerpo opcional: explica el porqué.
+#
+# Refs: #<issue>
+#
+# No uses "fix" ni "update" como mensaje completo.
+# Autor = un miembro del equipo. Sin trailers de Cursor u otras herramientas.
