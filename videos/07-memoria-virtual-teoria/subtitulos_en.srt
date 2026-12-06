@@ -1,0 +1,252 @@
+1
+00:00:00,000 --> 00:00:02,750
+Hello. In this capsule
+we explain the difference
+
+2
+00:00:02,800 --> 00:00:05,150
+between physical and virtual memory
+
+3
+00:00:05,200 --> 00:00:08,350
+in our 8-bit CPU simulator.
+
+4
+00:00:08,400 --> 00:00:11,950
+We will see pages, frames,
+the page table, Swap,
+
+5
+00:00:12,000 --> 00:00:16,750
+what a Page Fault is and how
+the page to evict is chosen.
+
+6
+00:00:18,800 --> 00:00:21,550
+The program does not see the real RAM.
+
+7
+00:00:21,600 --> 00:00:26,350
+It sees a 512-byte virtual
+memory, with 9-bit addresses.
+
+8
+00:00:26,400 --> 00:00:31,150
+Physical RAM only has 256
+bytes, with 8-bit addresses.
+
+9
+00:00:31,200 --> 00:00:35,550
+Virtual memory lives in Swap,
+which stands for the disk.
+
+10
+00:00:35,600 --> 00:00:40,350
+RAM holds only a part of
+it, and the MMU translates.
+
+11
+00:00:45,400 --> 00:00:47,350
+Let us think about the whole hierarchy.
+
+12
+00:00:47,400 --> 00:00:50,550
+L1I and L1D hold 8 bytes each.
+
+13
+00:00:50,600 --> 00:00:52,150
+L2 holds 32 bytes.
+
+14
+00:00:52,200 --> 00:00:54,150
+RAM holds 256 bytes.
+
+15
+00:00:54,200 --> 00:00:57,350
+And Swap holds the full 512 bytes.
+
+16
+00:00:57,400 --> 00:01:00,950
+The cache moves 8-byte
+blocks between levels.
+
+17
+00:01:01,000 --> 00:01:04,550
+Virtual memory moves whole 32-byte pages.
+
+18
+00:01:04,600 --> 00:01:07,750
+Each level is bigger than the one before.
+
+19
+00:01:12,800 --> 00:01:15,550
+The virtual address is split in two.
+
+20
+00:01:15,600 --> 00:01:20,750
+Bits 8 to 5 are the virtual
+page number, the VPN.
+
+21
+00:01:20,800 --> 00:01:25,550
+Bits 4 to 0 are the
+offset inside the page.
+
+22
+00:01:25,600 --> 00:01:28,750
+That gives 16 virtual pages of 32 bytes.
+
+23
+00:01:28,800 --> 00:01:33,150
+RAM is divided into 8
+frames, also of 32 bytes.
+
+24
+00:01:33,200 --> 00:01:38,350
+The physical address is the frame
+number times 32, plus the offset.
+
+25
+00:01:38,400 --> 00:01:43,150
+One exception: VPN 15 is
+the input/output window.
+
+26
+00:01:43,200 --> 00:01:47,150
+It is always present, takes
+no frame and is never evicted.
+
+27
+00:01:52,200 --> 00:01:55,750
+The page table has one row per VPN.
+
+28
+00:01:55,800 --> 00:01:58,950
+P tells whether the page is in RAM.
+
+29
+00:01:59,000 --> 00:02:00,150
+Frame says where.
+
+30
+00:02:00,200 --> 00:02:04,150
+Dirty tells whether it was written,
+and Ref whether it was used.
+
+31
+00:02:04,200 --> 00:02:08,150
+State sums up: in RAM, in
+swap, or I/O with no frame.
+
+32
+00:02:08,200 --> 00:02:12,550
+For example, if VPN 11 is in frame 7,
+
+33
+00:02:12,600 --> 00:02:16,950
+virtual address 160 hex
+translates to physical E0.
+
+34
+00:02:22,000 --> 00:02:26,750
+When the P bit is zero, the
+MMU raises a Page Fault.
+
+35
+00:02:26,800 --> 00:02:29,550
+If there is a free frame, it is used.
+
+36
+00:02:29,600 --> 00:02:32,350
+If not, a victim must be chosen.
+
+37
+00:02:32,400 --> 00:02:38,350
+If the victim is dirty, phase
+PF2 writes its 32 bytes to Swap.
+
+38
+00:02:38,400 --> 00:02:39,550
+That is the write-back.
+
+39
+00:02:39,600 --> 00:02:43,950
+Then PF3 loads the requested
+page from Swap into the frame.
+
+40
+00:02:44,000 --> 00:02:47,950
+The Dirty bit matters: if
+the page was not written,
+
+41
+00:02:48,000 --> 00:02:50,750
+Swap already holds an identical copy,
+
+42
+00:02:50,800 --> 00:02:53,550
+and there is no need to save it again.
+
+43
+00:02:53,600 --> 00:02:59,150
+PF4 updates the page table, invalidates
+the cache lines of that frame,
+
+44
+00:02:59,200 --> 00:03:01,150
+and the instruction is retried.
+
+45
+00:03:06,200 --> 00:03:09,350
+The policy is chosen in cell J47.
+
+46
+00:03:09,400 --> 00:03:11,750
+FIFO evicts the oldest page.
+
+47
+00:03:11,800 --> 00:03:14,150
+LRU evicts the least recently used.
+
+48
+00:03:14,200 --> 00:03:19,750
+RELOJ (clock) gives a second
+chance to pages whose Ref bit is 1.
+
+49
+00:03:19,800 --> 00:03:25,750
+With program P3 and 8 frames, FIFO gives
+11 Page Faults and 140 micro-steps.
+
+50
+00:03:25,800 --> 00:03:30,550
+LRU gives 10 and 137, because
+it does not evict the code page.
+
+51
+00:03:30,600 --> 00:03:32,550
+RELOJ gives 11 and 140.
+
+52
+00:03:32,600 --> 00:03:34,150
+None of them does a write-back.
+
+53
+00:03:39,200 --> 00:03:44,350
+In short: 16 virtual pages of
+32 bytes, 8 frames of 32 bytes,
+
+54
+00:03:44,400 --> 00:03:49,150
+a page table, and a
+Swap that backs up RAM.
+
+55
+00:03:49,200 --> 00:03:53,550
+In the next video we trigger
+a Page Fault in the sheet,
+
+56
+00:03:53,600 --> 00:03:58,750
+watch a dirty page go out to disk,
+and reload it. Thanks for watching.
