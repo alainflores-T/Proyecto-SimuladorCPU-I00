@@ -1,0 +1,234 @@
+1
+00:00:00,000 --> 00:00:05,150
+Hola. En esta cápsula vemos la caché
+funcionando en la hoja de cálculo.
+
+2
+00:00:05,200 --> 00:00:08,750
+Ejecutamos el programa P1
+y miramos el primer Miss,
+
+3
+00:00:08,800 --> 00:00:13,150
+la recarga de la línea,
+los Hits y el Hit Rate.
+
+4
+00:00:15,200 --> 00:00:18,350
+Elegimos P1 en el selector
+Programa, celda N3.
+
+5
+00:00:18,400 --> 00:00:23,150
+P1 multiplica 4 por 3 con sumas
+repetidas, dentro de un bucle.
+
+6
+00:00:23,200 --> 00:00:28,350
+Dejamos el Delay, celda Q3, en 50
+milisegundos, y marcamos LOAD en K3.
+
+7
+00:00:28,400 --> 00:00:32,750
+La CPU queda con P1, el
+contador de programa en cero,
+
+8
+00:00:32,800 --> 00:00:37,550
+y la tabla de caché vacía, con
+todos los contadores en cero.
+
+9
+00:00:41,600 --> 00:00:43,550
+Pulsamos STEP, la casilla B3.
+
+10
+00:00:43,600 --> 00:00:46,750
+Los primeros cuatro
+micro-pasos no tocan la caché:
+
+11
+00:00:46,800 --> 00:00:52,350
+la MMU provoca un Page Fault
+y trae la página 0 a la RAM.
+
+12
+00:00:56,400 --> 00:01:02,350
+En el quinto micro-paso, la fase F2,
+la CPU lee el primer byte de código.
+
+13
+00:01:02,400 --> 00:01:05,550
+La celda Evento dice L1I MISS, L2 MISS.
+
+14
+00:01:07,600 --> 00:01:11,550
+Miren la tabla: L1I ya
+es válida, con base 0
+
+15
+00:01:11,600 --> 00:01:15,950
+y los bytes 10 00 12 04 14 03 1E 01.
+
+16
+00:01:16,000 --> 00:01:19,950
+L2 punto 0 trae el
+mismo bloque de 8 bytes.
+
+17
+00:01:20,000 --> 00:01:25,550
+Los contadores marcan L1I: 0
+Hits y 1 Miss. Y L2: 0 y 1.
+
+18
+00:01:28,600 --> 00:01:30,550
+Seguimos con tres STEP más.
+
+19
+00:01:30,600 --> 00:01:35,750
+En el micro-paso 8, la CPU lee el
+segundo byte de la instrucción,
+
+20
+00:01:35,800 --> 00:01:38,550
+y ahora el evento dice L1I HIT.
+
+21
+00:01:40,600 --> 00:01:45,750
+Es localidad espacial: ese byte ya
+estaba en la línea que se trajo.
+
+22
+00:01:45,800 --> 00:01:52,550
+El contador queda en 1 Hit y 1 Miss,
+y el Hit Rate marca 50 por ciento.
+
+23
+00:01:55,600 --> 00:01:59,950
+Ahora pulsamos RUN en C3, con
+la Consola de ejecución abierta.
+
+24
+00:02:00,000 --> 00:02:02,750
+La CPU ejecuta el bucle hasta HLT.
+
+25
+00:02:08,800 --> 00:02:12,750
+Durante la corrida, L1I se
+recarga una sola vez más:
+
+26
+00:02:12,800 --> 00:02:18,350
+cuando la ejecución pasa a los
+bytes 8 a 15, hay un segundo Miss
+
+27
+00:02:18,400 --> 00:02:21,950
+y la línea cambia a base 8, etiqueta 1.
+
+28
+00:02:22,000 --> 00:02:27,150
+L2 conserva las dos líneas,
+en L2 punto 0 y L2 punto 1.
+
+29
+00:02:29,200 --> 00:02:34,750
+La CPU llegó a HLT. AX vale 0C,
+es decir 12: cuatro por tres.
+
+30
+00:02:34,800 --> 00:02:37,550
+L1I tiene 26 Hits y 2 Misses.
+
+31
+00:02:37,600 --> 00:02:41,550
+El Hit Rate es 26 entre
+28: 92,9 por ciento.
+
+32
+00:02:41,600 --> 00:02:46,750
+El bucle, de los bytes 8 a
+15, cabe en una sola línea,
+
+33
+00:02:46,800 --> 00:02:49,150
+por eso casi todo son Hits.
+
+34
+00:02:49,200 --> 00:02:54,750
+L2 tiene 0 Hits y 2 Misses,
+porque solo ve los fallos de L1.
+
+35
+00:02:54,800 --> 00:02:59,550
+Y L1D está en cero, porque
+P1 no lee ni escribe datos.
+
+36
+00:03:02,600 --> 00:03:05,350
+En la pestaña TRACE queda cada micro-paso.
+
+37
+00:03:05,400 --> 00:03:08,950
+En la columna Caché,
+fila 6: el primer Miss.
+
+38
+00:03:09,000 --> 00:03:10,950
+Fila 9: el primer Hit.
+
+39
+00:03:11,000 --> 00:03:15,350
+Y la fila 42 es el segundo
+Miss, el micro-paso 41,
+
+40
+00:03:15,400 --> 00:03:18,950
+cuando la CPU lee el
+primer byte del bucle.
+
+41
+00:03:19,000 --> 00:03:21,350
+Los otros 26 accesos son Hits.
+
+42
+00:03:24,400 --> 00:03:30,350
+Una prueba más. En la pestaña PROGRAMAS
+cambiamos la fila B10 a MOV CX, 0A:
+
+43
+00:03:30,400 --> 00:03:32,750
+diez vueltas en lugar de tres.
+
+44
+00:03:32,800 --> 00:03:36,750
+Marcamos ENSAMBLAR Y CARGAR, sin
+guardar, y volvemos a correr.
+
+45
+00:03:44,800 --> 00:03:48,750
+Ahora hay 68 Hits y 2
+Misses: 97,1 por ciento.
+
+46
+00:03:48,800 --> 00:03:52,350
+Los dos Misses no cambian,
+pero hay más Hits.
+
+47
+00:03:52,400 --> 00:03:54,350
+Más vueltas, mejor Hit Rate.
+
+48
+00:03:57,400 --> 00:04:02,150
+Eso es la caché en acción:
+un Miss que carga la línea,
+
+49
+00:04:02,200 --> 00:04:06,550
+muchos Hits por localidad,
+y un Hit Rate que lo resume.
+
+50
+00:04:06,600 --> 00:04:07,750
+Gracias por ver.

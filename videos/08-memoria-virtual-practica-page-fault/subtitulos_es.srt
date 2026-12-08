@@ -1,0 +1,224 @@
+1
+00:00:00,000 --> 00:00:04,750
+Hola. En esta cápsula provocamos
+un Page Fault real en el simulador.
+
+2
+00:00:04,800 --> 00:00:10,350
+Veremos cómo una página sucia sale
+de la RAM al disco, y luego vuelve.
+
+3
+00:00:12,400 --> 00:00:14,750
+Primero cargamos un programa propio, PF1.
+
+4
+00:00:14,800 --> 00:00:19,950
+En la pestaña PROGRAMAS marcamos NUEVO,
+borramos las filas y pegamos el código.
+
+5
+00:00:20,000 --> 00:00:23,150
+PF1 escribe 55 hexadecimal en la página 1.
+
+6
+00:00:23,200 --> 00:00:27,150
+Luego lee otras seis páginas
+hasta llenar los ocho marcos.
+
+7
+00:00:27,200 --> 00:00:31,950
+Después lee la página 8, y
+vuelve a leer la página 1.
+
+8
+00:00:32,000 --> 00:00:36,350
+Las dos instrucciones IN son
+pausas: la CPU espera una tecla,
+
+9
+00:00:36,400 --> 00:00:39,550
+y así detenemos la ejecución
+justo donde queremos.
+
+10
+00:00:39,600 --> 00:00:44,750
+Marcamos ENSAMBLAR Y CARGAR. En el
+PANEL elegimos LRU en la celda J47
+
+11
+00:00:44,800 --> 00:00:47,150
+y dejamos el Delay en 50.
+
+12
+00:00:51,200 --> 00:00:54,750
+Esta es la tabla de páginas: las 16 VPN.
+
+13
+00:00:54,800 --> 00:00:56,350
+Ninguna está en RAM,
+
+14
+00:00:56,400 --> 00:01:01,950
+salvo la VPN 15, la ventana de
+entrada y salida, que no usa marco.
+
+15
+00:01:02,000 --> 00:01:06,350
+A la derecha, la memoria
+virtual de 512 bytes: el disco.
+
+16
+00:01:09,400 --> 00:01:15,750
+Pulsamos STEP. En el micro-paso 2, la
+MMU ve que la VPN 0 no está presente:
+
+17
+00:01:15,800 --> 00:01:18,950
+Page Fault. Hay un marco libre, el 0.
+
+18
+00:01:22,000 --> 00:01:27,950
+En la fase PF3, la página de 32
+bytes pasa del Swap a la RAM.
+
+19
+00:01:28,000 --> 00:01:33,150
+En PF4 se actualiza la tabla:
+VPN 0, presente, marco 0, en RAM.
+
+20
+00:01:33,200 --> 00:01:35,150
+Después, la instrucción se reintenta.
+
+21
+00:01:38,200 --> 00:01:40,550
+Ahora RUN, con la Consola abierta.
+
+22
+00:01:40,600 --> 00:01:45,750
+Cada página nueva provoca otro Page
+Fault, y todos usan un marco libre.
+
+23
+00:01:53,800 --> 00:01:57,750
+En el micro-paso 112 la CPU
+se detiene: ESPERANDO TECLA.
+
+24
+00:01:57,800 --> 00:02:02,950
+Las VPN 0 a 7 ocupan los ocho
+marcos: la RAM está llena.
+
+25
+00:02:03,000 --> 00:02:07,350
+La VPN 1 tiene Dirty en
+1: es la que escribimos.
+
+26
+00:02:07,400 --> 00:02:10,950
+La RAM tiene el 55 en la dirección 20,
+
+27
+00:02:11,000 --> 00:02:15,350
+pero el Swap, en la dirección
+virtual 020, todavía tiene 00.
+
+28
+00:02:18,400 --> 00:02:23,150
+Tecleamos una letra y damos STEP
+hasta que Próx. fase diga PF2.
+
+29
+00:02:23,200 --> 00:02:28,350
+La siguiente instrucción lee la
+VPN 8, y ya no hay marcos libres.
+
+30
+00:02:28,400 --> 00:02:33,550
+La política LRU elige la página
+menos usada: la VPN 1, marco 1.
+
+31
+00:02:33,600 --> 00:02:36,750
+La celda Evento lo dice: víctima VPN 1.
+
+32
+00:02:36,800 --> 00:02:40,750
+Como está sucia, debe ir
+al disco antes de salir.
+
+33
+00:02:43,800 --> 00:02:48,550
+STEP: fase PF2, write-back. 32
+bytes salen de la RAM al Swap.
+
+34
+00:02:48,600 --> 00:02:53,350
+En la memoria virtual, fila 020,
+columna más 00, ahora aparece 55.
+
+35
+00:02:56,400 --> 00:03:00,350
+STEP: PF3 carga la VPN 8 en el marco 1.
+
+36
+00:03:00,400 --> 00:03:02,350
+STEP: PF4 actualiza la tabla.
+
+37
+00:03:02,400 --> 00:03:09,950
+La VPN 1 pasa a swap, y la VPN 8
+queda en el marco 1, con Dirty en 0.
+
+38
+00:03:13,000 --> 00:03:17,750
+Seguimos: RUN hasta la segunda pausa,
+otra tecla, y la ejecución sigue.
+
+39
+00:03:17,800 --> 00:03:24,550
+La última instrucción lee la VPN 1, que
+ya no está en la RAM: otro Page Fault.
+
+40
+00:03:32,600 --> 00:03:38,150
+Ahora LRU saca la VPN 2, que está
+limpia, así que no hay write-back.
+
+41
+00:03:38,200 --> 00:03:42,550
+La VPN 1 se carga desde
+el Swap al marco 2.
+
+42
+00:03:42,600 --> 00:03:47,350
+El dato volvió: DX vale 55,
+y el programa termina en HLT.
+
+43
+00:03:50,400 --> 00:03:53,950
+En total fueron 10 Page
+Faults y un write-back.
+
+44
+00:03:54,000 --> 00:03:58,350
+El 55 viajó de la RAM al
+disco y regresó intacto.
+
+45
+00:03:58,400 --> 00:04:00,350
+Prueben cambiar J47 a FIFO:
+
+46
+00:04:00,400 --> 00:04:04,750
+con FIFO, la primera
+víctima ya no es la VPN 1,
+
+47
+00:04:04,800 --> 00:04:07,150
+es el código, la VPN 0.
+
+48
+00:04:07,200 --> 00:04:08,350
+Gracias por ver.
