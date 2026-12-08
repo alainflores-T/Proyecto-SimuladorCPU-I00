@@ -17,7 +17,7 @@ var PHOTO_BY_MEMBER = {
 window.TEAM = [
   {
     github: "ChryzzMT",
-    name: { es: "Christian Mt", en: "Christian Mt" },
+    name: { es: "Christian Machicado", en: "Christian Machicado" },
     role: { es: "E/S mapeada, programas y editor CRUD, portal", en: "Memory-mapped I/O, programs and CRUD editor, portal" },
     bio: {
       es: "Estudiante de Ingeniería de Software en la Universidad Católica Boliviana \"San Pablo\", sede Santa Cruz. Participa en proyectos de la universidad; por ejemplo, colaboró con un tesista en Phylo. En este proyecto trabaja en la E/S mapeada (teclado y LCD), el directorio de programas y el editor CRUD, y en el portal.",
