@@ -1,0 +1,199 @@
+1
+00:00:01,500 --> 00:00:05,815
+Una CPU no sirve de nada si sus partes no
+pueden comunicarse.
+
+2
+00:00:05,865 --> 00:00:08,506
+Este video explica cómo lo hacen:
+
+3
+00:00:08,556 --> 00:00:13,051
+los buses, los buffers tri-estado y la
+micro-palabra de control,
+
+4
+00:00:13,101 --> 00:00:15,144
+que manda en cada paso.
+
+5
+00:00:15,194 --> 00:00:19,450
+Todos los datos salen de nuestro simulador
+de CPU de 8 bits.
+
+6
+00:00:25,308 --> 00:00:29,063
+Un bus es un conjunto de cables
+compartidos.
+
+7
+00:00:29,113 --> 00:00:34,838
+Nuestro simulador tiene cuatro. El bus
+interno de direcciones, de 9 bits:
+
+8
+00:00:34,888 --> 00:00:39,458
+el PC, el IR o BX ponen una dirección y el
+MAR la carga.
+
+9
+00:00:39,508 --> 00:00:45,029
+El bus interno de datos, de 8 bits, mueve
+valores entre los registros,
+
+10
+00:00:45,079 --> 00:00:46,931
+la ALU y el MDR.
+
+11
+00:00:46,981 --> 00:00:52,162
+Después de la MMU, la dirección física
+sale por un bus de 8 bits,
+
+12
+00:00:52,212 --> 00:00:57,258
+y el dato viaja por un bus externo de
+datos, también de 8 bits.
+
+13
+00:01:05,520 --> 00:01:08,750
+Además hay cuatro líneas de control.
+
+14
+00:01:08,800 --> 00:01:13,123
+READ y WRITE indican si se lee o se
+escribe memoria.
+
+15
+00:01:13,173 --> 00:01:15,857
+CLOCK marca cada micro-paso.
+
+16
+00:01:15,907 --> 00:01:21,870
+E IO avisa que el acceso es a un puerto,
+el teclado o el LCD, y no a la RAM.
+
+17
+00:01:30,132 --> 00:01:35,250
+Varios componentes comparten un bus, y
+solo uno puede hablar a la vez.
+
+18
+00:01:35,300 --> 00:01:40,481
+Para eso sirven los buffers tri-estado. Un
+buffer normal entrega 0 o 1.
+
+19
+00:01:40,531 --> 00:01:43,570
+El tri-estado tiene un tercer estado:
+
+20
+00:01:43,620 --> 00:01:48,171
+alta impedancia, High-Z, que es como
+desconectarse del cable.
+
+21
+00:01:48,221 --> 00:01:52,519
+En el simulador, una señal que empieza con
+En, de enable,
+
+22
+00:01:52,569 --> 00:01:57,057
+activa el buffer de un componente y pone
+su valor en el bus.
+
+23
+00:01:57,107 --> 00:02:02,099
+Todos los demás quedan en High-Z, y el
+panel los muestra como una Z.
+
+24
+00:02:02,149 --> 00:02:06,448
+Las señales que empiezan con Ld, de load,
+no mandan nada:
+
+25
+00:02:06,498 --> 00:02:10,482
+hacen que un componente cargue lo que hay
+en el bus.
+
+26
+00:02:21,148 --> 00:02:24,059
+La regla es un solo emisor por bus.
+
+27
+00:02:24,109 --> 00:02:29,730
+Si dos señales En quisieran escribir el
+mismo bus a la vez, habría contención.
+
+28
+00:02:29,780 --> 00:02:35,337
+El simulador detiene el paso con un error,
+por ejemplo, contención en datInt:
+
+29
+00:02:35,387 --> 00:02:38,298
+AX y BX, y no actualiza el destino.
+
+30
+00:02:44,156 --> 00:02:48,989
+Cada micro-paso publica una palabra de
+control de 28 bits:
+
+31
+00:02:49,039 --> 00:02:55,058
+un bit por señal, en 0 o en 1. Se escribe
+como siete dígitos hexadecimales.
+
+32
+00:02:55,108 --> 00:03:00,848
+El bit 27, a la izquierda, es En_PC, y el
+bit 0, a la derecha, es ALU0.
+
+33
+00:03:00,898 --> 00:03:06,428
+Por ejemplo, el primer micro-paso del
+fetch enciende En_PC y Ld_MAR:
+
+34
+00:03:06,478 --> 00:03:11,242
+son los bits 27 y 26, y la palabra es
+C000000H. Es decir:
+
+35
+00:03:11,292 --> 00:03:15,706
+el PC pone la dirección en el bus y el MAR
+la carga.
+
+36
+00:03:28,776 --> 00:03:34,571
+Tres bits de la palabra, ALU2, ALU1 y
+ALU0, eligen la operación de la ALU.
+
+37
+00:03:34,621 --> 00:03:40,483
+Por ejemplo, 001 es ADD. Así, la suma de
+AX y DX tiene la palabra 0040401H:
+
+38
+00:03:40,533 --> 00:03:42,726
+Ld_ALU, En_DX y ALU0.
+
+39
+00:03:50,988 --> 00:03:52,303
+En resumen:
+
+40
+00:03:52,353 --> 00:03:57,824
+cuatro buses, cuatro líneas de control,
+buffers tri-estado con un solo emisor por
+
+41
+00:03:57,874 --> 00:04:03,048
+bus, y una micro-palabra de 28 bits que
+decide qué se enciende en cada paso.
+
+42
+00:04:03,098 --> 00:04:07,738
+En el siguiente video lo vemos en la hoja,
+micro-paso a micro-paso.

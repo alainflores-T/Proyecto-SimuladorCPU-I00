@@ -1,0 +1,215 @@
+1
+00:00:01,500 --> 00:00:02,352
+Hola.
+
+2
+00:00:02,402 --> 00:00:07,181
+En este video vemos cómo funciona una
+computadora con arquitectura Von Neumann,
+
+3
+00:00:07,231 --> 00:00:10,948
+usando nuestro simulador de CPU de 8 bits
+en Google Sheets.
+
+4
+00:00:10,998 --> 00:00:15,087
+Repasamos los registros y el ciclo Fetch,
+Decode, Execute y Store,
+
+5
+00:00:15,137 --> 00:00:17,050
+con una instrucción real.
+
+6
+00:00:21,200 --> 00:00:26,726
+La idea central de Von Neumann es que las
+instrucciones y los datos viven en la
+
+7
+00:00:26,776 --> 00:00:30,525
+misma memoria. La CPU se conecta a ella
+por buses.
+
+8
+00:00:30,575 --> 00:00:34,508
+Dentro hay una unidad de control, que da
+las órdenes,
+
+9
+00:00:34,558 --> 00:00:38,613
+una ALU, que calcula, y registros, que
+guardan valores.
+
+10
+00:00:38,663 --> 00:00:42,473
+En nuestro simulador la RAM física es de
+256 bytes,
+
+11
+00:00:42,523 --> 00:00:48,049
+la dirección virtual tiene 9 bits, y el
+programa y sus datos comparten el mismo
+
+12
+00:00:48,099 --> 00:00:53,809
+espacio de direcciones. Las cachés L1 de
+instrucciones y de datos están separadas,
+
+13
+00:00:53,859 --> 00:00:56,750
+pero hay una sola memoria principal.
+
+14
+00:01:02,450 --> 00:01:04,103
+Los registros.
+
+15
+00:01:04,153 --> 00:01:09,279
+AX, BX, CX y DX son de propósito general y
+guardan 8 bits cada uno.
+
+16
+00:01:09,329 --> 00:01:15,176
+El PC, o contador de programa, guarda la
+dirección de la próxima instrucción y
+
+17
+00:01:15,226 --> 00:01:20,483
+tiene 9 bits. El MAR guarda la dirección
+que se va a leer o escribir.
+
+18
+00:01:20,533 --> 00:01:25,003
+El MDR guarda el dato que viaja desde o
+hacia la memoria.
+
+19
+00:01:25,053 --> 00:01:28,214
+Y el IR guarda la instrucción actual.
+
+20
+00:01:28,264 --> 00:01:32,800
+Como cada instrucción mide dos bytes, el
+IR tiene 16 bits.
+
+21
+00:01:40,050 --> 00:01:45,961
+Las banderas son tres. ZF, de cero, vale 1
+cuando el resultado fue cero.
+
+22
+00:01:46,011 --> 00:01:52,135
+CF, de acarreo, vale 1 si la suma se pasó
+de 255 o la resta pidió prestado.
+
+23
+00:01:52,185 --> 00:01:56,535
+SF, de signo, copia el bit más alto del
+resultado.
+
+24
+00:01:56,585 --> 00:02:02,000
+Los saltos JZ, JNZ y JC consultan ZF y CF
+para decidir si saltan.
+
+25
+00:02:07,700 --> 00:02:13,792
+El ciclo canónico tiene cuatro etapas.
+Primero, Fetch: traer la instrucción.
+
+26
+00:02:13,842 --> 00:02:18,818
+En el simulador son seis micro-pasos. F1
+copia el PC al MAR.
+
+27
+00:02:18,868 --> 00:02:24,192
+F2 lee el byte alto y suma uno al PC. F3
+lo guarda en el IR alto.
+
+28
+00:02:24,242 --> 00:02:28,450
+Y F4, F5 y F6 repiten lo mismo para el
+byte bajo.
+
+29
+00:02:35,700 --> 00:02:39,747
+Segundo, Decode: la unidad de control
+interpreta el IR.
+
+30
+00:02:39,797 --> 00:02:43,600
+Aquí no se mueve ningún registro. Tercero,
+Execute:
+
+31
+00:02:43,650 --> 00:02:47,636
+la ALU o la memoria hacen el trabajo. Y
+cuarto, Store:
+
+32
+00:02:47,686 --> 00:02:51,672
+el resultado se guarda en un registro o en
+la memoria.
+
+33
+00:02:51,722 --> 00:02:57,420
+En el simulador, Execute y Store son los
+micro-pasos que el panel muestra como EX;
+
+34
+00:02:57,470 --> 00:03:00,050
+el Store es el último de ellos.
+
+35
+00:03:05,750 --> 00:03:12,220
+Veamos ADD AX, DX, con AX en 00 y DX en
+04. Su código de máquina es 38 03.
+
+36
+00:03:12,270 --> 00:03:18,437
+Tras el fetch, el IR vale 3803
+hexadecimal, y el PC pasó de 008 a 00A,
+
+37
+00:03:18,487 --> 00:03:25,185
+porque se leyeron dos bytes. En Decode, el
+opcode es 7, suma entre registros;
+
+38
+00:03:25,235 --> 00:03:28,748
+el destino es AX y la fuente es DX.
+
+39
+00:03:28,798 --> 00:03:33,752
+En Execute, DX pasa por el bus de datos y
+la ALU suma.
+
+40
+00:03:33,802 --> 00:03:40,500
+En Store, el resultado, 04, pasa de la ALU
+a AX. Las banderas quedan en cero.
+
+41
+00:04:00,150 --> 00:04:01,401
+En resumen:
+
+42
+00:04:01,451 --> 00:04:06,550
+una sola memoria para instrucciones y
+datos, registros que guardan el estado de
+
+43
+00:04:06,600 --> 00:04:11,359
+la CPU, y un ciclo que se repite: traer,
+decodificar, ejecutar y guardar.
+
+44
+00:04:11,409 --> 00:04:16,338
+En el video 2, ChryzzMT ejecuta una
+instrucción aritmética paso a paso en la
+
+45
+00:04:16,388 --> 00:04:17,300
+hoja.

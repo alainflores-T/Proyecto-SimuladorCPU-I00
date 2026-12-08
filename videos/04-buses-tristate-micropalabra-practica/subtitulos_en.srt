@@ -1,0 +1,168 @@
+1
+00:00:01,500 --> 00:00:05,993
+In this video we use the simulator sheet
+to watch the buses,
+
+2
+00:00:06,043 --> 00:00:11,229
+the tri-state buffers and the micro-word
+in action. We load program P1.
+
+3
+00:00:11,279 --> 00:00:14,258
+Now the CPU is in its initial state:
+
+4
+00:00:14,308 --> 00:00:19,242
+the word is all zeros and the four buses
+are in High-Z, the grey Z.
+
+5
+00:00:19,292 --> 00:00:21,450
+Nobody is driving them.
+
+6
+00:00:30,607 --> 00:00:34,465
+We press the first STEP. The word is
+C000000H:
+
+7
+00:00:34,515 --> 00:00:40,597
+the PC puts 000 on the internal address
+bus and the other buses stay in High-Z.
+
+8
+00:00:40,647 --> 00:00:45,718
+The next three steps are a page fault:
+page 0 is not in RAM yet.
+
+9
+00:00:45,768 --> 00:00:51,580
+It turns on no signal, the word is zero
+and everything goes back to High-Z.
+
+10
+00:00:51,630 --> 00:00:55,757
+We move on to the second instruction: MOV
+BX, 04H.
+
+11
+00:01:13,022 --> 00:01:16,916
+STEP 13, F1: word C000000H, En_PC and
+Ld_MAR.
+
+12
+00:01:16,966 --> 00:01:23,213
+PC 002H appears on the internal address
+bus, and the MAR loads it. STEP 14, F2:
+
+13
+00:01:23,263 --> 00:01:27,711
+word 28000C0H, with Mem_R, Ld_MDR, En_MAR
+and INC_PC.
+
+14
+00:01:27,761 --> 00:01:33,593
+Now the system address bus carries MAR
+02H, the data bus carries RAM 12H,
+
+15
+00:01:33,643 --> 00:01:39,890
+the READ line turns on and the PC advances
+to 003H. STEP 15, F3: word 0600000H.
+
+16
+00:01:39,940 --> 00:01:45,772
+The MDR puts 12H on the internal data bus
+and the IR loads its high byte.
+
+17
+00:01:58,983 --> 00:02:06,309
+Steps 16, 17 and 18 repeat the same for
+the low byte. F4 puts PC 003H on the bus.
+
+18
+00:02:06,359 --> 00:02:13,209
+F5 reads 04H from RAM and the PC goes to
+004H. In F6, the word is 0500000H:
+
+19
+00:02:13,259 --> 00:02:17,333
+En_MDR and Ld_IRL. The IR ends at 1204H.
+
+20
+00:02:26,490 --> 00:02:28,307
+STEP 19, Decode.
+
+21
+00:02:28,357 --> 00:02:34,507
+The word is zero and the four buses go
+back to High-Z, because no register moves.
+
+22
+00:02:34,557 --> 00:02:38,440
+Only the instruction text changes: MOV BX,
+04H.
+
+23
+00:02:45,571 --> 00:02:49,564
+STEP 20, EX 1: word 0040100H, Ld_ALU and
+En_IR.
+
+24
+00:02:49,614 --> 00:02:55,868
+The immediate value 04H travels on the
+internal data bus, with IR as the driver.
+
+25
+00:02:55,918 --> 00:02:57,033
+Note:
+
+26
+00:02:57,083 --> 00:03:03,611
+no cell is lit in the band, because Ld_ALU
+and En_IR are not among the 19 signals of
+
+27
+00:03:03,661 --> 00:03:09,092
+that view. They do appear in the
+active-signals line. STEP 21, EX 2:
+
+28
+00:03:09,142 --> 00:03:15,534
+word 0088000H, En_ALU and Ld_BX. The ALU
+puts 04H on the data bus and BX loads it.
+
+29
+00:03:15,584 --> 00:03:17,521
+BX now holds 04H.
+
+30
+00:03:30,732 --> 00:03:35,004
+Let's read the word 0088000H. It is seven
+hexadecimal digits.
+
+31
+00:03:35,054 --> 00:03:39,386
+The third is 8, or 1000 in binary: it
+turns on bit 19, En_ALU.
+
+32
+00:03:39,436 --> 00:03:44,596
+The fourth is also 8: it turns on bit 15,
+Ld_BX. The other 26 bits are zero.
+
+33
+00:03:44,646 --> 00:03:48,682
+Adding the masks, 0080000H plus 0008000H,
+gives 0088000H.
+
+34
+00:04:03,920 --> 00:04:09,835
+This is what we saw: at each micro-step
+only one component drives each bus,
+
+35
+00:04:09,885 --> 00:04:15,870
+the others stay in High-Z, and the 28-bit
+word sums up which signals are on.

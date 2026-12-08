@@ -1,0 +1,178 @@
+1
+00:00:01,500 --> 00:00:05,990
+En este video usamos la hoja del simulador
+para ver los buses,
+
+2
+00:00:06,040 --> 00:00:11,450
+los buffers tri-estado y la micro-palabra
+en acción. Cargamos el programa P1.
+
+3
+00:00:11,500 --> 00:00:14,579
+Ahora la CPU está en su estado inicial:
+
+4
+00:00:14,629 --> 00:00:19,671
+la palabra es todo ceros y los cuatro
+buses están en High-Z, la Z gris.
+
+5
+00:00:19,721 --> 00:00:21,450
+Nadie los maneja.
+
+6
+00:00:30,607 --> 00:00:34,139
+Damos el primer STEP. La palabra es
+C000000H:
+
+7
+00:00:34,189 --> 00:00:39,607
+el PC pone 000 en el bus interno de
+direcciones y los otros buses siguen en
+
+8
+00:00:39,657 --> 00:00:43,943
+High-Z. Los tres pasos siguientes son un
+fallo de página:
+
+9
+00:00:43,993 --> 00:00:46,645
+la página 0 aún no está en RAM.
+
+10
+00:00:46,695 --> 00:00:51,735
+No enciende ninguna señal, la palabra es
+cero y todo vuelve a High-Z.
+
+11
+00:00:51,785 --> 00:00:55,757
+Avanzamos hasta la segunda instrucción:
+MOV BX, 04H.
+
+12
+00:01:13,022 --> 00:01:16,831
+STEP 13, F1: palabra C000000H, En_PC y
+Ld_MAR.
+
+13
+00:01:16,881 --> 00:01:23,018
+En el bus interno de direcciones aparece
+PC 002H, y el MAR lo carga. STEP 14, F2:
+
+14
+00:01:23,068 --> 00:01:27,343
+palabra 28000C0H, con Mem_R, Ld_MDR,
+En_MAR e INC_PC.
+
+15
+00:01:27,393 --> 00:01:31,734
+Ahora el bus de direcciones del sistema
+lleva MAR 02H,
+
+16
+00:01:31,784 --> 00:01:37,522
+el de datos lleva RAM 12H, la línea READ
+se enciende y el PC avanza a 003H.
+
+17
+00:01:37,572 --> 00:01:40,316
+STEP 15, F3: palabra 0600000H.
+
+18
+00:01:40,366 --> 00:01:45,772
+El MDR pone 12H en el bus interno de datos
+y el IR carga su byte alto.
+
+19
+00:01:58,983 --> 00:02:04,453
+Los pasos 16, 17 y 18 repiten lo mismo
+para el byte bajo.
+
+20
+00:02:04,503 --> 00:02:10,853
+F4 pone PC 003H en el bus. F5 lee 04H de
+la RAM y el PC pasa a 004H.
+
+21
+00:02:10,903 --> 00:02:17,333
+En F6, la palabra es 0500000H: En_MDR y
+Ld_IRL. El IR queda en 1204H.
+
+22
+00:02:26,490 --> 00:02:31,609
+STEP 19, Decode. La palabra es cero y los
+cuatro buses vuelven a High-Z,
+
+23
+00:02:31,659 --> 00:02:36,963
+porque no se mueve ningún registro. Solo
+cambia el texto de la instrucción:
+
+24
+00:02:37,013 --> 00:02:38,440
+MOV BX, 04H.
+
+25
+00:02:45,571 --> 00:02:49,641
+STEP 20, EX 1: palabra 0040100H, Ld_ALU y
+En_IR.
+
+26
+00:02:49,691 --> 00:02:55,752
+El valor inmediato 04H viaja por el bus
+interno de datos, con emisor IR. Ojo:
+
+27
+00:02:55,802 --> 00:03:01,795
+en la banda no se ve ninguna celda
+encendida, porque Ld_ALU y En_IR no están
+
+28
+00:03:01,845 --> 00:03:07,907
+entre las 19 señales de esa vista. Sí
+aparecen en la fila de señales activas.
+
+29
+00:03:07,957 --> 00:03:12,027
+STEP 21, EX 2: palabra 0088000H, En_ALU y
+Ld_BX.
+
+30
+00:03:12,077 --> 00:03:17,521
+La ALU pone 04H en el bus de datos y BX lo
+carga. Ahora BX vale 04H.
+
+31
+00:03:30,732 --> 00:03:34,889
+Leamos la palabra 0088000H. Son siete
+dígitos hexadecimales.
+
+32
+00:03:34,939 --> 00:03:39,273
+El tercero es 8, o 1000 en binario:
+enciende el bit 19, En_ALU.
+
+33
+00:03:39,323 --> 00:03:44,649
+El cuarto también es 8: enciende el bit
+15, Ld_BX. Los otros 26 bits valen cero.
+
+34
+00:03:44,699 --> 00:03:48,682
+Sumando las máscaras, 0080000H más
+0008000H, da 0088000H.
+
+35
+00:04:03,920 --> 00:04:09,176
+Esto es lo que vimos: en cada micro-paso
+solo un componente maneja cada bus,
+
+36
+00:04:09,226 --> 00:04:14,483
+los demás quedan en High-Z, y la palabra
+de 28 bits resume qué señales están
+
+37
+00:04:14,533 --> 00:04:15,870
+encendidas.
