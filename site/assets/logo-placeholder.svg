@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Logo placeholder">
-  <title>PLACEHOLDER: team logo / logo del equipo</title>
-  <rect x="4" y="4" width="112" height="112" rx="22" fill="#0b2a4a" stroke="#c9a227" stroke-width="4" stroke-dasharray="8 6"/>
-  <rect x="34" y="34" width="52" height="52" rx="6" fill="none" stroke="#c9a227" stroke-width="4"/>
-  <g stroke="#c9a227" stroke-width="4" stroke-linecap="round">
-    <path d="M46 34V22M60 34V22M74 34V22M46 98V86M60 98V86M74 98V86M34 46H22M34 60H22M34 74H22M98 46H86M98 60H86M98 74H86"/>
-  </g>
-  <text x="60" y="66" text-anchor="middle" font-family="monospace" font-size="16" font-weight="700" fill="#fff">LOGO</text>
-</svg>

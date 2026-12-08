@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Simulador de CPU · SIS-131 · UCB San Pablo Santa Cruz</title>
 <meta name="description" content="Portal abierto del Simulador avanzado de arquitectura de computadoras (SIS-131), UCB San Pablo, Santa Cruz. / Open portal of the advanced computer-architecture simulator.">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -27,7 +27,7 @@
 
 <nav class="nav" aria-label="Principal">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="assets/logo-placeholder.svg" alt="" width="34" height="34"><span data-i18n="brand">Simulador CPU</span></a>
+    <a class="brand" href="#top"><img src="assets/logo-team.png" alt="" width="34" height="34"><span data-i18n="brand">Project Hail Mary</span></a>
     <ul class="menu">
       <li><a href="#proyecto" data-i18n="nav.project">Proyecto</a></li>
       <li><a href="#equipo" data-i18n="nav.team">Equipo</a></li>
@@ -47,6 +47,7 @@
 <div class="hero">
   <div class="wrap">
     <div>
+      <p class="teamname" data-i18n="hero.team">Equipo Project Hail Mary</p>
       <span class="tag" data-i18n="hero.tag">Regalo a la comunidad académica</span>
       <h1 data-i18n="hero.title">Simulador avanzado de arquitectura de computadoras</h1>
       <p data-i18n="hero.text">Una CPU completa de 8 bits dentro de una hoja de Google Sheets: ciclo de instrucción, buses tri-estado, caché multinivel, memoria virtual con paginación, E/S mapeada, editor de programas y un módulo de computación cuántica. Abierto para cualquier estudiante o docente.</p>
@@ -56,7 +57,7 @@
         <a class="btn" href="#videos" data-i18n="hero.videos">Ver las cápsulas</a>
       </div>
     </div>
-    <img class="logo" src="assets/logo-placeholder.svg" alt="Logo (placeholder)" width="160" height="160">
+    <img class="logo" src="assets/logo-team.png" alt="Logotipo del equipo Project Hail Mary / Project Hail Mary team logo" width="200" height="200">
   </div>
 </div>
 
@@ -64,7 +65,7 @@
   <div class="wrap">
     <h2 data-i18n="proj.h">El proyecto</h2>
     <p class="lead" data-i18n="proj.lead">Proyecto final de SIS-131. El simulador muestra paso a paso, con micro-instrucciones, cómo una CPU ejecuta un programa y cómo interactúa con caché, memoria y periféricos.</p>
-    <div class="ph" data-i18n="ph.teamname">PENDIENTE: nombre oficial del equipo (se toma de la hoja del simulador, issue #12).</div>
+    <div class="teamid"><img src="assets/logo-team.png" alt="" width="72" height="72" loading="lazy"><div><span class="lbl" data-i18n="team.id.lbl">Nombre del equipo</span><strong>Project Hail Mary</strong></div></div>
     <div class="grid g4">
       <div class="card"><h3 data-i18n="f1.h">CPU y ciclo de instrucción</h3><p data-i18n="f1.p">Registros PC, MAR, MDR, IR, AX–DX, banderas ZF/CF/SF y ciclo Fetch-Decode-Execute-Store.</p></div>
       <div class="card"><h3 data-i18n="f2.h">Buses y micro-palabra</h3><p data-i18n="f2.p">Un emisor por bus, buffers tri-estado (High-Z) y palabra de control visible en cada micro-paso.</p></div>
@@ -82,7 +83,6 @@
   <div class="wrap">
     <h2 data-i18n="team.h">Equipo</h2>
     <p class="lead" data-i18n="team.lead">Tres integrantes, un solo simulador. Cada perfil enlaza con su cuenta de GitHub.</p>
-    <div class="note" data-i18n="team.note">Las fotos, nombres completos, bios y roles marcados como PENDIENTE los completa cada integrante en <code>site/js/team.js</code>.</div>
     <div class="grid g3" id="team-grid"></div>
   </div>
 </section>
@@ -90,7 +90,7 @@
 <section id="videos">
   <div class="wrap">
     <h2 data-i18n="vid.h">Biblioteca de 16 cápsulas</h2>
-    <p class="lead" data-i18n="vid.lead">8 pares de teoría y práctica, de máximo 5 minutos cada uno, con subtítulos CC en español e inglés. Los videos se agregan en <code>site/js/videos.js</code>; mientras no existan, cada espacio muestra un marcador.</p>
+    <p class="lead" data-i18n="vid.lead">8 pares de teoría y práctica, de máximo 5 minutos cada uno, con subtítulos CC en español e inglés. Cada tarjeta ofrece los subtítulos CC en español e inglés (<code>.srt</code>). Los videos se publicarán en YouTube; mientras no estén enlazados, cada espacio muestra «Próximamente».</p>
     <div class="vtabs" id="vtabs" role="group" aria-label="Filtro / Filter"></div>
     <div class="grid g4" id="video-grid"></div>
   </div>
@@ -107,9 +107,9 @@
       <div class="card"><span class="ico" aria-hidden="true">🏗️</span><h3 data-i18n="d.arq.h">Arquitectura</h3><p data-i18n="d.arq">Diagramas y descripción de CPU, memoria, caché y E/S.</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/arquitectura.md">ES</a> <a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/arquitectura_EN.md">EN</a></p></div>
       <div class="card"><span class="ico" aria-hidden="true">🎛️</span><h3 data-i18n="d.cw.h">Palabra de control</h3><p data-i18n="d.cw">Desglose de la micro-palabra.</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/control-word.md">ES</a> <a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/control-word_EN.md">EN</a></p></div>
       <div class="card"><span class="ico" aria-hidden="true">🎤</span><h3 data-i18n="d.def.h">Guía de defensa</h3><p data-i18n="d.def">Preparación para la defensa de 45 minutos.</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/GUIA_DEFENSA.md">ES</a> <a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/blob/main/docs/GUIA_DEFENSA_EN.md">EN</a></p></div>
-      <div class="card"><span class="ico" aria-hidden="true">⚛️</span><h3 data-i18n="d.q.h">Módulo cuántico</h3><p data-i18n="d.q">Teoría y script de Qiskit. Ruta prevista: <code>docs/cuantica/</code>; el enlace funcionará cuando se publique (issues #109 y #112).</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/tree/main/docs/cuantica" data-i18n="open">Abrir</a></p></div>
+      <div class="card"><span class="ico" aria-hidden="true">⚛️</span><h3 data-i18n="d.q.h">Módulo cuántico</h3><p data-i18n="d.q">Teoría de computación cuántica y script de Qiskit del estado de Bell.</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/tree/main/docs/cuantica" data-i18n="open">Abrir</a></p></div>
       <div class="card"><span class="ico" aria-hidden="true">🗺️</span><h3 data-i18n="d.diag.h">Diagramas</h3><p data-i18n="d.diag">Fuentes Mermaid de la arquitectura, el ciclo, la paginación y la E/S.</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/tree/main/docs/diagramas" data-i18n="open">Abrir</a></p></div>
-      <div class="card"><span class="ico" aria-hidden="true">🖼️</span><h3 data-i18n="d.slides.h">Diapositivas</h3><p data-i18n="d.slides">PENDIENTE: el enlace definitivo se pone al completar el issue #111; mientras tanto apunta al issue.</p><p class="links"><a class="chip" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/issues/111" data-i18n="open">Abrir</a></p></div>
+      <div class="card"><span class="ico" aria-hidden="true">🖼️</span><h3 data-i18n="d.slides.h">Diapositivas</h3><p data-i18n="d.slides">Diapositivas de los 8 videos teóricos (Google Slides). Las diapositivas de la presentación final (issue #111) se agregarán cuando estén listas.</p><p class="links"><a class="chip" href="https://drive.google.com/drive/folders/1EBAc6VaDKgTYhB79NErEPs8e14UFtkgT" data-i18n="d.slides.theory">Videos teóricos</a> <span class="chip soonchip" data-i18n="d.slides.final">Presentación final: próximamente</span></p></div>
     </div>
   </div>
 </section>
@@ -121,7 +121,7 @@
       <a class="card linkcard" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00"><span class="ico" aria-hidden="true">💻</span><h3 data-i18n="l.repo">Repositorio</h3><span class="url">github.com/alainflores-T/Proyecto-SimuladorCPU-I00</span></a>
       <a class="card linkcard" href="https://github.com/users/alainflores-T/projects/5"><span class="ico" aria-hidden="true">📋</span><h3 data-i18n="l.board">Tablero Cuántico (Kanban)</h3><span class="url">github.com/users/alainflores-T/projects/5</span></a>
       <a class="card linkcard" href="https://docs.google.com/spreadsheets/d/1hcIen_DaTyHuWLIbG5eAKx3w5kMJ9r7pNyfO6Q0wYNo/edit"><span class="ico" aria-hidden="true">📊</span><h3 data-i18n="l.sheet">Simulador (Google Sheets)</h3><span class="url">docs.google.com/spreadsheets/d/1hcIen_…</span></a>
-      <a class="card linkcard" href="https://github.com/alainflores-T/Proyecto-SimuladorCPU-I00/issues/111"><span class="ico" aria-hidden="true">🖼️</span><h3 data-i18n="l.slides">Diapositivas</h3><span class="url" data-i18n="l.slides.u">Pendiente (issue #111)</span></a>
+      <a class="card linkcard" href="https://drive.google.com/drive/folders/1EBAc6VaDKgTYhB79NErEPs8e14UFtkgT"><span class="ico" aria-hidden="true">🖼️</span><h3 data-i18n="l.slides">Diapositivas de los videos teóricos</h3><span class="url">drive.google.com · Google Slides</span></a>
     </div>
   </div>
 </section>
@@ -129,7 +129,7 @@
 
 <footer>
   <div class="wrap">
-    <p><strong data-i18n="uni.name2">Universidad Católica Boliviana "San Pablo"</strong> · <span data-i18n="uni.unit2">Unidad Académica Regional Santa Cruz</span> · SIS-131 · <span data-i18n="course.term2">Semestre 2/2026</span></p>
+    <p><strong>Project Hail Mary</strong> · <strong data-i18n="uni.name2">Universidad Católica Boliviana "San Pablo"</strong> · <span data-i18n="uni.unit2">Unidad Académica Regional Santa Cruz</span> · SIS-131 · <span data-i18n="course.term2">Semestre 2/2026</span></p>
     <p data-i18n="foot.text">Sitio estático de código abierto. El código del portal está en la carpeta <code>site/</code> del repositorio.</p>
   </div>
 </footer>
