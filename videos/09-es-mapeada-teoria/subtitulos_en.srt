@@ -1,0 +1,216 @@
+1
+00:00:00.500 --> 00:00:01.700
+Hi, I'm Christian.
+
+2
+00:00:01.700 --> 00:00:08.100
+In this capsule we see how the simulator
+connects the CPU to a keyboard and an
+
+3
+00:00:08.100 --> 00:00:09.100
+eight-character LCD.
+
+4
+00:00:09.100 --> 00:00:10.700
+This is memory-mapped I/O:
+
+5
+00:00:10.700 --> 00:00:14.700
+the devices have addresses of their own,
+just like memory.
+
+6
+00:00:25.500 --> 00:00:31.900
+The virtual address space has 512 bytes,
+from 000H to 1FFH, split into 16 pages of
+
+7
+00:00:31.900 --> 00:00:32.900
+32 bytes.
+
+8
+00:00:32.900 --> 00:00:38.900
+The last one, page 15, from 1E0H to 1FFH,
+is reserved for input and output.
+
+9
+00:00:38.900 --> 00:00:40.900
+It takes no RAM frame:
+
+10
+00:00:40.900 --> 00:00:48.500
+in the page table it shows up as I/O, no
+frame, so the keyboard and the LCD take no
+
+11
+00:00:48.500 --> 00:00:50.500
+memory away from the programs.
+
+12
+00:00:50.500 --> 00:00:53.300
+The devices have their own 16 bytes.
+
+13
+00:00:53.300 --> 00:00:59.300
+The keyboard uses ports F0 to F7, at
+virtual addresses 1F0H to 1F7H, and the
+
+14
+00:00:59.300 --> 00:01:02.900
+LCD uses F8 to FF, at 1F8H to 1FFH.
+
+15
+00:01:20.500 --> 00:01:25.300
+The keyboard is a circular queue of eight
+entries, with three values:
+
+16
+00:01:25.300 --> 00:01:26.900
+head, tail and count.
+
+17
+00:01:26.900 --> 00:01:30.900
+Every key on the PERIFERICOS tab goes into
+the queue.
+
+18
+00:01:30.900 --> 00:01:33.300
+The ninth one does not fit:
+
+19
+00:01:33.300 --> 00:01:36.100
+the simulator answers Cola llena, queue
+full.
+
+20
+00:01:36.100 --> 00:01:40.500
+Borrar removes the last key that has not
+been read yet.
+
+21
+00:01:40.500 --> 00:01:47.300
+When the CPU executes IN, it reads the key
+at the head, the head moves forward and
+
+22
+00:01:47.300 --> 00:01:49.700
+the count goes down by one.
+
+23
+00:01:49.700 --> 00:01:57.300
+For example, if you type H, O, L and A,
+the queue holds 48, 4F, 4C and 41, with
+
+24
+00:01:57.300 --> 00:02:02.500
+the head at 0, the tail at 4 and the count
+at 4.
+
+25
+00:02:02.500 --> 00:02:07.700
+After reading the H, the head is 1 and the
+count is 3.
+
+26
+00:02:20.500 --> 00:02:24.100
+The LCD is a single line of eight
+characters.
+
+27
+00:02:24.100 --> 00:02:29.700
+Each OUT writes one character in the next
+position and a cursor moves forward.
+
+28
+00:02:29.700 --> 00:02:35.700
+If there are already eight, the simulator
+shows LCD llena, LCD full, and does not
+
+29
+00:02:35.700 --> 00:02:36.900
+write the ninth.
+
+30
+00:02:36.900 --> 00:02:39.700
+What is stored is the ASCII code:
+
+31
+00:02:39.700 --> 00:02:42.500
+the letter H is 48 in hexadecimal.
+
+32
+00:02:42.500 --> 00:02:47.700
+The cursor starts at 0, and after writing
+HOLA it is at 4;
+
+33
+00:02:47.700 --> 00:02:50.900
+when it reaches 8 the screen is full.
+
+34
+00:03:10.500 --> 00:03:16.500
+The instructions are IN AX, [KBD], with
+opcode 16 hexadecimal and bytes B0 00, and
+
+35
+00:03:16.500 --> 00:03:20.500
+OUT [LCD], AX, with opcode 17 and bytes B8
+00.
+
+36
+00:03:20.500 --> 00:03:27.300
+Each one has two EX micro-steps and turns
+on the IO line, which says the access is
+
+37
+00:03:27.300 --> 00:03:30.100
+to a port and not to RAM;
+
+38
+00:03:30.100 --> 00:03:34.900
+on the PANEL it shows as EN I/O in the
+control bus.
+
+39
+00:03:34.900 --> 00:03:38.900
+That is why they do not go through the
+cache.
+
+40
+00:03:38.900 --> 00:03:44.100
+The control words are 4000020H and
+28200B0H for IN, and 0810000H and 54000A8H
+
+41
+00:03:44.100 --> 00:03:45.100
+for OUT.
+
+42
+00:04:00.500 --> 00:04:01.700
+Two more rules.
+
+43
+00:04:01.700 --> 00:04:08.500
+If IN finds the queue empty, the CPU waits
+in EX, without changing the PC or the
+
+44
+00:04:08.500 --> 00:04:12.500
+register, and the banner says ESPERANDO
+TECLA until someone types.
+
+45
+00:04:12.500 --> 00:04:17.300
+And LD, ST and the jumps cannot point into
+the 1E0H–1FFH window:
+
+46
+00:04:17.300 --> 00:04:22.900
+the assembler rejects it, and an access
+through [BX] leaves the CPU in ERROR.
+
+47
+00:04:22.900 --> 00:04:26.900
+We see this in the sheet in the next
+video.

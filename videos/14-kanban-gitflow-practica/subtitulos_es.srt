@@ -1,0 +1,192 @@
+1
+00:00:01,500 --> 00:00:05,438
+En el video anterior vimos la teoría de
+Kanban y Gitflow.
+
+2
+00:00:05,488 --> 00:00:09,368
+Ahora la aplicamos con el trabajo real de
+este proyecto:
+
+3
+00:00:09,418 --> 00:00:14,165
+primero el tablero en GitHub Projects, y
+después la terminal con ramas,
+
+4
+00:00:14,215 --> 00:00:16,650
+commits, Pull Requests y merge.
+
+5
+00:00:21,355 --> 00:00:24,727
+Este es el Tablero Cuántico. Tiene varias
+vistas:
+
+6
+00:00:24,777 --> 00:00:28,710
+unas son tableros, otras son tablas y una
+es un cronograma.
+
+7
+00:00:28,760 --> 00:00:32,918
+Las columnas son Backlog, Ready, In
+progress, In review y Done.
+
+8
+00:00:32,968 --> 00:00:36,844
+Cada tarjeta es un issue del repositorio,
+con responsable,
+
+9
+00:00:36,894 --> 00:00:39,705
+etiquetas y los campos Priority y Size.
+
+10
+00:00:48,066 --> 00:00:53,334
+Abramos una tarjeta terminada: el issue
+113, de Gitflow y calidad del código.
+
+11
+00:00:53,384 --> 00:00:57,876
+Tiene responsable, etiquetas de la rúbrica
+y, lo más importante,
+
+12
+00:00:57,926 --> 00:01:02,776
+un comentario de evidencia que enlaza el
+Pull Request que lo resolvió.
+
+13
+00:01:02,826 --> 00:01:07,616
+Así la tarjeta no es solo una nota:
+demuestra que el trabajo se hizo.
+
+14
+00:01:17,804 --> 00:01:23,829
+Para ver el flujo creo una tarjeta de
+prueba, un borrador que no es un issue
+
+15
+00:01:23,879 --> 00:01:28,730
+real. La arrastro de columna en columna,
+de Backlog a Done,
+
+16
+00:01:28,780 --> 00:01:33,907
+y GitHub cambia su estado en cada paso. La
+elimino al terminar.
+
+17
+00:01:33,957 --> 00:01:38,463
+Y aquí está el límite de columna, el WIP
+de la teoría:
+
+18
+00:01:38,513 --> 00:01:44,538
+se fija desde el menú de la columna, avisa
+en rojo si te pasas y no bloquea.
+
+19
+00:01:44,588 --> 00:01:46,954
+Yo lo dejo sin guardar.
+
+20
+00:02:00,798 --> 00:02:04,719
+Ahora la terminal, con la historia real
+del repositorio.
+
+21
+00:02:04,769 --> 00:02:07,055
+Estas son mis ramas feature.
+
+22
+00:02:07,105 --> 00:02:12,311
+El grafo de develop muestra cada Pull
+Request como un merge commit que une una
+
+23
+00:02:12,361 --> 00:02:13,771
+rama feature.
+
+24
+00:02:13,821 --> 00:02:18,969
+Aquí están los siete commits del issue
+113, cada uno atómico y con un tipo de
+
+25
+00:02:19,019 --> 00:02:23,290
+Conventional Commits, como docs, y el
+ámbito entre paréntesis.
+
+26
+00:02:23,340 --> 00:02:27,028
+Y este commit del script de Qiskit muestra
+el autor,
+
+27
+00:02:27,078 --> 00:02:29,948
+mi cuenta, y el mensaje feat, quantum.
+
+28
+00:02:49,274 --> 00:02:54,680
+Ahora lo hago yo, en un clon de práctica
+donde el push está deshabilitado.
+
+29
+00:02:54,730 --> 00:03:00,580
+Creo la rama feature desde develop, agrego
+un archivo y hago un commit semántico.
+
+30
+00:03:00,630 --> 00:03:05,845
+Vuelvo a develop y fusiono con no
+fast-forward, para que quede un merge
+
+31
+00:03:05,895 --> 00:03:10,539
+commit. El grafo muestra el rombo: la rama
+feature y el merge.
+
+32
+00:03:10,589 --> 00:03:14,662
+En el repositorio real este paso no se
+hace en local:
+
+33
+00:03:14,712 --> 00:03:18,024
+se abre un Pull Request y GitHub fusiona.
+
+34
+00:03:37,351 --> 00:03:41,343
+Este es el Pull Request real de esa rama,
+el 121.
+
+35
+00:03:41,393 --> 00:03:47,638
+Va hacia develop, dice Closes número 113,
+tiene los siete commits y está fusionado.
+
+36
+00:03:47,688 --> 00:03:53,669
+El issue 113 se cierra cuando develop
+llega a main, y la tarjeta queda en Done.
+
+37
+00:03:53,719 --> 00:03:59,301
+Eso es Kanban y Gitflow juntos: del
+tablero al merge, con todo el rastro.
+
+38
+00:04:11,317 --> 00:04:14,443
+Borro el clon de práctica y listo.
+Recuerden:
+
+39
+00:04:14,493 --> 00:04:18,009
+una tarjeta por tarea, una rama feature
+por tarjeta,
+
+40
+00:04:18,059 --> 00:04:22,467
+commits semánticos, un Pull Request hacia
+develop y un merge commit.

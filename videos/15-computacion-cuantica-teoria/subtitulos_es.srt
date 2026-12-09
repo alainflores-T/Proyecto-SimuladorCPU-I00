@@ -1,0 +1,281 @@
+1
+00:00:00,000 --> 00:00:04,350
+Hola. En esta cápsula presentamos
+la teoría de la computación cuántica
+
+2
+00:00:04,400 --> 00:00:07,150
+y el hardware que la hace posible.
+
+3
+00:00:07,200 --> 00:00:09,950
+Hablaremos del qubit, la
+superposición, el entrelazamiento,
+
+4
+00:00:10,000 --> 00:00:14,350
+las compuertas H, CNOT y Pauli,
+la decoherencia y la criogenia.
+
+5
+00:00:16,400 --> 00:00:21,150
+Un bit clásico vale 0 o
+1, y leerlo no lo altera.
+
+6
+00:00:21,200 --> 00:00:24,350
+Todo nuestro simulador, con
+registros, RAM y banderas,
+
+7
+00:00:24,400 --> 00:00:26,750
+es una máquina de bits clásicos.
+
+8
+00:00:26,800 --> 00:00:29,950
+Un qubit es un sistema de dos niveles.
+
+9
+00:00:30,000 --> 00:00:33,950
+Su estado es alfa por
+cero más beta por uno,
+
+10
+00:00:34,000 --> 00:00:38,750
+con alfa y beta números complejos,
+y módulo al cuadrado sumando uno.
+
+11
+00:00:38,800 --> 00:00:45,550
+Se dibuja en la esfera de Bloch: el
+polo norte es cero, el polo sur es uno,
+
+12
+00:00:45,600 --> 00:00:48,350
+y cualquier otro punto
+es una superposición.
+
+13
+00:00:51,400 --> 00:00:52,550
+En una superposición,
+
+14
+00:00:52,600 --> 00:00:57,350
+el qubit tiene amplitudes para
+cero y para uno al mismo tiempo.
+
+15
+00:00:57,400 --> 00:01:02,950
+El módulo al cuadrado de cada amplitud
+es la probabilidad de medir ese valor.
+
+16
+00:01:03,000 --> 00:01:04,150
+Medir es destructivo:
+
+17
+00:01:04,200 --> 00:01:08,950
+el resultado es 0 o 1, y la
+superposición original se pierde.
+
+18
+00:01:09,000 --> 00:01:13,750
+Un bit de nuestra RAM se
+lee mil veces; un qubit, no.
+
+19
+00:01:16,800 --> 00:01:20,350
+Las compuertas cuánticas son operaciones
+unitarias: conservan las probabilidades
+
+20
+00:01:20,400 --> 00:01:21,550
+y son reversibles.
+
+21
+00:01:21,600 --> 00:01:24,350
+En la esfera de Bloch son rotaciones.
+
+22
+00:01:24,400 --> 00:01:29,550
+Las compuertas de Pauli X, Y y Z
+son rotaciones de media vuelta.
+
+23
+00:01:29,600 --> 00:01:33,150
+X es el NOT cuántico: cambia cero por uno.
+
+24
+00:01:33,200 --> 00:01:37,550
+Z no cambia las probabilidades,
+pero invierte la fase del uno.
+
+25
+00:01:37,600 --> 00:01:42,350
+La compuerta Hadamard, H, crea la
+superposición equitativa a partir de cero.
+
+26
+00:01:42,400 --> 00:01:44,350
+Y CNOT usa dos qubits:
+
+27
+00:01:44,400 --> 00:01:47,950
+si el de control vale
+uno, invierte el objetivo.
+
+28
+00:01:51,000 --> 00:01:56,150
+Con H en el primer qubit y un
+CNOT, partiendo de cero cero,
+
+29
+00:01:56,200 --> 00:02:01,750
+obtenemos el estado de Bell: cero
+cero más uno uno, sobre raíz de dos.
+
+30
+00:02:01,800 --> 00:02:06,950
+Ese estado está entrelazado: no se
+puede escribir como un qubit por otro.
+
+31
+00:02:07,000 --> 00:02:12,150
+Al medir, solo salen 00 o 11, con
+probabilidad un medio cada uno.
+
+32
+00:02:12,200 --> 00:02:15,750
+Nunca 01 ni 10: los dos
+bits siempre coinciden.
+
+33
+00:02:15,800 --> 00:02:19,350
+Con 1024 disparos esperamos
+unos 512 de cada uno,
+
+34
+00:02:19,400 --> 00:02:21,750
+con una desviación típica de 16.
+
+35
+00:02:21,800 --> 00:02:24,950
+Lo comprobamos con Qiskit
+en el siguiente video.
+
+36
+00:02:28,000 --> 00:02:31,950
+Un qubit real no está aislado:
+el entorno lo perturba,
+
+37
+00:02:32,000 --> 00:02:34,350
+y esa pérdida se llama decoherencia.
+
+38
+00:02:34,400 --> 00:02:38,750
+T1 es el tiempo en que
+el uno decae a cero.
+
+39
+00:02:38,800 --> 00:02:44,350
+T2 es el tiempo en que se
+pierde la fase entre cero y uno,
+
+40
+00:02:44,400 --> 00:02:48,750
+y siempre T2 es menor o
+igual que dos veces T1.
+
+41
+00:02:48,800 --> 00:02:52,350
+En qubits superconductores son
+decenas a cientos de microsegundos.
+
+42
+00:02:52,400 --> 00:02:54,750
+Las compuertas duran
+decenas de nanosegundos,
+
+43
+00:02:54,800 --> 00:02:59,550
+así que caben pocas operaciones
+antes de que el estado se degrade.
+
+44
+00:02:59,600 --> 00:03:04,750
+Por eso en hardware real aparecen
+01 y 10 con algo de ruido.
+
+45
+00:03:07,800 --> 00:03:11,350
+Los procesadores de IBM usan qubits
+superconductores, llamados transmones:
+
+46
+00:03:11,400 --> 00:03:14,150
+un circuito con una unión de Josephson.
+
+47
+00:03:14,200 --> 00:03:18,150
+Se controlan con pulsos de
+microondas de unos pocos gigahercios.
+
+48
+00:03:18,200 --> 00:03:22,150
+Un cuanto a 5 gigahercios
+equivale a unos 240 milikelvin.
+
+49
+00:03:22,200 --> 00:03:25,750
+Para que el qubit esté
+en su estado fundamental,
+
+50
+00:03:25,800 --> 00:03:28,150
+hay que enfriar muy por debajo:
+
+51
+00:03:28,200 --> 00:03:32,150
+de 10 a 15 milikelvin, en
+un refrigerador de dilución.
+
+52
+00:03:32,200 --> 00:03:35,350
+Una QPU no es una máquina Von Neumann.
+
+53
+00:03:35,400 --> 00:03:36,950
+La arquitectura es híbrida:
+
+54
+00:03:37,000 --> 00:03:39,350
+una CPU clásica compila el circuito,
+
+55
+00:03:39,400 --> 00:03:42,150
+manda los pulsos y recoge las mediciones.
+
+56
+00:03:42,200 --> 00:03:47,350
+La QPU no reemplaza a la
+CPU: la CPU dirige a la QPU.
+
+57
+00:03:50,400 --> 00:03:54,750
+En resumen: el qubit usa amplitudes,
+H y CNOT crean entrelazamiento,
+
+58
+00:03:54,800 --> 00:03:57,150
+la decoherencia limita el tiempo útil,
+
+59
+00:03:57,200 --> 00:04:01,150
+y la criogenia mantiene al
+chip cerca del cero absoluto.
+
+60
+00:04:01,200 --> 00:04:06,750
+En el siguiente video lo llevamos a
+un script de Qiskit. Gracias por ver.

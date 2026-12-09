@@ -1,0 +1,186 @@
+1
+00:00:00.500 --> 00:00:01.700
+Hi, I'm Christian.
+
+2
+00:00:01.700 --> 00:00:08.100
+In this practice we use program P2, which
+eight times reads a key from the keyboard
+
+3
+00:00:08.100 --> 00:00:10.500
+and writes it to the LCD.
+
+4
+00:00:10.500 --> 00:00:17.700
+We will type, watch the queue move, follow
+one IN and one OUT step by step, and see
+
+5
+00:00:17.700 --> 00:00:20.500
+what happens when the queue runs empty.
+
+6
+00:00:25.500 --> 00:00:26.700
+This is P2.
+
+7
+00:00:26.700 --> 00:00:28.300
+CX counts eight laps.
+
+8
+00:00:28.300 --> 00:00:35.500
+On each one, IN AX, [KBD] takes a key from
+the queue and leaves it in AX, OUT
+
+9
+00:00:35.500 --> 00:00:42.300
+[LCD], AX writes it to the LCD, DEC CX
+lowers the counter and JNZ goes back to
+
+10
+00:00:42.300 --> 00:00:44.700
+echo while CX is not zero.
+
+11
+00:00:55.500 --> 00:00:58.300
+First we type on the PERIFERICOS tab:
+
+12
+00:00:58.300 --> 00:01:01.500
+H, O, L and, by mistake, an X.
+
+13
+00:01:01.500 --> 00:01:07.900
+Borrar removes the last key that has not
+been read yet, so the X disappears, and
+
+14
+00:01:07.900 --> 00:01:09.900
+then we type the A.
+
+15
+00:01:09.900 --> 00:01:13.900
+On the PANEL the queue shows 48, 4F,
+4C, 41:
+
+16
+00:01:13.900 --> 00:01:19.500
+the letters H, O, L and A in ASCII, and
+the count is 4.
+
+17
+00:01:45.500 --> 00:01:47.500
+Now one IN in detail.
+
+18
+00:01:47.500 --> 00:01:51.100
+In the first EX micro-step the word is
+4000020H:
+
+19
+00:01:51.100 --> 00:01:52.300
+Ld_MAR and IO.
+
+20
+00:01:52.300 --> 00:01:55.900
+MAR points at 1F0H, the head of the queue.
+
+21
+00:01:55.900 --> 00:01:57.900
+In the second one, 28200B0H:
+
+22
+00:01:57.900 --> 00:02:01.100
+Mem_R, En_KBD, IO and Ld_AX are turned on.
+
+23
+00:02:01.100 --> 00:02:03.500
+AX receives 48, the letter H.
+
+24
+00:02:03.500 --> 00:02:10.300
+The head moves to 1, the count goes down
+to 3 and the first queue slot becomes
+
+25
+00:02:10.300 --> 00:02:11.300
+zero.
+
+26
+00:02:40.500 --> 00:02:42.500
+We advance to the OUT.
+
+27
+00:02:42.500 --> 00:02:46.100
+In its first micro-step, 0810000H, AX goes
+to MDR.
+
+28
+00:02:46.100 --> 00:02:52.100
+In the second, 54000A8H, MDR is written
+into the first LCD cell, with IO and
+
+29
+00:02:52.100 --> 00:02:54.900
+Ld_LCD on, and the cursor moves forward.
+
+30
+00:02:54.900 --> 00:02:57.300
+The screen already shows an H.
+
+31
+00:02:57.300 --> 00:03:00.500
+Neither IN nor OUT went through the cache.
+
+32
+00:03:20.500 --> 00:03:21.700
+Now continuous Run.
+
+33
+00:03:21.700 --> 00:03:26.500
+The CPU consumes the other three keys and
+the LCD completes HOLA.
+
+34
+00:03:26.500 --> 00:03:30.900
+But P2 asks for eight keys and there were
+only four.
+
+35
+00:03:30.900 --> 00:03:34.100
+On the fifth IN the queue is empty:
+
+36
+00:03:34.100 --> 00:03:40.900
+the CPU stays in EX, the PC and AX do not
+change, and the orange banner says
+
+37
+00:03:40.900 --> 00:03:41.900
+ESPERANDO TECLA.
+
+38
+00:04:00.500 --> 00:04:04.100
+We type 1, 2, 3 and 4 on PERIFERICOS.
+
+39
+00:04:04.100 --> 00:04:11.300
+As soon as the first key arrives, the CPU
+goes on by itself, and when the eight laps
+
+40
+00:04:11.300 --> 00:04:13.700
+are done the program reaches HLT.
+
+41
+00:04:13.700 --> 00:04:15.700
+The LCD ends at HOLA1234:
+
+42
+00:04:15.700 --> 00:04:17.700
+eight characters, a full screen.
+
+43
+00:04:17.700 --> 00:04:18.900
+Thanks for watching.

@@ -1,0 +1,224 @@
+1
+00:00:00,000 --> 00:00:04,750
+Hello. In this capsule we trigger
+a real Page Fault in the simulator.
+
+2
+00:00:04,800 --> 00:00:10,350
+We will see how a dirty page goes from
+RAM out to disk, and then comes back.
+
+3
+00:00:12,400 --> 00:00:14,750
+First we load a program of our own, PF1.
+
+4
+00:00:14,800 --> 00:00:19,950
+In the PROGRAMAS tab we tick NEW,
+clear the rows and paste the code.
+
+5
+00:00:20,000 --> 00:00:23,150
+PF1 writes 55 hex into page 1.
+
+6
+00:00:23,200 --> 00:00:27,150
+Then it reads six more pages
+until the eight frames are full.
+
+7
+00:00:27,200 --> 00:00:31,950
+After that it reads page
+8, and reads page 1 again.
+
+8
+00:00:32,000 --> 00:00:36,350
+The two IN instructions are
+pauses: the CPU waits for a key,
+
+9
+00:00:36,400 --> 00:00:39,550
+so we can stop the execution
+exactly where we want.
+
+10
+00:00:39,600 --> 00:00:44,750
+We tick ASSEMBLE AND LOAD. In the
+PANEL we choose LRU in cell J47
+
+11
+00:00:44,800 --> 00:00:47,150
+and leave the Delay at 50.
+
+12
+00:00:51,200 --> 00:00:54,750
+This is the page table: the 16 VPNs.
+
+13
+00:00:54,800 --> 00:00:56,350
+None is in RAM,
+
+14
+00:00:56,400 --> 00:01:01,950
+except VPN 15, the input/output
+window, which uses no frame.
+
+15
+00:01:02,000 --> 00:01:06,350
+On the right, the 512-byte
+virtual memory: the disk.
+
+16
+00:01:09,400 --> 00:01:15,750
+We press STEP. On micro-step 2, the
+MMU sees that VPN 0 is not present:
+
+17
+00:01:15,800 --> 00:01:18,950
+Page Fault. There is
+a free frame, frame 0.
+
+18
+00:01:22,000 --> 00:01:27,950
+In phase PF3, the 32-byte
+page moves from Swap to RAM.
+
+19
+00:01:28,000 --> 00:01:33,150
+In PF4 the table is updated:
+VPN 0, present, frame 0, in RAM.
+
+20
+00:01:33,200 --> 00:01:35,150
+Then the instruction is retried.
+
+21
+00:01:38,200 --> 00:01:40,550
+Now RUN, with the console open.
+
+22
+00:01:40,600 --> 00:01:45,750
+Each new page triggers another Page
+Fault, and all of them use a free frame.
+
+23
+00:01:53,800 --> 00:01:57,750
+On micro-step 112 the CPU
+stops: WAITING FOR KEY.
+
+24
+00:01:57,800 --> 00:02:02,950
+VPN 0 to 7 occupy the
+eight frames: RAM is full.
+
+25
+00:02:03,000 --> 00:02:07,350
+VPN 1 has Dirty at 1:
+it is the one we wrote.
+
+26
+00:02:07,400 --> 00:02:10,950
+RAM holds the 55 at address 20,
+
+27
+00:02:11,000 --> 00:02:15,350
+but Swap, at virtual
+address 020, still holds 00.
+
+28
+00:02:18,400 --> 00:02:23,150
+We type a letter and press
+STEP until Next phase says PF2.
+
+29
+00:02:23,200 --> 00:02:28,350
+The next instruction reads VPN 8,
+and there are no free frames left.
+
+30
+00:02:28,400 --> 00:02:33,550
+The LRU policy picks the least
+recently used page: VPN 1, frame 1.
+
+31
+00:02:33,600 --> 00:02:36,750
+The Event cell says it: victim VPN 1.
+
+32
+00:02:36,800 --> 00:02:40,750
+Since it is dirty, it must
+go to disk before leaving.
+
+33
+00:02:43,800 --> 00:02:48,550
+STEP: phase PF2, write-back.
+32 bytes go from RAM to Swap.
+
+34
+00:02:48,600 --> 00:02:53,350
+In virtual memory, row 020,
+column plus 00, 55 now appears.
+
+35
+00:02:56,400 --> 00:03:00,350
+STEP: PF3 loads VPN 8 into frame 1.
+
+36
+00:03:00,400 --> 00:03:02,350
+STEP: PF4 updates the table.
+
+37
+00:03:02,400 --> 00:03:09,950
+VPN 1 moves to swap, and VPN 8
+sits in frame 1, with Dirty at 0.
+
+38
+00:03:13,000 --> 00:03:17,750
+We continue: RUN up to the second pause,
+another key, and execution goes on.
+
+39
+00:03:17,800 --> 00:03:24,550
+The last instruction reads VPN 1, which
+is no longer in RAM: another Page Fault.
+
+40
+00:03:32,600 --> 00:03:38,150
+Now LRU evicts VPN 2, which is
+clean, so there is no write-back.
+
+41
+00:03:38,200 --> 00:03:42,550
+VPN 1 is loaded from Swap into frame 2.
+
+42
+00:03:42,600 --> 00:03:47,350
+The data came back: DX is 55,
+and the program ends at HLT.
+
+43
+00:03:50,400 --> 00:03:53,950
+In total there were 10 Page
+Faults and one write-back.
+
+44
+00:03:54,000 --> 00:03:58,350
+The 55 traveled from RAM to
+disk and came back intact.
+
+45
+00:03:58,400 --> 00:04:00,350
+Try changing J47 to FIFO:
+
+46
+00:04:00,400 --> 00:04:04,750
+with FIFO the first
+victim is no longer VPN 1,
+
+47
+00:04:04,800 --> 00:04:07,150
+it is the code, VPN 0.
+
+48
+00:04:07,200 --> 00:04:08,350
+Thanks for watching.

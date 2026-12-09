@@ -9,12 +9,12 @@ Se eligió `site/` y no `docs/` porque `docs/` ya contiene la documentación en 
 | --- | --- |
 | `index.html` | Texto en español (idioma base) / Spanish base text |
 | `js/i18n.js` | Traducciones al inglés / English translations (`data-i18n` keys) |
-| `js/team.js` | Foto, nombre, rol y bio de cada integrante (`null` = PENDIENTE) / member photo, name, role and bio |
-| `js/videos.js` | `url` y `vtt` de cada una de las 16 cápsulas / `url` and `vtt` for each of the 16 capsules |
-| `assets/logo-placeholder.svg` | Reemplazar por el logo oficial / replace with the official logo |
-| `assets/team/` | Fotos formales / formal photos |
+| `js/team.js` | Foto, nombre, rol y bio (ES/EN) de cada integrante. La foto se asigna en `PHOTO_BY_MEMBER` / member photo, name, role and bio (ES/EN); photos are assigned in `PHOTO_BY_MEMBER` |
+| `js/videos.js` | `url` de YouTube (enlace o ID) de cada una de las 16 cápsulas; enlaces a los subtítulos `.srt` ES/EN / YouTube `url` (link or ID) for each of the 16 capsules; links to the ES/EN `.srt` subtitles |
+| `assets/logo-team.png` | Logotipo oficial del equipo Project Hail Mary / official Project Hail Mary team logo |
+| `img/team/` | Fotos formales (`foto-a.jpg`, `foto-b.jpg`, `foto-c.jpg`) / formal photos |
 
-Para publicar un video de YouTube: `url: "https://www.youtube-nocookie.com/embed/ID"` (se pide CC en el idioma activo). Para un `.mp4` del repositorio, añade `vtt: { es: "...", en: "..." }`.
+Para publicar un video de YouTube: pegar el enlace o el ID en `url`, por ejemplo `url: "https://youtu.be/ID"` (se embebe con youtube-nocookie y se piden los CC en el idioma activo). Mientras `url` esté vacío, la tarjeta dice «Próximamente». / To publish a YouTube video, paste the link or ID into `url`; while empty, the card says “Coming soon”. Para un `.mp4` del repositorio, añade `vtt: { es: "...", en: "..." }`.
 
 Vista local / local preview: `cd site && python3 -m http.server 8000`.
 

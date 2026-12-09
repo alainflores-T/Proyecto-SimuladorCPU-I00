@@ -1,0 +1,220 @@
+1
+00:00:00.500 --> 00:00:01.700
+Hola, soy Christian.
+
+2
+00:00:01.700 --> 00:00:08.100
+En esta cápsula vemos qué es un programa
+en el simulador, cómo se traduce a código
+
+3
+00:00:08.100 --> 00:00:13.300
+máquina y cómo se guarda y se gestiona en
+el directorio de programas.
+
+4
+00:00:13.300 --> 00:00:16.900
+En el siguiente video lo hacemos en la
+hoja.
+
+5
+00:00:25.500 --> 00:00:27.900
+La ISA es de 8 bits:
+
+6
+00:00:27.900 --> 00:00:33.500
+los registros AX, BX, CX y DX, y los
+datos, son de 8 bits.
+
+7
+00:00:33.500 --> 00:00:39.500
+Tiene 26 instrucciones, con opcodes de 00
+a 19 hexadecimal, y todas ocupan 2 bytes.
+
+8
+00:00:39.500 --> 00:00:46.700
+La dirección de LD, ST y los saltos tiene
+9 bits, por eso el espacio virtual es de
+
+9
+00:00:46.700 --> 00:00:47.700
+512 bytes.
+
+10
+00:00:47.700 --> 00:00:55.300
+El byte 0 lleva el opcode en cinco bits,
+el registro en dos y el bit 8 de la
+
+11
+00:00:55.300 --> 00:00:56.300
+dirección.
+
+12
+00:00:56.300 --> 00:01:02.700
+El byte 1 lleva el inmediato, la parte
+baja de la dirección o el registro fuente.
+
+13
+00:01:02.700 --> 00:01:05.100
+Hay control, con NOP y HLT;
+
+14
+00:01:05.100 --> 00:01:07.500
+transferencia, con MOV, LD y ST;
+
+15
+00:01:07.500 --> 00:01:10.700
+ADD, SUB, AND, OR, CMP, INC y DEC;
+
+16
+00:01:10.700 --> 00:01:11.700
+saltos;
+
+17
+00:01:11.700 --> 00:01:12.900
+IN y OUT;
+
+18
+00:01:12.900 --> 00:01:15.300
+y el direccionamiento indirecto por BX.
+
+19
+00:01:35.500 --> 00:01:39.500
+Un programa es texto en ensamblador, una
+instrucción por fila:
+
+20
+00:01:39.500 --> 00:01:44.300
+etiqueta opcional, mnemónico, operandos y
+un comentario después de punto y coma.
+
+21
+00:01:44.300 --> 00:01:51.100
+Los números pueden ir en hexadecimal con
+H, en binario con B, con 0x o en decimal.
+
+22
+00:01:51.100 --> 00:01:53.500
+El ensamblador lo convierte en bytes:
+
+23
+00:01:53.500 --> 00:02:01.100
+ADD AX, DX da 38 03, y JNZ loop da A0 08,
+porque la etiqueta loop vale la dirección
+
+24
+00:02:01.100 --> 00:02:02.100
+008.
+
+25
+00:02:02.100 --> 00:02:06.100
+Para colocar datos, como hace P3, existen
+ORG y DB.
+
+26
+00:02:06.100 --> 00:02:11.300
+Si algo está mal, la columna C marca el
+error en esa línea:
+
+27
+00:02:11.300 --> 00:02:15.300
+mnemónico desconocido, registro inválido,
+valor fuera de rango o etiqueta
+
+28
+00:02:15.300 --> 00:02:16.300
+inexistente.
+
+29
+00:02:30.500 --> 00:02:34.500
+El directorio es la hoja CATALOGO, que
+hace de disco:
+
+30
+00:02:34.500 --> 00:02:39.700
+una fila por programa, con ID, nombre,
+fuente en ensamblador, tipo, fecha de
+
+31
+00:02:39.700 --> 00:02:41.700
+guardado y tamaño en bytes.
+
+32
+00:02:41.700 --> 00:02:44.500
+Se guarda el texto, no los bytes.
+
+33
+00:02:44.500 --> 00:02:46.900
+P1, P2 y P3 son ejemplos;
+
+34
+00:02:46.900 --> 00:02:52.100
+si los editas pasan a ser EJEMPLO EDITADO,
+y los tuyos son USUARIO.
+
+35
+00:02:52.100 --> 00:02:56.100
+El ID empieza con letra y tiene hasta 12
+caracteres.
+
+36
+00:02:56.100 --> 00:03:02.900
+La lista del selector del PANEL sale de
+esta hoja, y volver a preparar la copia no
+
+37
+00:03:02.900 --> 00:03:04.100
+borra el catálogo.
+
+38
+00:03:35.500 --> 00:03:37.500
+Las operaciones CRUD son casillas.
+
+39
+00:03:37.500 --> 00:03:39.500
+Crear es NUEVO y GUARDAR.
+
+40
+00:03:39.500 --> 00:03:40.700
+Leer es ABRIR.
+
+41
+00:03:40.700 --> 00:03:44.300
+Actualizar es GUARDAR sobre un ID que ya
+existe.
+
+42
+00:03:44.300 --> 00:03:48.300
+Borrar pide confirmar marcando BORRAR otra
+vez en 15 segundos.
+
+43
+00:03:48.300 --> 00:03:52.300
+RESTAURAR repone P1 a P3 y no toca tus
+programas.
+
+44
+00:03:52.300 --> 00:03:58.700
+Si borras un programa que está cargado, la
+CPU conserva su copia en memoria hasta el
+
+45
+00:03:58.700 --> 00:03:59.700
+próximo LOAD.
+
+46
+00:03:59.700 --> 00:04:01.300
+Y una regla clave:
+
+47
+00:04:01.300 --> 00:04:07.300
+LOAD ensambla exactamente el texto que se
+ve en el editor, aunque no esté guardado,
+
+48
+00:04:07.300 --> 00:04:10.500
+y si hay errores no toca la CPU.
+
+49
+00:04:10.500 --> 00:04:12.500
+Gracias por ver el video.

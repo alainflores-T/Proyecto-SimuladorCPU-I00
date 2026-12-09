@@ -1,0 +1,161 @@
+1
+00:00:01,500 --> 00:00:04,636
+Pasamos de la teoría cuántica a la
+práctica.
+
+2
+00:00:04,686 --> 00:00:09,585
+Con Qiskit armamos el estado de Bell,
+simulamos 1024 mediciones y leemos el
+
+3
+00:00:09,635 --> 00:00:14,250
+histograma. Todo el código está en la
+carpeta quantum del repositorio.
+
+4
+00:00:20,038 --> 00:00:22,548
+Abrimos la terminal en la carpeta quantum.
+
+5
+00:00:22,598 --> 00:00:26,815
+Creamos un entorno virtual, lo activamos e
+instalamos las versiones fijadas en
+
+6
+00:00:26,865 --> 00:00:30,370
+requirements.txt: Qiskit 1.4.6, qiskit-aer
+0.18.4 y matplotlib.
+
+7
+00:00:30,420 --> 00:00:32,788
+Así todos obtenemos el mismo resultado.
+
+8
+00:00:52,790 --> 00:00:55,043
+Abrimos bell_phi_plus.py.
+
+9
+00:00:55,093 --> 00:01:00,209
+La función build_bell_circuit crea un
+circuito de dos cúbits y dos bits
+
+10
+00:01:00,259 --> 00:01:05,438
+clásicos. Una compuerta Hadamard en el
+cúbit 0 lo pone en superposición.
+
+11
+00:01:05,488 --> 00:01:11,288
+Después, un CNOT con control en el cúbit 0
+y objetivo en el cúbit 1 los entrelaza.
+
+12
+00:01:11,338 --> 00:01:17,263
+El resultado es el estado de Bell phi más:
+cero cero más uno uno, sobre raíz de dos.
+
+13
+00:01:17,313 --> 00:01:22,740
+Las barreras solo ordenan el dibujo, y al
+final measure mide los dos cúbits.
+
+14
+00:01:35,636 --> 00:01:40,323
+Antes de medir, el script calcula el
+statevector y comprueba que sea
+
+15
+00:01:40,373 --> 00:01:45,416
+exactamente cero coma siete cero siete en
+00 y en 11, y cero en los demás.
+
+16
+00:01:45,466 --> 00:01:47,607
+Si no, termina con error.
+
+17
+00:01:47,657 --> 00:01:52,818
+Después run_simulation usa AerSimulator
+con 1024 disparos y la semilla 42 en
+
+18
+00:01:52,868 --> 00:01:56,786
+seed_simulator, para que el resultado se
+pueda repetir.
+
+19
+00:02:07,312 --> 00:02:13,049
+Ejecutamos python bell_phi_plus.py. El
+statevector sale verificado. Los conteos:
+
+20
+00:02:13,099 --> 00:02:17,452
+00 salió 521 veces, 11 salió 503, y 01 y
+10 salieron cero.
+
+21
+00:02:17,502 --> 00:02:22,924
+Eso es 50,88 por ciento y 49,12 por
+ciento, dentro del error estadístico de
+
+22
+00:02:22,974 --> 00:02:28,019
+más o menos 1,6 por ciento. Cada medición
+da 00 o 11, nunca 01 ni 10.
+
+23
+00:02:28,069 --> 00:02:32,862
+Eso es el entrelazamiento: al medir un
+cúbit, ya conoces el otro.
+
+24
+00:02:52,864 --> 00:02:59,174
+El script guarda dos imágenes. El circuito
+muestra la H, el CNOT y las mediciones.
+
+25
+00:02:59,224 --> 00:03:04,114
+El histograma muestra dos barras casi
+iguales, en 00 y en 11,
+
+26
+00:03:04,164 --> 00:03:06,414
+y nada en 01 ni en 10.
+
+27
+00:03:19,310 --> 00:03:22,710
+Corremos pytest: pasan las cuatro pruebas.
+
+28
+00:03:22,760 --> 00:03:28,779
+Verifican, por ejemplo, que 01 y 10 valen
+cero y que 00 y 11 caen alrededor de 512.
+
+29
+00:03:28,829 --> 00:03:33,698
+Y si ejecutamos con no-seed, los números
+cambian en cada corrida,
+
+30
+00:03:33,748 --> 00:03:37,660
+pero en el simulador ideal 01 y 10 siguen
+en cero.
+
+31
+00:03:55,293 --> 00:03:56,650
+En resumen:
+
+32
+00:03:56,700 --> 00:04:02,278
+una Hadamard y un CNOT crean el estado de
+Bell, AerSimulator lo mide 1024 veces,
+
+33
+00:04:02,328 --> 00:04:05,276
+y el histograma muestra solo 00 y 11.
+
+34
+00:04:05,326 --> 00:04:10,843
+En un computador cuántico real, el ruido
+podría hacer aparecer algunos 01 y 10.

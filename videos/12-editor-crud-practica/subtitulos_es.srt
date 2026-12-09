@@ -1,0 +1,192 @@
+1
+00:00:00.500 --> 00:00:01.700
+Hola, soy Christian.
+
+2
+00:00:01.700 --> 00:00:06.100
+En esta práctica recorremos el ciclo
+completo del editor de programas:
+
+3
+00:00:06.100 --> 00:00:10.500
+crear, leer, actualizar y borrar, y además
+ensamblar, cargar y ejecutar.
+
+4
+00:00:10.500 --> 00:00:13.700
+Lo hacemos con un programa nuevo llamado
+SUMA.
+
+5
+00:00:18.500 --> 00:00:19.500
+Primero, leer.
+
+6
+00:00:19.500 --> 00:00:23.100
+Escribo P2 en la celda B2 y marco ABRIR.
+
+7
+00:00:23.100 --> 00:00:28.700
+El editor trae el código desde el
+catálogo, y la celda de estado confirma
+
+8
+00:00:28.700 --> 00:00:30.300
+que es un EJEMPLO.
+
+9
+00:00:45.500 --> 00:00:46.500
+Ahora, crear.
+
+10
+00:00:46.500 --> 00:00:51.700
+Escribo SUMA en B2, y la hoja avisa que es
+un ID nuevo.
+
+11
+00:00:51.700 --> 00:00:54.100
+Marco NUEVO y aparece una plantilla.
+
+12
+00:00:54.100 --> 00:00:56.900
+Le pongo nombre y escribo el programa:
+
+13
+00:00:56.900 --> 00:01:04.100
+cargo 5 en AX, cargo 3 en BX, los sumo con
+ADD AX, BX y termino con HLT.
+
+14
+00:01:04.100 --> 00:01:08.900
+Una instrucción por fila, y el punto y
+coma abre un comentario.
+
+15
+00:01:40.500 --> 00:01:41.500
+Marco ENSAMBLAR.
+
+16
+00:01:41.500 --> 00:01:44.700
+La hoja dice que SUMA ensambla sin
+errores:
+
+17
+00:01:44.700 --> 00:01:46.300
+cuatro líneas, ocho bytes.
+
+18
+00:01:46.300 --> 00:01:49.900
+Las columnas E a G muestran el código
+máquina:
+
+19
+00:01:49.900 --> 00:01:53.500
+10 05, 12 03, 38 01 y 08 00.
+
+20
+00:01:53.500 --> 00:01:58.700
+Cada instrucción ocupa dos bytes, en las
+direcciones 000, 002, 004 y 006.
+
+21
+00:02:20.500 --> 00:02:21.500
+Marco GUARDAR.
+
+22
+00:02:21.500 --> 00:02:29.500
+SUMA se crea en el catálogo, en la fila 5,
+de tipo USUARIO, y ya está en la lista de
+
+23
+00:02:29.500 --> 00:02:30.700
+programas del PANEL.
+
+24
+00:02:30.700 --> 00:02:32.300
+Ahora ENSAMBLAR Y CARGAR:
+
+25
+00:02:32.300 --> 00:02:39.100
+la hoja ensambla el texto del editor, lo
+carga en la CPU y me lleva al PANEL.
+
+26
+00:02:39.100 --> 00:02:46.300
+Marco RUN, y la CPU llega a HLT con AX
+igual a 08 y BX igual a 03:
+
+27
+00:02:46.300 --> 00:02:47.500
+5 más 3.
+
+28
+00:03:10.500 --> 00:03:11.500
+Ahora, actualizar.
+
+29
+00:03:11.500 --> 00:03:15.900
+Cambio el 3 por un 7 en la fila de BX.
+
+30
+00:03:15.900 --> 00:03:19.100
+La hoja avisa que hay cambios sin guardar.
+
+31
+00:03:19.100 --> 00:03:24.700
+Marco GUARDAR, y esta vez dice Guardado,
+no Creado, porque el ID ya existía.
+
+32
+00:03:24.700 --> 00:03:26.700
+Cargo y ejecuto otra vez:
+
+33
+00:03:26.700 --> 00:03:30.700
+AX vale 0C, que es 12, y BX vale 07.
+
+34
+00:03:50.500 --> 00:03:51.700
+Veamos un error.
+
+35
+00:03:51.700 --> 00:03:55.300
+Escribo MOVE en lugar de MOV y marco
+ENSAMBLAR:
+
+36
+00:03:55.300 --> 00:03:58.900
+la columna C marca la línea 3, mnemónico
+desconocido.
+
+37
+00:03:58.900 --> 00:04:02.100
+Con un error, LOAD no toca la CPU.
+
+38
+00:04:02.100 --> 00:04:03.700
+Lo corrijo y guardo.
+
+39
+00:04:18.500 --> 00:04:19.700
+Por último, borrar.
+
+40
+00:04:19.700 --> 00:04:22.500
+Marco BORRAR y la hoja pide confirmación:
+
+41
+00:04:22.500 --> 00:04:25.700
+hay que marcarla otra vez en 15 segundos.
+
+42
+00:04:25.700 --> 00:04:28.500
+La marco y SUMA sale del catálogo;
+
+43
+00:04:28.500 --> 00:04:34.500
+quedan P1, P2 y P3, y la CPU conserva su
+copia hasta el próximo LOAD.
+
+44
+00:04:34.500 --> 00:04:36.500
+Gracias por ver el video.
